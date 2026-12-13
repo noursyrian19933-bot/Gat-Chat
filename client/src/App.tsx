@@ -2766,6 +2766,49 @@ export default function App() {
         .video-online-meta{display:flex;align-items:center;gap:7px;direction:ltr;flex-shrink:0;font-size:19px}
         @media(max-width:600px){.video-online-panel{width:78%;max-width:none;min-width:0}.video-online-row{min-height:68px;padding:8px 9px}.video-online-avatar{width:44px;height:44px;flex-basis:44px}.video-online-name{font-size:14px}.video-chat-scroll>div:not(:last-child){min-height:48px!important}.video-composer{height:60px!important;min-height:60px!important;max-height:60px!important}}
       `}</style>
+      <style>{`
+        /* Compact, balanced mobile layout; preserve all existing controls and features. */
+        .video-topbar{height:46px!important;min-height:46px!important;padding:0 10px!important}
+        .video-topbar .brand-logo{font-size:17px!important}
+        .video-chat-scroll{padding:2px 0!important;gap:0!important}
+        .video-chat-scroll>div:not(:last-child){min-height:38px!important;padding:3px 6px!important;gap:6px!important}
+        .video-chat-scroll>div:last-child:empty{min-height:0!important;height:0!important;padding:0!important}
+        .video-chat-scroll>div>div:first-child{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;border-width:1px!important;font-size:12px!important}
+        .video-chat-scroll>div>div:nth-child(2){font-size:12px!important;line-height:1.3!important;gap:4px!important}
+        .video-chat-scroll>div>div:nth-child(2)>span{font-size:inherit!important;line-height:1.3!important}
+        .video-chat-scroll>div img{max-width:150px!important;max-height:150px!important}
+        .video-chat-scroll audio{max-width:150px!important;height:30px!important}
+        .video-composer{height:48px!important;min-height:48px!important;max-height:48px!important;padding:4px 6px!important;gap:5px!important}
+        .video-composer>div{height:36px!important;min-height:36px!important;padding:0 9px!important;border-radius:20px!important}
+        .video-composer input{font-size:13px!important}
+        .video-composer>button[type=submit]{width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;font-size:16px!important;box-shadow:none!important}
+        .video-composer button{font-size:16px!important;min-width:23px!important;padding:0 1px!important}
+        .video-bottom-nav{height:48px!important;min-height:48px!important}
+        .video-bottom-nav>div div:first-child{font-size:17px!important}
+        .video-bottom-nav>div div:last-child{font-size:10px!important}
+        .video-online-panel{width:min(390px,88vw)!important;max-width:390px!important;min-width:0!important}
+        .video-online-head{min-height:50px!important;padding:6px 8px!important;gap:7px!important}
+        .video-online-head>div:first-child{font-size:13px!important;gap:5px!important}
+        .video-online-search{padding:5px 9px!important;border-radius:20px!important}
+        .video-online-search input{font-size:12px!important}
+        .video-online-search>span{font-size:15px!important}
+        .video-online-head>button{font-size:20px!important}
+        .video-online-row{min-height:52px!important;height:auto!important;padding:5px 8px!important;gap:8px!important}
+        .video-online-avatar{width:36px!important;height:36px!important;flex:0 0 36px!important;border-width:1.5px!important}
+        .video-online-avatar>span{width:9px!important;height:9px!important}
+        .video-online-info{gap:1px!important}
+        .video-online-name{font-size:13px!important;line-height:1.25!important}
+        .video-online-sub{font-size:10px!important;line-height:1.2!important}
+        .video-online-meta{font-size:15px!important;gap:5px!important}
+        .video-online-meta>span[style*="border-radius"]{width:19px!important;height:19px!important;font-size:13px!important}
+        @media(max-width:600px){
+          .video-online-panel{width:min(390px,88vw)!important;max-width:none!important;min-width:0!important}
+          .video-online-row{min-height:50px!important;padding:5px 7px!important}
+          .video-online-avatar{width:35px!important;height:35px!important;flex-basis:35px!important}
+          .video-chat-scroll>div:not(:last-child){min-height:38px!important}
+          .video-composer{height:48px!important;min-height:48px!important;max-height:48px!important}
+        }
+      `}</style>
       
       <input 
         type="file" 
