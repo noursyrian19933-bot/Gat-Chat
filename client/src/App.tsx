@@ -2801,6 +2801,15 @@ export default function App() {
         .video-online-sub{font-size:10px!important;line-height:1.2!important}
         .video-online-meta{font-size:15px!important;gap:5px!important}
         .video-online-meta>span[style*="border-radius"]{width:19px!important;height:19px!important;font-size:13px!important}
+        /* Online member row: avatar at far right, clear right-aligned name, country/rank at far left. */
+        .video-online-row{direction:rtl!important;display:flex!important;align-items:center!important}
+        .video-online-avatar{order:3!important;margin-right:0!important;margin-left:2px!important}
+        .video-online-info{order:2!important;align-items:flex-end!important;text-align:right!important;direction:rtl!important}
+        .video-online-name{width:100%!important;text-align:right!important;direction:rtl!important;font-size:14px!important;font-weight:800!important;line-height:1.35!important}
+        .video-online-sub{width:100%!important;text-align:right!important;font-size:10px!important}
+        .video-online-meta{order:1!important;min-width:58px!important;max-width:82px!important;justify-content:flex-start!important;direction:ltr!important;gap:5px!important;font-size:16px!important}
+        .video-online-rank{font-size:17px!important;line-height:1!important;white-space:nowrap!important}
+        .video-online-gender{width:18px!important;height:18px!important;flex:0 0 18px!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important}
         @media(max-width:600px){
           .video-online-panel{width:min(390px,88vw)!important;max-width:none!important;min-width:0!important}
           .video-online-row{min-height:50px!important;padding:5px 7px!important}
@@ -3602,12 +3611,13 @@ export default function App() {
                       <span style={{position:'absolute',bottom:0,left:0,width:12,height:12,borderRadius:'50%',background:liveU.online === false ? '#9ca3af' : '#22c55e',border:'2px solid #fff'}} />
                     </div>
                     <div className="video-online-info">
-                      <div className="video-online-name"><span style={uStyleProps}>{parts.name}</span>{parts.tag && <span style={{fontSize:13,marginRight:5}}>{parts.tag}</span>}</div>
+                      <div className="video-online-name"><span style={uStyleProps}>{parts.name}</span></div>
                       <div className="video-online-sub">{subtitle}</div>
                     </div>
                     <div className="video-online-meta">
-                      {parts.flag && <span>{parts.flag}</span>}
-                      {genderIcon && <span style={{width:23,height:23,borderRadius:'50%',background:liveU.gender === 'أنثى' ? '#ec65a9' : '#12a6c5',color:'#fff',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:700}}>{genderIcon}</span>}
+                      {(parts.flag || liveU.countryFlag) && <span title={getCountryLabel(liveU)}>{parts.flag || liveU.countryFlag}</span>}
+                      {parts.tag && <span className="video-online-rank" title="رتبة العضو">{parts.tag}</span>}
+                      {genderIcon && <span className="video-online-gender" title={liveU.gender}>{genderIcon}</span>}
                     </div>
                   </div>
                 );
