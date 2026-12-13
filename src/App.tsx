@@ -9,11 +9,13 @@ import {
   signOut, 
   onAuthStateChanged,
   updateProfile,
+  sendPasswordResetEmail,
   User 
 } from 'firebase/auth';
 import { 
   getFirestore, 
   collection, 
+  collectionGroup,
   onSnapshot, 
   addDoc, 
   deleteDoc, 
@@ -25,11 +27,16 @@ import {
   where,
   orderBy,
   serverTimestamp,
-  updateDoc 
+  updateDoc,
+  arrayUnion,
+  arrayRemove,
+  limit,
+  limitToLast,
+  startAfter,
+  endBefore
 } from 'firebase/firestore';
 
-// 🔹 الخطوة أ: استيراد Realtime Database
-import { getDatabase, ref, child, get, set, update } from 'firebase/database';
+import { getDatabase, ref, child, get, set, update, onValue, onDisconnect, serverTimestamp as rtdbServerTimestamp, query as rtdbQuery, orderByChild as rtdbOrderByChild, equalTo as rtdbEqualTo } from 'firebase/database';
 
 const firebaseConfig = {
   apiKey: "AIzaSyBYMtDF5lcLhSc2vvNlvkH0VkYV-PaoL2I",
@@ -38,20 +45,36 @@ const firebaseConfig = {
   storageBucket: "gat-chat-b7187.firebasestorage.app",
   messagingSenderId: "1062482533282",
   appId: "1:1062482533282:web:745104a6415898bac530fb",
+  databaseURL: "https://gat-chat-b7187-default-rtdb.firebaseio.com",
   measurementId: "G-ZW607L85LT"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const rdb = getDatabase(app); // 🔹 تهيئة Realtime Database
+const rdb = getDatabase(app);
 
 const ADMIN_EMAIL = "nour.syrian.19933@gmail.com";
+
+const PROFILE_BG_COLORS = [
+  { name: 'أبيض ناصع', value: '#ffffff' },
+  { name: 'داكن أنيق', value: '#0b141a' },
+  { name: 'كحلي ليلي', value: '#0f172a' },
+  { name: 'رمادي فاتح', value: '#f8fafc' },
+  { name: 'ذهبي خفيف', value: '#fefce8' },
+  { name: 'أزرق سماوي', value: '#e0f2fe' },
+  { name: 'وردي ناعم', value: '#fdf4ff' },
+  { name: 'أخضر هادئ', value: '#dcfce7' },
+  { name: 'بنفسجي ملكي', value: '#f3e8ff' },
+  { name: 'برتقالي دافئ', value: '#ffedd5' },
+  { name: 'رمادي غامق', value: '#1e293b' },
+  { name: 'أحمر هادئ', value: '#fee2e2' }
+];
 
 const getCountryFlag = (country: string) => {
   switch (country) {
     case 'الأردن': return '🇯🇴';
-    case 'سوريا': return '🇸🇾';
+    case 'سوريا': return '🟩⬜⬛ ⭐⭐⭐'; // العلم السوري الجديد (علم الاستقلال)
     case 'مصر': return '🇪🇬';
     case 'السودان': return '🇸🇩';
     case 'السعودية': return '🇸🇦';
@@ -79,59 +102,71 @@ const COUNTRIES_LIST = [
   "تونس", "الجزائر", "المغرب", "موريتانيا"
 ];
 
-const EMOJIS_LIST = [
-  "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", 
-  "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", 
-  "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🤩", 
-  "🥳", "😏", "😒", "😞", "😔", "😟", "😕", "🙁", "😣", "😖", 
-  "❤", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💔", 
-  "👍", "👎", "👏", "🙌", "👐", "🤲", "🤝", "🙏", "✍️", "💅"
-];
+const EMOJIS_LIST = `😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫡 🤭 🤫 🤥 😶 🫠 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💫 💥 💦 💨 🕳️ 💯 💢 💬 🗨️ 🗯️ 💭 💤 👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ ✍️ 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 👩‍🦱 👩‍🦳 👩‍🦲 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 👷 💂 🕵️ 👩‍⚕️ 👨‍⚕️ 👩‍🎓 👨‍🎓 👩‍🏫 👨‍🏫 👩‍💻 👨‍💻 👩‍🍳 👨‍🍳 👩‍🚀 👨‍🚀 👩‍🚒 👨‍🚒 🧙 🧚 🧛 🧜 🧝 🧞 🧟 💃 🕺 🕴️ 👯 🚶 🏃 🧘 🛀 🛌 ❤️‍🔥 ❤️‍🩹 🩷 🩵 🩶 🫶 🫂 🤍‍🔥 ⭐ 🌟 ✨ ⚡ 🔥 🎉 🎊 🎁 🎈 💎 👑 🏆 🥇 🥈 🥉 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🪀 🪁 🎮 🎯 🎲 🎸 🎹 🎺 🎻 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 🎥 📺 ☎️ 📞 💡 🔔 🔕 📌 📍 ✏️ 📝 📚 📖 🔑 🔒 🔓 ⚙️ 🛠️ 🔧 🔨 🧰 💰 💵 💳 📦 🚗 🚕 🚌 🚓 🚑 ✈️ 🚀 🚲 🏠 🏡 🏢 🌍 🌎 🌏 ☀️ 🌙 ⭐ 🌈 ☁️ ❄️ ☔ 🌧️ 🌊 🌴 🌹 🌷 🌺 🌸 🌼 🌻 🍎 🍓 🍉 🍌 🍇 🍒 🍑 🍍 🥝 🍕 🍔 🍟 🌭 🌮 🍿 🍩 🍪 ☕ 🥤 🍺 🍰 🎂 🍫 🍭 🧃`.split(' ').filter(Boolean);
 
-// دالة لتطبيق تأثيرات زخرفة الأسماء
+const getContrastTextColor = (hex: string) => {
+  const clean = String(hex || '#ffffff').replace('#','');
+  if (clean.length !== 6) return '#111827';
+  const r = parseInt(clean.slice(0,2),16), g = parseInt(clean.slice(2,4),16), b = parseInt(clean.slice(4,6),16);
+  const luminance = (0.299*r + 0.587*g + 0.114*b) / 255;
+  return luminance < 0.58 ? '#ffffff' : '#111827';
+};
+
 const getNameStyleProps = (style: string, color: string) => {
+  const chosen = color || '#2563eb';
   switch (style) {
-    case 'glowing':
-      return {
-        color: color || '#2563eb',
-        textShadow: `0 0 8px ${color || '#2563eb'}, 0 0 14px ${color || '#2563eb'}`
-      };
-    case 'icy':
-      return {
-        background: 'linear-gradient(135deg, #38bdf8, #e0f2fe)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        filter: 'drop-shadow(0 0 3px rgba(56, 189, 248, 0.9))'
-      };
-    case 'fire':
-      return {
-        background: 'linear-gradient(135deg, #ef4444, #f97316)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        filter: 'drop-shadow(0 0 3px rgba(239, 68, 68, 0.9))'
-      };
-    case 'gold':
-      return {
-        background: 'linear-gradient(135deg, #eab308, #fef08a)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        filter: 'drop-shadow(0 0 3px rgba(234, 179, 8, 0.9))'
-      };
-    default:
-      return {
-        color: color || '#0284c7'
-      };
+    case 'glowing': return { color: chosen, textShadow: `0 0 5px ${chosen}, 0 0 10px ${chosen}, 0 0 18px ${chosen}`, animation: 'rankGlow 1.8s ease-in-out infinite' };
+    case 'icy': return { background: 'linear-gradient(135deg,#38bdf8,#ffffff,#7dd3fc,#e0f2fe)', backgroundSize: '220% 220%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(56,189,248,.9))', animation: 'rankIce 2.4s ease-in-out infinite' };
+    case 'fire': return { background: 'linear-gradient(135deg,#ef4444,#f97316,#facc15,#ef4444)', backgroundSize: '240% 240%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(239,68,68,.8))', animation: 'rankFire 1.6s ease-in-out infinite' };
+    case 'gold': return { background: 'linear-gradient(110deg,#8a5a00,#facc15,#fff8b5,#d4a017,#fff0a0,#8a5a00)', backgroundSize: '250% 250%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 4px rgba(250,204,21,.7))', animation: 'rankGold 2.2s linear infinite' };
+    case 'neon': return { color: '#39ff14', textShadow: '0 0 4px #39ff14, 0 0 9px #39ff14, 0 0 16px #16a34a', animation: 'rankNeon 1.4s ease-in-out infinite' };
+    case 'rainbow': return { background: 'linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'rankRainbow 3s linear infinite' };
+    case 'silver': return { background: 'linear-gradient(110deg,#64748b,#f8fafc,#94a3b8,#ffffff,#64748b)', backgroundSize: '220% 220%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 1px 1px rgba(15,23,42,.45))', animation: 'rankSilver 2.8s linear infinite' };
+    case 'pink': return { color: '#ec4899', textShadow: '0 0 5px rgba(236,72,153,.7), 0 0 12px rgba(236,72,153,.55)', animation: 'rankPink 1.9s ease-in-out infinite' };
+    case 'violet': return { color: '#a78bfa', textShadow: '0 0 6px rgba(139,92,246,.8)', animation: 'rankViolet 2s ease-in-out infinite' };
+    case 'emerald': return { color: '#10b981', textShadow: '0 0 5px rgba(16,185,129,.65)', animation: 'rankEmerald 2s ease-in-out infinite' };
+    case 'ruby': return { color: '#e11d48', textShadow: '0 0 5px rgba(225,29,72,.7)' };
+    case 'ocean': return { background: 'linear-gradient(90deg,#0e7490,#22d3ee,#2563eb,#0e7490)', backgroundSize: '220% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'rankOcean 2.7s linear infinite' };
+    case 'aurora': return { background: 'linear-gradient(90deg,#22c55e,#22d3ee,#a78bfa,#f0abfc,#22c55e)', backgroundSize: '250% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'rankAurora 3.4s linear infinite' };
+    case 'diamond': return { color: '#bae6fd', textShadow: '0 0 4px #fff, 0 0 9px #38bdf8', animation: 'rankDiamond 1.7s ease-in-out infinite' };
+    case 'pulse': return { color: chosen, textShadow: `0 0 8px ${chosen}`, animation: 'rankPulse 1.2s ease-in-out infinite' };
+    case 'plasma': return { background: 'linear-gradient(90deg,#f0abfc,#818cf8,#22d3ee,#f0abfc)', backgroundSize: '250% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'rankAurora 2.1s linear infinite' };
+    case 'copper': return { background: 'linear-gradient(90deg,#92400e,#fb923c,#ffedd5,#c2410c)', backgroundSize: '220% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'rankGold 2.8s linear infinite' };
+    case 'mint': return { color: '#6ee7b7', textShadow: '0 0 5px #34d399', animation: 'rankEmerald 2.4s ease-in-out infinite' };
+    case 'electric': return { color: '#67e8f9', textShadow: '0 0 3px #fff,0 0 8px #06b6d4,0 0 16px #0891b2', animation: 'rankNeon 1.1s ease-in-out infinite' };
+    case 'shadow': return { color: chosen, textShadow: '2px 2px 0 rgba(15,23,42,.5), 0 0 4px rgba(15,23,42,.25)' };
+    case 'bold': return { color: chosen, fontWeight: 900, letterSpacing: '.3px', textShadow: '0 1px 0 rgba(0,0,0,.18)' };
+    case 'outline': return { color: chosen, WebkitTextStroke: '0.5px rgba(15,23,42,.65)', paintOrder: 'stroke fill' };
+    case 'soft': return { color: chosen, textShadow: `0 0 7px ${chosen}66` };
+    default: return { color: chosen };
   }
+};
+
+
+const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: number; stroke?: number }) => {
+  const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  if (type === 'menu') return <svg {...common}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
+  if (type === 'diamond') return <svg {...common}><path d="M3 9l4-5h10l4 5-9 11L3 9z"/><path d="M3 9h18M7 4l5 5 5-5M8 9l4 11 4-11"/></svg>;
+  if (type === 'crown') return <svg {...common}><path d="M3 7l4 4 5-7 5 7 4-4-2 11H5L3 7z"/><path d="M5 18h14"/></svg>;
+  if (type === 'mail') return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>;
+  if (type === 'request') return <svg {...common}><circle cx="9" cy="8" r="3"/><path d="M3 19c.5-3.2 2.5-5 6-5s5.5 1.8 6 5M17 7v6M14 10h6"/></svg>;
+  if (type === 'bell') return <svg {...common}><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>;
+  if (type === 'settings') return <svg {...common}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.6v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6v-2.6h.5A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2H15v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>;
+  if (type === 'home') return <svg {...common}><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>;
+  if (type === 'users') return <svg {...common}><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.5-4 2.5-6 6-6s5.5 2 6 6M14 15c3-.3 5 1.2 6 4"/></svg>;
+  if (type === 'userplus') return <svg {...common}><circle cx="8" cy="8" r="3"/><path d="M2.5 20c.5-4 2.3-6 5.5-6s5 2 5.5 6M18 7v6M15 10h6"/></svg>;
+  return null;
 };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'guest'>('login');
+  const [authMode, setAuthMode] = useState<'menu' | 'register' | 'login' | 'guest' | 'forgot'>('menu');
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState('الأردن');
   const [guestName, setGuestName] = useState(() => localStorage.getItem('gat_guest_name') || '');
   
   const [errorMessage, setErrorMessage] = useState('');
@@ -153,25 +188,86 @@ export default function App() {
 
   const [rooms, setRooms] = useState<Array<{ id: string; name: string; flag: string }>>([]);
   const [roomCounts, setRoomCounts] = useState<{ [roomId: string]: number }>({});
+  const roomsCursorRef = useRef<any>(null);
+  const [hasMoreRooms, setHasMoreRooms] = useState(false);
+  const [loadingMoreRooms, setLoadingMoreRooms] = useState(false);
   
-  const [messages, setMessages] = useState<Array<{ id: string; user: string; text: string; role?: string; userId?: string; color?: string; nameStyle?: string; avatarUrl?: string }>>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const roomOlderMessagesRef = useRef<Record<string, any[]>>({});
+  const roomFirstDocRef = useRef<Record<string, any>>({});
+  const [hasMoreRoomMessages, setHasMoreRoomMessages] = useState(false);
+  const [loadingMoreRoomMessages, setLoadingMoreRoomMessages] = useState(false);
   const [inputText, setInputText] = useState('');
   const [onlineUsersList, setOnlineUsersList] = useState<Array<any>>([]);
+  const [liveUserProfiles, setLiveUserProfiles] = useState<Record<string, any>>({});
+  const [currentClockTime, setCurrentClockTime] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+
+  // Keep the displayed time current while a user is online; offline users retain their exit time.
+  useEffect(() => {
+    const updateClock = () => setCurrentClockTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    updateClock();
+    const clockTimer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(clockTimer);
+  }, []);
   
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [showRequestsModal, setShowRequestsModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const [showFriendsModal, setShowFriendsModal] = useState(false);
+  const [showRoomsModal, setShowRoomsModal] = useState(false);
+  const [showMainMenu, setShowMainMenu] = useState(false);
+  const [showTopSearch, setShowTopSearch] = useState(false);
+  const [showWallModal, setShowWallModal] = useState(false);
+  const [showNewsModal, setShowNewsModal] = useState(false);
+  const [showVipModal, setShowVipModal] = useState(false);
+  const [wallPosts, setWallPosts] = useState<any[]>([]);
+  const [wallInput, setWallInput] = useState('');
+  const [wallCommentInputs, setWallCommentInputs] = useState<Record<string,string>>({});
+  const [newsItems, setNewsItems] = useState<any[]>([]);
+  const [newsInput, setNewsInput] = useState('');
+  const [newsCommentInputs, setNewsCommentInputs] = useState<Record<string,string>>({});
+  const [newsImage, setNewsImage] = useState('');
+  const [rankedUsers, setRankedUsers] = useState<any[]>([]);
+  const [pendingChatImage, setPendingChatImage] = useState<string | null>(null);
+  const [pendingChatImageName, setPendingChatImageName] = useState('image.jpg');
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingData, setRecordingData] = useState<string | null>(null);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<number | null>(null);
+  const chatImageInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [activePrivateChat, setActivePrivateChat] = useState<{ peerId: string; peerName: string } | null>(null);
+  const [activePrivateChat, setActivePrivateChat] = useState<{ peerId: string; peerName: string; accessMode?: string } | null>(null);
+  const [showPrivateChatMenu, setShowPrivateChatMenu] = useState(false);
   const [privateMessages, setPrivateMessages] = useState<Array<any>>([]);
+  const privateOlderMessagesRef = useRef<Record<string, any[]>>({});
+  const privateFirstDocRef = useRef<Record<string, any>>({});
+  const [hasMorePrivateMessages, setHasMorePrivateMessages] = useState(false);
+  const [loadingMorePrivateMessages, setLoadingMorePrivateMessages] = useState(false);
+  const [hasMorePrivateConversations, setHasMorePrivateConversations] = useState(false);
+  const [loadingMorePrivateConversations, setLoadingMorePrivateConversations] = useState(false);
+  const privateConversationsCursorRef = useRef<any>(null);
   const [privateInputText, setPrivateInputText] = useState('');
+  const [privateRecording, setPrivateRecording] = useState(false);
+  const [privateRecordingData, setPrivateRecordingData] = useState<string | null>(null);
+  const [privateRecordingSeconds, setPrivateRecordingSeconds] = useState(0);
+  const privateMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const privateVoiceChunksRef = useRef<Blob[]>([]);
+  const privateRecordingTimerRef = useRef<number | null>(null);
+  const privateImageInputRef = useRef<HTMLInputElement | null>(null);
   const [privateConversations, setPrivateConversations] = useState<Array<any>>([]);
 
   const [pendingRequests, setPendingRequests] = useState<Array<any>>([]);
   const [notificationsList, setNotificationsList] = useState<Array<any>>([]);
+  const [hasMoreNotifications, setHasMoreNotifications] = useState(false);
+  const [loadingMoreNotifications, setLoadingMoreNotifications] = useState(false);
+  const notificationsCursorRef = useRef<any>(null);
   const [friendsList, setFriendsList] = useState<Array<any>>([]);
+  const [hasMoreFriends, setHasMoreFriends] = useState(false);
+  const [loadingMoreFriends, setLoadingMoreFriends] = useState(false);
+  const friendsCursorRef = useRef<any>(null);
   const [friendsSearchQuery, setFriendsSearchQuery] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -180,38 +276,72 @@ export default function App() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showProfileFlagMenu, setShowProfileFlagMenu] = useState(false);
+  const [profileFlagMenuPosition, setProfileFlagMenuPosition] = useState({ x: 58, y: 130 });
+  const profileFlagDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+  const [showKickDurationModal, setShowKickDurationModal] = useState(false);
+  const [showRevokeRoleConfirm, setShowRevokeRoleConfirm] = useState(false);
+  const [editingUserName, setEditingUserName] = useState('');
+  const [isEditingNameActive, setIsEditingNameActive] = useState(false);
+
+  const [newRoomName, setNewRoomName] = useState('');
+  const [newRoomFlag, setNewRoomFlag] = useState('💬');
 
   const [profileGender, setProfileGender] = useState('ذكر');
+  const [profileAge, setProfileAge] = useState('عدم إظهار');
+  const [profileRelationship, setProfileRelationship] = useState('عدم إظهار');
   const [profileCountry, setProfileCountry] = useState('الأردن');
   const [profileBio, setProfileBio] = useState('');
+
+  // إعدادات الخصوصية والتفضيلات لكل مستخدم — تُحفظ في Firebase وتُطبّق فعليًا.
+  const [privateChatSetting, setPrivateChatSetting] = useState('تشغيل');
+  const [privateImagesSetting, setPrivateImagesSetting] = useState('الجميع');
+  const [friendRequestsSetting, setFriendRequestsSetting] = useState('تشغيل');
+  const [talkRequestsSetting, setTalkRequestsSetting] = useState('تشغيل');
+  const [friendsVisibilitySetting, setFriendsVisibilitySetting] = useState('الجميع');
+  const [pointsVisibilitySetting, setPointsVisibilitySetting] = useState('الجميع');
+  const [joinMessagesSetting, setJoinMessagesSetting] = useState('تشغيل');
+  const [soundSetting, setSoundSetting] = useState('صامت');
+  const [themeSetting, setThemeSetting] = useState('الثيم الافتراضي');
+  const [autoOpenUnreadSetting, setAutoOpenUnreadSetting] = useState('إيقاف');
+  const [chatLanguageSetting, setChatLanguageSetting] = useState('Arabic');
+  const [timezoneSetting, setTimezoneSetting] = useState('Asia/Amman');
   const [currentFlag, setCurrentFlag] = useState('🇯🇴');
   const [nameColor, setNameColor] = useState('#2563eb');
-  const [nameStyle, setNameStyle] = useState('normal'); // نوع الزخرفة للاسم
-  const [profileBgColor, setProfileBgColor] = useState('#ffffff'); // لون خلفية الملف الشخصي
+  const [nameStyle, setNameStyle] = useState('normal'); 
+  const [profileBgColor, setProfileBgColor] = useState('#ffffff'); 
   const [currentUserRole, setCurrentUserRole] = useState<string>('Member');
+  const [userJoinedDate, setUserJoinedDate] = useState<string>('');
 
   const [profileAvatar, setProfileAvatar] = useState<string>('');
   const [profileCover, setProfileCover] = useState<string>('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   
-  // 🎵 States للأغنية
   const [profileSong, setProfileSong] = useState<string>('');
   const [isSongPlaying, setIsSongPlaying] = useState(false);
+
+  const [userKickedUntil, setUserKickedUntil] = useState<number | null>(null);
+  const [kickTimeLeft, setKickTimeLeft] = useState<number>(0);
+
+  const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+  const [isVideoMinimized, setIsVideoMinimized] = useState(false);
+  const [videoPos, setVideoPos] = useState({ x: 20, y: 100 });
+  const isDraggingVideo = useRef(false);
+  const dragOffset = useRef({ x: 0, y: 0 });
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const songInputRef = useRef<HTMLInputElement | null>(null);
   const profileAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  const [isPlayingRadio, setIsPlayingRadio] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
   const privateChatBottomRef = useRef<HTMLDivElement | null>(null);
 
-  // 🔐 نظام الرتب والصلاحيات
   const normalizeRole = (role: any): string => {
     const value = String(role || '').trim().toLowerCase();
-    if (value === 'owner') return 'Owner';
+    if (value === 'site owner' || value === 'site_owner' || value === 'siteowner') return 'Site Owner';
+    if (value === 'owner' || value === 'Owner') return 'Owner';
     if (value === 'admin') return 'Admin';
     if (value === 'super admin' || value === 'super_admin' || value === 'superadmin') return 'Super Admin';
     if (value === 'premium') return 'Premium';
@@ -220,9 +350,10 @@ export default function App() {
   };
 
   const rolePermissions: Record<string, string[]> = {
-    Owner: ['manage_roles', 'manage_admins', 'manage_rooms', 'manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile'],
-    Admin: ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile'],
-    'Super Admin': ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile'],
+    'Site Owner': ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile', 'kick', 'manage_roles', 'manage_admins', 'manage_rooms'],
+    Owner: ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile', 'kick'],
+    Admin: ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile', 'kick'],
+    'Super Admin': ['manage_users', 'edit_avatar', 'edit_cover', 'add_song', 'custom_profile', 'kick'],
     Premium: ['edit_avatar', 'edit_cover', 'add_song', 'custom_profile'],
     Member: ['edit_avatar'],
     Guest: []
@@ -230,14 +361,15 @@ export default function App() {
 
   const normalizedCurrentRole = normalizeRole(currentUserRole);
   const normalizedCurrentEmail = (user?.email || '').trim().toLowerCase();
+  // صاحب الموقع الحقيقي يُحدد بالبريد الأساسي فقط، أما Owner فهي رتبة مستقلة.
   const isOwner = Boolean(
     user &&
     !user.isAnonymous &&
-    (
-      normalizedCurrentEmail === ADMIN_EMAIL.trim().toLowerCase() ||
-      normalizedCurrentRole === 'Owner'
-    )
+    normalizedCurrentEmail === ADMIN_EMAIL.trim().toLowerCase()
   );
+
+  const isSiteOwnerProfile = (profileUser: any) =>
+    String(profileUser?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
 
   const isAdmin = Boolean(
     user &&
@@ -245,25 +377,39 @@ export default function App() {
     (
       isOwner ||
       normalizedCurrentRole === 'Admin' ||
-      normalizedCurrentRole === 'Super Admin'
+      normalizedCurrentRole === 'Super Admin' ||
+      normalizedCurrentRole === 'Owner'
     )
   );
 
-  const isPremium = Boolean(
+  const isSuperAdmin = Boolean(
     user &&
     !user.isAnonymous &&
-    normalizedCurrentRole === 'Premium'
+    normalizedCurrentRole === 'Super Admin'
   );
 
-  // هل المستخدم يمتلك رتبة تؤهله لتخصيص لون الخلفية والزخرفة (صاحب الموقع، آدمن، سوبر آدمن، بريميوم)
   const hasRankForCustomization = Boolean(
-    isOwner || isAdmin || isPremium || ['Owner', 'Admin', 'Super Admin', 'Premium'].includes(normalizedCurrentRole)
+    user &&
+    !user.isAnonymous &&
+    (
+      isOwner ||
+      isAdmin ||
+      normalizedCurrentRole === 'Premium' ||
+      ['Owner', 'Admin', 'Super Admin', 'Premium'].includes(normalizedCurrentRole)
+    )
   );
+
+  // ألوان الخلفية وزخرفة الاسم تظهر فقط للرتب المسموح لها بالتخصيص.
+  const canDisplayProfileCustomization = (profileUser: any) => {
+    const email = String(profileUser?.email || '').trim().toLowerCase();
+    const role = normalizeRole(profileUser?.role);
+    const isProfileOwner = email === ADMIN_EMAIL.trim().toLowerCase() || role === 'Owner';
+    return isProfileOwner || ['Site Owner', 'Owner', 'Admin', 'Super Admin', 'Premium'].includes(role);
+  };
 
   const hasCurrentPermission = (permission: string) =>
     isOwner || (rolePermissions[normalizedCurrentRole] || []).includes(permission);
 
-  // 🔹 مراقبة بيانات المستخدم الحالية
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
@@ -284,7 +430,7 @@ export default function App() {
         let activeRole = currentUser.isAnonymous ? 'Guest' : 'Member';
 
         if (cleanEmail === ownerEmail) {
-          activeRole = 'Owner';
+          activeRole = 'Site Owner';
         } else if (!currentUser.isAnonymous && cleanEmail) {
           try {
             const roleDoc = await getDoc(doc(db, 'roles_by_email', cleanEmail));
@@ -292,26 +438,14 @@ export default function App() {
               activeRole = normalizeRole(roleDoc.data().role);
             } else if (userSnap.exists() && userSnap.data().role) {
               activeRole = normalizeRole(userSnap.data().role);
-            } else {
-              try {
-                const snapshot = await get(child(ref(rdb), `users/${currentUser.uid}`));
-                if (snapshot.exists()) {
-                  const rdbData = snapshot.val();
-                  if (rdbData?.role || rdbData?.rank) {
-                    activeRole = normalizeRole(rdbData.role || rdbData.rank);
-                  }
-                }
-              } catch (error) {
-                console.error("خطأ في Realtime DB:", error);
-              }
             }
-          } catch (e) {
-            console.error("خطأ أثناء جلب الرتبة المربوطة بالإيميل:", e);
+          } catch (error) {
+            console.error(error);
           }
         }
 
         if (cleanEmail === ownerEmail) {
-          activeRole = 'Owner';
+          activeRole = 'Site Owner';
         }
 
         setCurrentUserRole(activeRole);
@@ -321,12 +455,26 @@ export default function App() {
             email: currentUser.email || '',
             displayName: actualName,
             role: activeRole,
+            previousRole: 'Member',
             permissions: rolePermissions[normalizeRole(activeRole)] || [],
-            flag: '🇯🇴',
-            country: 'الأردن',
-            gender: 'ذكر',
+            flag: getCountryFlag(selectedCountry),
+            country: selectedCountry,
+            gender: 'غير محدد',
             age: 'عدم إظهار',
+            relationship: 'عدم إظهار',
             bio: 'أهلاً بك في ملفي الشخصي.',
+            privateChatSetting: 'تشغيل',
+            privateImagesSetting: 'الجميع',
+            friendRequestsSetting: 'تشغيل',
+            talkRequestsSetting: 'تشغيل',
+            friendsVisibilitySetting: 'الجميع',
+            pointsVisibilitySetting: 'الجميع',
+            joinMessagesSetting: 'تشغيل',
+            soundSetting: 'صامت',
+            themeSetting: 'الثيم الافتراضي',
+            autoOpenUnreadSetting: 'إيقاف',
+            chatLanguageSetting: 'Arabic',
+            timezoneSetting: 'Asia/Amman',
             nameColor: '#2563eb',
             nameStyle: 'normal',
             profileBgColor: '#ffffff',
@@ -337,23 +485,14 @@ export default function App() {
             joinedDate: todayDate,
             createdAt: new Date().toISOString()
           }, { merge: true });
-
-          if (currentUser.email && cleanEmail !== ownerEmail) {
-            try {
-              await setDoc(
-                doc(db, 'roles_by_email', cleanEmail),
-                {
-                  uid: currentUser.uid,
-                  email: cleanEmail,
-                  role: activeRole,
-                  permissions: rolePermissions[normalizeRole(activeRole)] || [],
-                  updatedAt: serverTimestamp()
-                },
-                { merge: true }
-              );
-            } catch (e) {
-              console.warn("تعذر ربط الإيميل تلقائياً:", e);
-            }
+          setUserJoinedDate(todayDate);
+        } else {
+          const data = userSnap.data();
+          if (data.joinedDate) {
+            setUserJoinedDate(data.joinedDate);
+          } else {
+            await updateDoc(userRef, { joinedDate: todayDate });
+            setUserJoinedDate(todayDate);
           }
         }
       }
@@ -361,7 +500,36 @@ export default function App() {
     return () => unsubscribeAuth();
   }, [guestName]);
 
-  // 🔹 مستمع لحظي لملف المستخدم + الرتبة
+  useEffect(() => {
+    if (!user) return;
+    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.kickedUntil && data.kickedUntil > Date.now()) {
+          setUserKickedUntil(data.kickedUntil);
+        } else {
+          setUserKickedUntil(null);
+        }
+      }
+    });
+    return () => unsub();
+  }, [user]);
+
+  useEffect(() => {
+    if (!userKickedUntil) return;
+    const interval = setInterval(() => {
+      const diff = userKickedUntil - Date.now();
+      if (diff <= 0) {
+        setUserKickedUntil(null);
+        updateDoc(doc(db, 'users', user!.uid), { kickedUntil: 0 }).catch(() => {});
+        clearInterval(interval);
+      } else {
+        setKickTimeLeft(Math.ceil(diff / 1000));
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [userKickedUntil]);
+
   useEffect(() => {
     if (!user) return;
 
@@ -376,8 +544,22 @@ export default function App() {
       if (data.role && cleanEmail !== ownerEmail && !cleanEmail) {
         setCurrentUserRole(normalizeRole(data.role));
       }
-
+      if (data.joinedDate) setUserJoinedDate(data.joinedDate);
       if (data.gender) setProfileGender(data.gender);
+      if (data.age) setProfileAge(data.age);
+      if (data.relationship) setProfileRelationship(data.relationship);
+      if (data.privateChatSetting) setPrivateChatSetting(data.privateChatSetting);
+      if (data.privateImagesSetting) setPrivateImagesSetting(data.privateImagesSetting);
+      if (data.friendRequestsSetting) setFriendRequestsSetting(data.friendRequestsSetting);
+      if (data.talkRequestsSetting) setTalkRequestsSetting(data.talkRequestsSetting);
+      if (data.friendsVisibilitySetting) setFriendsVisibilitySetting(data.friendsVisibilitySetting);
+      if (data.pointsVisibilitySetting) setPointsVisibilitySetting(data.pointsVisibilitySetting);
+      if (data.joinMessagesSetting) setJoinMessagesSetting(data.joinMessagesSetting);
+      if (data.soundSetting) setSoundSetting(data.soundSetting);
+      if (data.themeSetting) setThemeSetting(data.themeSetting);
+      if (data.autoOpenUnreadSetting) setAutoOpenUnreadSetting(data.autoOpenUnreadSetting);
+      if (data.chatLanguageSetting) setChatLanguageSetting(data.chatLanguageSetting);
+      if (data.timezoneSetting) setTimezoneSetting(data.timezoneSetting);
       if (data.country) {
         setProfileCountry(data.country);
         setCurrentFlag(getCountryFlag(data.country));
@@ -396,7 +578,7 @@ export default function App() {
 
     if (!user.isAnonymous && user.email) {
       if (cleanEmail === ownerEmail) {
-        setCurrentUserRole('Owner');
+        setCurrentUserRole('Site Owner');
       }
 
       const roleRef = doc(db, 'roles_by_email', cleanEmail);
@@ -404,7 +586,7 @@ export default function App() {
         roleRef,
         (roleSnap) => {
           if (cleanEmail === ownerEmail) {
-            setCurrentUserRole('Owner');
+            setCurrentUserRole('Site Owner');
             return;
           }
 
@@ -413,7 +595,7 @@ export default function App() {
           }
         },
         (error) => {
-          console.error("خطأ في المستمع اللحظي لرتبة البريد:", error);
+          console.error(error);
         }
       );
     }
@@ -431,8 +613,11 @@ export default function App() {
       const presenceRef = doc(db, 'room_presence', user.uid);
       const userRef = doc(db, 'users', user.uid);
       
-      await setDoc(presenceRef, { lastSeen: nowTime, lastActive: 0 }, { merge: true });
-      await setDoc(userRef, { lastSeen: nowTime }, { merge: true });
+      const rememberedRoom = selectedRoom ? { roomId: selectedRoom.id, roomName: selectedRoom.name } : {};
+      const exitedAt = Date.now();
+      await update(ref(rdb, `presence/${user.uid}`), { online: false, lastActive: 0, lastSeen: nowTime, lastSeenAt: exitedAt });
+      await setDoc(presenceRef, { lastSeen: nowTime, lastSeenAt: exitedAt, lastActive: 0, online: false, ...rememberedRoom }, { merge: true });
+      await setDoc(userRef, { lastSeen: nowTime, lastSeenAt: exitedAt, ...(selectedRoom ? { currentRoomId: selectedRoom.id, currentRoomName: selectedRoom.name } : {}) }, { merge: true });
     } catch (e) {
       console.error(e);
     }
@@ -444,49 +629,76 @@ export default function App() {
       const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const presenceRef = doc(db, 'room_presence', user.uid);
       const userRef = doc(db, 'users', user.uid);
-      setDoc(presenceRef, { lastSeen: nowTime, lastActive: 0 }, { merge: true }).catch(() => {});
-      setDoc(userRef, { lastSeen: nowTime }, { merge: true }).catch(() => {});
+      const rememberedRoom = selectedRoom ? { roomId: selectedRoom.id, roomName: selectedRoom.name } : {};
+      const exitedAt = Date.now();
+      update(ref(rdb, `presence/${user.uid}`), { online: false, lastActive: 0, lastSeen: nowTime, lastSeenAt: exitedAt }).catch(() => {});
+      setDoc(presenceRef, { lastSeen: nowTime, lastSeenAt: exitedAt, lastActive: 0, online: false, ...rememberedRoom }, { merge: true }).catch(() => {});
+      setDoc(userRef, { lastSeen: nowTime, lastSeenAt: exitedAt, ...(selectedRoom ? { currentRoomId: selectedRoom.id, currentRoomName: selectedRoom.name } : {}) }, { merge: true }).catch(() => {});
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      handleBeforeUnload();
     };
   }, [user]);
 
   useEffect(() => {
     if (!user) return;
-    const q = query(
-      collection(db, 'users', user.uid, 'private_chats'),
-      orderBy('lastMessageTime', 'desc')
-    );
+    const q = query(collection(db, 'users', user.uid, 'private_chats'), orderBy('lastMessageTime', 'desc'), limit(20));
     return onSnapshot(q, (snapshot) => {
-      const convs = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
-      setPrivateConversations(convs);
+      privateConversationsCursorRef.current = snapshot.docs.length ? snapshot.docs[snapshot.docs.length - 1] : null;
+      setHasMorePrivateConversations(snapshot.docs.length === 20);
+      setPrivateConversations(snapshot.docs.map(docSnap => ({ id: docSnap.id, ...(docSnap.data() as any) })));
     });
   }, [user]);
+
+  const loadMorePrivateConversations = async () => {
+    if (!user || !privateConversationsCursorRef.current || !hasMorePrivateConversations || loadingMorePrivateConversations) return;
+    setLoadingMorePrivateConversations(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'users', user.uid, 'private_chats'), orderBy('lastMessageTime', 'desc'), startAfter(privateConversationsCursorRef.current), limit(20)));
+      privateConversationsCursorRef.current = snap.docs.length ? snap.docs[snap.docs.length - 1] : privateConversationsCursorRef.current;
+      setPrivateConversations(prev => [...prev, ...snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))]);
+      setHasMorePrivateConversations(snap.docs.length === 20);
+    } finally { setLoadingMorePrivateConversations(false); }
+  };
 
   useEffect(() => {
     if (!user || !activePrivateChat) return;
     const chatId = [user.uid, activePrivateChat.peerId].sort().join('_');
-    const msgQuery = query(
-      collection(db, 'private_messages', chatId, 'messages'),
-      orderBy('createdAt', 'asc')
-    );
+    const msgQuery = query(collection(db, 'private_messages', chatId, 'messages'), orderBy('createdAt', 'asc'), limitToLast(20));
     return onSnapshot(msgQuery, (snapshot) => {
-      const msgs = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
-      setPrivateMessages(msgs);
-      setTimeout(() => {
-        privateChatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
+      privateFirstDocRef.current[chatId] = snapshot.docs.length ? snapshot.docs[0] : null;
+      setHasMorePrivateMessages(snapshot.docs.length === 20);
+      const latest = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      // Mark messages from the other member as read while this private chat is open.
+      latest.forEach((m: any) => {
+        if (m.senderId && m.senderId !== user.uid && m.readByUid !== user.uid) {
+          updateDoc(doc(db, 'private_messages', chatId, 'messages', m.id), { readByUid: user.uid }).catch(() => {});
+        }
+      });
+      const older = privateOlderMessagesRef.current[chatId] || [];
+      const map = new Map<string, any>();
+      older.forEach(m => map.set(m.id, m)); latest.forEach(m => map.set(m.id, m));
+      setPrivateMessages(Array.from(map.values()).sort((a,b) => ((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))));
+      setTimeout(() => privateChatBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     });
   }, [user, activePrivateChat]);
+
+  const loadMorePrivateMessages = async () => {
+    if (!user || !activePrivateChat || !hasMorePrivateMessages || loadingMorePrivateMessages) return;
+    const chatId = [user.uid, activePrivateChat.peerId].sort().join('_');
+    const firstDoc = privateFirstDocRef.current[chatId];
+    if (!firstDoc) return;
+    setLoadingMorePrivateMessages(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'private_messages', chatId, 'messages'), orderBy('createdAt', 'asc'), endBefore(firstDoc), limitToLast(20)));
+      const older = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      privateOlderMessagesRef.current[chatId] = [...older, ...(privateOlderMessagesRef.current[chatId] || [])];
+      privateFirstDocRef.current[chatId] = snap.docs.length ? snap.docs[0] : firstDoc;
+      setPrivateMessages(prev => { const map=new Map<string,any>(); [...older,...prev].forEach(m=>map.set(m.id,m)); return Array.from(map.values()); });
+      setHasMorePrivateMessages(snap.docs.length === 20);
+    } finally { setLoadingMorePrivateMessages(false); }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -506,43 +718,58 @@ export default function App() {
 
   useEffect(() => {
     if (!user) return;
-    const q = query(
-      collection(db, 'users', user.uid, 'notifications'),
-      orderBy('createdAt', 'desc')
-    );
+    const q = query(collection(db, 'users', user.uid, 'notifications'), orderBy('createdAt', 'desc'), limit(20));
     return onSnapshot(q, (snapshot) => {
-      const notes = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
-      setNotificationsList(notes);
+      notificationsCursorRef.current = snapshot.docs.length ? snapshot.docs[snapshot.docs.length - 1] : null;
+      setHasMoreNotifications(snapshot.docs.length === 20);
+      setNotificationsList(snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
     });
   }, [user]);
+
+  const loadMoreNotifications = async () => {
+    if (!user || !notificationsCursorRef.current || !hasMoreNotifications || loadingMoreNotifications) return;
+    setLoadingMoreNotifications(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'users', user.uid, 'notifications'), orderBy('createdAt', 'desc'), startAfter(notificationsCursorRef.current), limit(20)));
+      notificationsCursorRef.current = snap.docs.length ? snap.docs[snap.docs.length - 1] : notificationsCursorRef.current;
+      setNotificationsList(prev => [...prev, ...snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))]);
+      setHasMoreNotifications(snap.docs.length === 20);
+    } finally { setLoadingMoreNotifications(false); }
+  };
 
   const handleOpenNotifications = async () => {
     setShowNotificationsModal(true);
     if (!user || notificationsList.length === 0) return;
     try {
-      const notifSnapshot = await getDocs(collection(db, 'users', user.uid, 'notifications'));
-      const deletePromises = notifSnapshot.docs.map(d => deleteDoc(doc(db, 'users', user.uid, 'notifications', d.id)));
-      await Promise.all(deletePromises);
-      setNotificationsList([]);
+      const unreadNotes = notificationsList.filter(n => !n.isRead);
+      for (const note of unreadNotes) {
+        await updateDoc(doc(db, 'users', user.uid, 'notifications', note.id), { isRead: true });
+      }
     } catch (e) {
-      console.error("خطأ أثناء مسح الإشعارات:", e);
+      console.error(e);
     }
   };
 
   useEffect(() => {
     if (!user) return;
-    const friendsRef = collection(db, 'users', user.uid, 'friends');
-    return onSnapshot(friendsRef, (snapshot) => {
-      const list = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
-      setFriendsList(list);
+    const q = query(collection(db, 'users', user.uid, 'friends'), limit(20));
+    return onSnapshot(q, (snapshot) => {
+      friendsCursorRef.current = snapshot.docs.length ? snapshot.docs[snapshot.docs.length - 1] : null;
+      setHasMoreFriends(snapshot.docs.length === 20);
+      setFriendsList(snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
     });
   }, [user]);
+
+  const loadMoreFriends = async () => {
+    if (!user || !friendsCursorRef.current || !hasMoreFriends || loadingMoreFriends) return;
+    setLoadingMoreFriends(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'users', user.uid, 'friends'), startAfter(friendsCursorRef.current), limit(20)));
+      friendsCursorRef.current = snap.docs.length ? snap.docs[snap.docs.length - 1] : friendsCursorRef.current;
+      setFriendsList(prev => [...prev, ...snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))]);
+      setHasMoreFriends(snap.docs.length === 20);
+    } finally { setLoadingMoreFriends(false); }
+  };
 
   const saveSettingToFirebase = async (field: string, value: any) => {
     if (!user) return;
@@ -554,7 +781,42 @@ export default function App() {
         setCurrentFlag(newFlag);
         updateData.flag = newFlag;
       }
-      await updateDoc(userRef, updateData);
+
+      // اللون هو إعداد دائم للحساب: نحفظه في users أولاً، وليس داخل الرسالة نفسها فقط.
+      // لذلك تبقى الرسائل القديمة مرتبطة باللون الحالي للمستخدم بعد تحديث الصفحة.
+      await setDoc(userRef, updateData, { merge: true });
+
+      // حدّث نسخة الملف الحية فوراً حتى لا ننتظر إعادة تحميل قائمة المستخدمين.
+      if (field === 'nameColor' || field === 'profileBgColor' || field === 'nameStyle') {
+        setLiveUserProfiles(prev => ({
+          ...prev,
+          [user.uid]: { ...(prev[user.uid] || {}), userId: user.uid, [field]: value }
+        }));
+
+        // التحديث فوري في كل القوائم والرسائل المفتوحة، وليس فقط الرسائل الجديدة.
+        // عند تغيير لون الاسم، نستبدل اللون القديم للمستخدم نفسه في كل مكان يعتمد على بياناته الحية.
+        setMessages(prev => prev.map((m: any) =>
+          (m.userId || m.uid || m.senderId || m.authorId || m.senderUid) === user.uid
+            ? { ...m, [field]: value, ...(field === 'nameColor' ? { color: value, authorNameColor: value } : {}) }
+            : m
+        ));
+        setOnlineUsersList(prev => prev.map((u: any) =>
+          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) } : u
+        ));
+        setRankedUsers(prev => prev.map((u: any) =>
+          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) } : u
+        ));
+        setNotificationsList(prev => prev.map((n: any) =>
+          (n.userId || n.authorId || n.authorUid || n.uid) === user.uid && field === 'nameColor'
+            ? { ...n, authorNameColor: value, nameColor: value, color: value }
+            : n
+        ));
+        setSelectedProfileUser((prev: any) =>
+          prev && prev.userId === user.uid
+            ? { ...prev, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) }
+            : prev
+        );
+      }
 
       const presenceRef = doc(db, 'room_presence', user.uid);
       await setDoc(presenceRef, updateData, { merge: true });
@@ -573,24 +835,23 @@ export default function App() {
         const canvas = document.createElement('canvas');
         let width = img.width;
         let height = img.height;
-
         if (width > height) {
-          if (width > maxWidth) {
-            height *= maxWidth / width;
-            width = maxWidth;
-          }
+          if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; }
         } else {
-          if (height > maxHeight) {
-            width *= maxHeight / height;
-            height = maxHeight;
-          }
+          if (height > maxHeight) { width *= maxHeight / height; height = maxHeight; }
         }
-
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = Math.max(1, Math.round(width));
+        canvas.height = Math.max(1, Math.round(height));
         const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, width, height);
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        // صور الدردشة يجب أن تبقى صغيرة بما يكفي لحد Firestore (1 MiB للوثيقة).
+        let quality = 0.62;
+        let compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        while (compressedBase64.length > 700000 && quality > 0.25) {
+          quality -= 0.07;
+          compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+        }
         callback(compressedBase64);
       };
     };
@@ -616,15 +877,25 @@ export default function App() {
     });
   };
 
-  // 🎵 اختيار الأغنية
+  const handleDeleteAvatar = async () => {
+    if (!user || !canCustomizeMedia) return;
+    setProfileAvatar('');
+    setSelectedProfileUser((prev: any) => prev ? { ...prev, avatarUrl: '' } : null);
+    await saveSettingToFirebase('avatarUrl', '');
+  };
+
+  const handleDeleteCover = async () => {
+    if (!user || !canCustomizeMedia) return;
+    setProfileCover('');
+    setSelectedProfileUser((prev: any) => prev ? { ...prev, coverUrl: '' } : null);
+    await saveSettingToFirebase('coverUrl', '');
+  };
+
   const handleSongSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    if (file.size > 3 * 1024 * 1024) {
-      alert('⚠️ حجم الأغنية كبير جداً. الحد الأقصى 3 ميجابايت.');
-      return;
-    }
+    if (file.size > 3 * 1024 * 1024) return;
 
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -633,12 +904,10 @@ export default function App() {
       setProfileSong(base64);
       setSelectedProfileUser((prev: any) => prev ? { ...prev, profileSongUrl: base64 } : null);
       await saveSettingToFirebase('profileSongUrl', base64);
-      alert('✅ تم حفظ الأغنية بنجاح!');
     };
     e.target.value = '';
   };
 
-  // 🎵 تشغيل الأغنية
   const playProfileSong = (songUrl: string) => {
     if (profileAudioRef.current) {
       profileAudioRef.current.pause();
@@ -654,14 +923,13 @@ export default function App() {
     audio.play()
       .then(() => setIsSongPlaying(true))
       .catch((err) => {
-        console.warn('تعذر تشغيل الأغنية:', err);
+        console.warn(err);
         setIsSongPlaying(false);
       });
     audio.onended = () => setIsSongPlaying(false);
     profileAudioRef.current = audio;
   };
 
-  // 🎵 إيقاف الأغنية
   const stopProfileSong = () => {
     if (profileAudioRef.current) {
       profileAudioRef.current.pause();
@@ -671,176 +939,475 @@ export default function App() {
     setIsSongPlaying(false);
   };
 
-  // 🎵 حذف الأغنية
   const handleDeleteSong = async () => {
     if (!user) return;
-    if (!confirm('هل تريد حذف الأغنية من ملفك الشخصي؟')) return;
     setProfileSong('');
     setSelectedProfileUser((prev: any) => prev ? { ...prev, profileSongUrl: '' } : null);
     await saveSettingToFirebase('profileSongUrl', '');
     stopProfileSong();
-    alert('🗑️ تم حذف الأغنية.');
   };
 
   useEffect(() => {
+    let unsub: any;
+    let cancelled = false;
+
     const initRoomsAndListen = async () => {
       const roomsCol = collection(db, 'rooms');
       const snapshot = await getDocs(roomsCol);
+
       if (snapshot.empty) {
         const defaultRooms = [
           { name: 'غرفة الأردن', flag: '🇯🇴' },
           { name: 'غرفة العامة', flag: '🌐' },
           { name: 'غرفة مصر', flag: '🇪🇬' },
           { name: 'غرفة الجزائر', flag: '🇩🇿' },
-          { name: 'غرفة سوريا', flag: '🇸🇾' },
+          { name: 'غرفة سوريا', flag: '🟩⬜⬛ ⭐⭐⭐' },
           { name: 'غرفة السعودية', flag: '🇸🇦' },
           { name: 'غرفة العراق', flag: '🇮🇶' },
           { name: 'غرفة فلسطين', flag: '🇵🇸' },
           { name: 'الدردشة الحرة', flag: '💬' }
         ];
-        for (const r of defaultRooms) {
-          await addDoc(roomsCol, r);
+        for (const r of defaultRooms) await addDoc(roomsCol, r);
+      }
+
+      const firstPage = await getDocs(query(roomsCol, limit(20)));
+      if (cancelled) return;
+      roomsCursorRef.current = firstPage.docs.length ? firstPage.docs[firstPage.docs.length - 1] : null;
+      setHasMoreRooms(firstPage.docs.length === 20);
+      setRooms(firstPage.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+
+      const savedId = localStorage.getItem('gat_current_room_id');
+      if (savedId) {
+        const foundInPage = firstPage.docs.find(d => d.id === savedId);
+        if (foundInPage) {
+          const found = { id: foundInPage.id, ...(foundInPage.data() as any) };
+          setSelectedRoom(found);
+          setCurrentView('chat');
+        } else {
+          // لا نحمّل كل الغرف فقط لاستعادة غرفة المستخدم؛ نجلب وثيقة الغرفة المطلوبة وحدها.
+          try {
+            const savedRoomSnap = await getDocs(query(collection(db, 'rooms'), where('__name__', '==', savedId), limit(1)));
+            if (!cancelled && !savedRoomSnap.empty) {
+              const found = { id: savedRoomSnap.docs[0].id, ...(savedRoomSnap.docs[0].data() as any) };
+              setSelectedRoom(found);
+              setCurrentView('chat');
+            }
+          } catch (e) { console.warn('تعذر استعادة الغرفة المحفوظة', e); }
         }
       }
-      return onSnapshot(roomsCol, (snap) => {
-        const fetchedRooms = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        setRooms(fetchedRooms);
 
-        const savedId = localStorage.getItem('gat_current_room_id');
-        if (savedId) {
-          const found = fetchedRooms.find(r => r.id === savedId);
-          if (found) {
-            setSelectedRoom(found);
-            setCurrentView('chat');
-          }
+      // نستمع فقط لأول 20 غرفة. الغرف الأقدم تُطلب عند الضغط على «المزيد».
+      unsub = onSnapshot(query(roomsCol, limit(20)), (snap) => {
+        const liveRooms = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+        setRooms(prev => {
+          const loadedMore = prev.slice(20);
+          const map = new Map<string, any>();
+          liveRooms.forEach(r => map.set(r.id, r));
+          loadedMore.forEach(r => { if (!map.has(r.id)) map.set(r.id, r); });
+          return Array.from(map.values());
+        });
+        const saved = localStorage.getItem('gat_current_room_id');
+        if (saved) {
+          const found = liveRooms.find(r => r.id === saved);
+          if (found) setSelectedRoom(found);
         }
       });
     };
-    let unsub: any;
-    initRoomsAndListen().then(u => { unsub = u; });
-    return () => { if (unsub) unsub(); };
+
+    initRoomsAndListen().catch(e => console.error(e));
+    return () => { cancelled = true; if (unsub) unsub(); };
   }, []);
+
+  const loadMoreRooms = async () => {
+    if (!roomsCursorRef.current || !hasMoreRooms || loadingMoreRooms) return;
+    setLoadingMoreRooms(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'rooms'), startAfter(roomsCursorRef.current), limit(20)));
+      if (snap.docs.length) {
+        roomsCursorRef.current = snap.docs[snap.docs.length - 1];
+        const older = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+        setRooms(prev => {
+          const map = new Map(prev.map((r:any) => [r.id, r]));
+          older.forEach(r => map.set(r.id, r));
+          return Array.from(map.values());
+        });
+      }
+      setHasMoreRooms(snap.docs.length === 20);
+    } finally {
+      setLoadingMoreRooms(false);
+    }
+  };
+
+  const handleCreateRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isOwner || !newRoomName.trim()) return;
+    try {
+      await addDoc(collection(db, 'rooms'), {
+        name: newRoomName.trim(),
+        flag: newRoomFlag || '💬'
+      });
+      setNewRoomName('');
+      setNewRoomFlag('💬');
+    } catch (e: any) {
+      console.error(e);
+    }
+  };
+
+  const handleDeleteRoom = async (roomId: string) => {
+    if (!isOwner) return;
+    try {
+      await deleteDoc(doc(db, 'rooms', roomId));
+      if (selectedRoom?.id === roomId) {
+        leaveRoomToLobby();
+      }
+    } catch (e: any) {
+      console.error(e);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
+
     const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
-    const userName = user.isAnonymous 
-      ? (user.displayName || storedGuest || 'زائر') 
+    const userName = user.isAnonymous
+      ? (user.displayName || storedGuest || 'زائر')
       : (user.displayName || user.email?.split('@')[0] || 'عضو');
-    
     const roomId = selectedRoom ? selectedRoom.id : 'lobby';
     const roomName = selectedRoom ? selectedRoom.name : 'القائمة الرئيسية';
-    
-    const presenceRef = doc(db, 'room_presence', user.uid);
-    const todayDate = new Date().toISOString().split('T')[0];
+    const todayDate = userJoinedDate || new Date().toISOString().split('T')[0];
+    const presenceRef = ref(rdb, `presence/${user.uid}`);
 
-    const updatePresence = async () => {
-      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      
-      let currentRole = user.isAnonymous ? 'Guest' : (isOwner ? 'Owner' : normalizeRole(currentUserRole));
+    const currentRole = user.isAnonymous
+      ? 'Guest'
+      : (isOwner ? 'Site Owner' : normalizeRole(currentUserRole));
 
-      setDoc(presenceRef, {
-        roomId: roomId,
-        roomName: roomName,
-        userId: user.uid,
-        userName: userName,
-        email: (user.email || '').trim().toLowerCase(),
-        role: currentRole,
-        flag: currentFlag,
-        gender: profileGender,
-        country: profileCountry,
-        avatarUrl: profileAvatar,
-        coverUrl: profileCover,
-        profileSongUrl: profileSong,
-        nameColor: nameColor,
-        nameStyle: nameStyle,
-        profileBgColor: profileBgColor,
-        joinedDate: todayDate,
-        lastSeen: nowTime,
-        lastActive: Date.now(),
-        points: 0
-      }, { merge: true });
+    // نحفظ الغرفة الحالية أيضًا في ملف المستخدم حتى يبقى الملف الشخصي دقيقًا بعد إعادة التحميل.
+    setDoc(doc(db, 'users', user.uid), {
+      currentRoomId: roomId,
+      currentRoomName: roomName,
+      online: true
+    }, { merge: true }).catch(() => {});
+
+    const presenceData = () => ({
+      userId: user.uid,
+      userName,
+      email: (user.email || '').trim().toLowerCase(),
+      role: currentRole,
+      flag: currentFlag || '🇯🇴',
+      gender: profileGender || 'غير محدد',
+      country: profileCountry || 'الأردن',
+      avatarUrl: profileAvatar || '',
+      coverUrl: profileCover || '',
+      profileSongUrl: profileSong || '',
+      nameColor: nameColor || '#2563eb',
+      nameStyle: nameStyle || 'normal',
+      profileBgColor: profileBgColor || '#ffffff',
+      joinedDate: todayDate,
+      roomId,
+      roomName,
+      online: true,
+      lastActive: Date.now(),
+      lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      lastSeenAt: Date.now(),
+      points: 0,
+      age: profileAge || 'عدم إظهار',
+      relationship: profileRelationship || 'عدم إظهار',
+      privateChatSetting,
+      privateImagesSetting,
+      friendRequestsSetting,
+      talkRequestsSetting,
+      friendsVisibilitySetting,
+      pointsVisibilitySetting
+    });
+
+    // Firebase نفسه يغيّر الحالة عند انقطاع الاتصال، حتى لو أُغلقت الصفحة فجأة.
+    onDisconnect(presenceRef).update({
+      online: false,
+      lastActive: 0,
+      lastSeenAt: rtdbServerTimestamp()
+    }).catch(() => {});
+
+    const publishPresence = () => set(presenceRef, presenceData()).catch(() => {});
+    publishPresence();
+
+    // تحديث خفيف فقط للتأكد من بقاء الحالة حية. الظهور نفسه لحظي عبر onValue.
+    const interval = window.setInterval(publishPresence, 30000);
+
+    const handleBeforeUnload = () => {
+      update(presenceRef, {
+        online: false,
+        lastActive: 0,
+        lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }).catch(() => {});
     };
-
-    updatePresence();
-    const presenceInterval = setInterval(updatePresence, 10000);
+    window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      clearInterval(presenceInterval);
+      clearInterval(interval);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // عند تغيير الغرفة، effect التالي يكتب roomId الجديد فورًا.
     };
-  }, [selectedRoom, user, currentFlag, profileGender, profileCountry, guestName, isAdmin, profileAvatar, profileCover, profileSong, currentUserRole, nameColor, nameStyle, profileBgColor]);
+  }, [selectedRoom, user, currentFlag, profileGender, profileCountry, guestName, isAdmin, profileAvatar, profileCover, profileSong, currentUserRole, nameColor, nameStyle, profileBgColor, userJoinedDate]);
+
+  // الحضور اللحظي للغرفة الحالية. نقرأ presence كاملة ثم نرشّح بالغرفة داخل التطبيق،
+  // حتى لا تختفي قائمة المتصلين بسبب استعلام RTDB أو فهرس مفقود.
+  useEffect(() => {
+    const roomId = selectedRoom?.id || 'lobby';
+    const presenceQuery = ref(rdb, 'presence');
+
+    const unsubscribePresence = onValue(presenceQuery, (snapshot) => {
+      const raw = snapshot.val() || {};
+      const now = Date.now();
+      const users: any[] = [];
+
+      Object.entries(raw).forEach(([uid, data]: [string, any]) => {
+        if (!data) return;
+        const dataRoomId = data.roomId || 'lobby';
+        if (dataRoomId !== roomId) return;
+        const isOnlineNow = data.online === true && (!data.lastActive || now - Number(data.lastActive) <= 2 * 60 * 1000);
+        const exitedAt = Number(data.lastSeenAt || 0);
+        const isRecentlyDeparted = data.online !== true && exitedAt > 0 && now - exitedAt >= 0 && now - exitedAt < 15 * 60 * 1000;
+        if (!isOnlineNow && !isRecentlyDeparted) return;
+
+        users.push({
+          id: uid,
+          userId: data.userId || uid,
+          name: data.userName || 'زائر',
+          email: data.email || '',
+          role: normalizeRole(data.role),
+          flag: data.flag || '🇯🇴',
+          country: data.country || 'الأردن',
+          gender: data.gender || 'ذكر',
+          age: data.age || 'عدم إظهار',
+          relationship: data.relationship || 'عدم إظهار',
+          privateChatSetting: data.privateChatSetting || 'تشغيل',
+          privateImagesSetting: data.privateImagesSetting || 'الجميع',
+          friendRequestsSetting: data.friendRequestsSetting || 'تشغيل',
+          talkRequestsSetting: data.talkRequestsSetting || 'تشغيل',
+          friendsVisibilitySetting: data.friendsVisibilitySetting || 'الجميع',
+          pointsVisibilitySetting: data.pointsVisibilitySetting || 'الجميع',
+          avatarUrl: data.avatarUrl || '',
+          coverUrl: data.coverUrl || '',
+          profileSongUrl: data.profileSongUrl || '',
+          nameColor: data.nameColor || '#2563eb',
+          nameStyle: data.nameStyle || undefined,
+          profileBgColor: data.profileBgColor || '#ffffff',
+          joinedDate: data.joinedDate || '',
+          lastSeen: isOnlineNow ? (data.lastSeen || '') : (exitedAt ? new Date(exitedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (data.lastSeen || '')),
+          lastSeenAt: exitedAt,
+          online: isOnlineNow,
+          points: data.points || 0,
+          roomId: dataRoomId,
+          roomName: data.roomName || 'القائمة الرئيسية',
+          lastActive: data.lastActive || 0
+        });
+      });
+
+      const rank = (u: any) => {
+        const r = normalizeRole(u.role);
+        if (String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) return 1;
+        if (r === 'Super Admin') return 2;
+        if (r === 'Admin') return 3;
+        if (r === 'Owner') return 4;
+        if (r === 'Member' || r === 'Premium') return 5;
+        return 6;
+      };
+
+      users.sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
+      setOnlineUsersList(users);
+      setRoomCounts(prev => ({ ...prev, ...(roomId !== 'lobby' ? { [roomId]: users.length } : {}) }));
+    });
+
+    // Remove departed users from the room list after exactly 15 minutes, even if RTDB has no new events.
+    const expiryTimer = window.setInterval(() => {
+      const now = Date.now();
+      setOnlineUsersList(prev => prev.filter((u: any) => {
+        if (u.roomId !== roomId) return true;
+        if (u.online === true) return true;
+        const exitedAt = Number(u.lastSeenAt || 0);
+        return exitedAt > 0 && now - exitedAt < 15 * 60 * 1000;
+      }));
+    }, 15000);
+
+    return () => {
+      unsubscribePresence();
+      window.clearInterval(expiryTimer);
+    };
+  }, [selectedRoom?.id]);
 
   useEffect(() => {
-    return onSnapshot(collection(db, 'room_presence'), (snapshot) => {
-      const counts: { [roomId: string]: number } = {};
-      const uniqueUsersMap = new Map<string, any>();
-      const now = Date.now();
-      const FIVE_MINUTES = 5 * 60 * 1000;
+    const unsub = onSnapshot(collection(db, 'users'), (snapshot) => {
+      const list = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      const profileMap: Record<string, any> = {};
+      list.forEach((u:any) => {
+        profileMap[u.id] = {
+          ...u,
+          userId: u.userId || u.id,
+          name: u.displayName || u.userName || u.name || 'مستخدم',
+          role: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(u.role),
+          nameColor: u.nameColor || '#2563eb',
+          nameStyle: u.nameStyle || undefined,
+          profileBgColor: u.profileBgColor || '#ffffff',
+          avatarUrl: u.avatarUrl || '',
+          coverUrl: u.coverUrl || '',
+          profileSongUrl: u.profileSongUrl || ''
+        };
+      });
+      setLiveUserProfiles(profileMap);
+      setOnlineUsersList(prev => prev.map((u:any) => {
+        const live = profileMap[u.id] || profileMap[u.userId];
+        return live ? { ...u, ...live, id: u.id, userId: u.userId || u.id, roomId: u.roomId, lastActive: u.lastActive } : u;
+      }));
+      setMessages(prev => prev.map((m:any) => {
+        const live = profileMap[m.userId] || profileMap[m.uid] || profileMap[m.senderId] || profileMap[m.authorId] || profileMap[m.senderUid];
+        return live ? { ...m, user: live.displayName || live.userName || live.name || m.user, role: normalizeRole(live.role || m.role), color: live.nameColor || m.color, nameColor: live.nameColor || m.nameColor, nameStyle: live.nameStyle || 'normal', profileBgColor: live.profileBgColor || '#ffffff', avatarUrl: live.avatarUrl || m.avatarUrl } : m;
+      }));
+      const owner = list.find(u => String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase());
+      const roleRank = (u:any) => {
+        const r = normalizeRole(u.role);
+        if (String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) return 1;
+        if (r === 'Super Admin') return 2;
+        if (r === 'Admin') return 3;
+        if (r === 'Owner') return 4;
+        if (r === 'Member' || r === 'Premium') return 5;
+        return 6;
+      };
+      const sorted = [...list].sort((a,b) => roleRank(a)-roleRank(b) || String(a.displayName || '').localeCompare(String(b.displayName || '')));
+      if (owner && !sorted.some(u => u.id === owner.id)) sorted.unshift(owner);
+      setRankedUsers(sorted.map((u:any) => {
+        const live = profileMap[u.id];
+        return live ? { ...u, ...live } : u;
+      }));
+    });
+    return () => unsub();
+  }, []);
 
-      snapshot.docs.forEach(docSnap => {
-        const data = docSnap.data();
-        const uId = data.userId || docSnap.id;
-        const isRecentlyActive = data.lastActive && (now - data.lastActive < FIVE_MINUTES);
+  useEffect(() => {
+    if (!showWallModal || !user) return;
+    const wallRef = collection(db, 'users', user.uid, 'wall_posts');
+    const q = query(wallRef, orderBy('createdAt', 'desc'), limit(20));
+    return onSnapshot(q, snap => setWallPosts(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))));
+  }, [showWallModal, user]);
 
-        if (isRecentlyActive && uId) {
-          if (!uniqueUsersMap.has(uId) || (uniqueUsersMap.get(uId).lastActive < data.lastActive)) {
-            uniqueUsersMap.set(uId, {
-              id: docSnap.id,
-              userId: uId,
-              name: data.userName || 'زائر',
-              email: data.email || '',
-              role: data.role || 'Guest',
-              flag: data.flag || '🇯🇴',
-              country: data.country || 'الأردن',
-              gender: data.gender || 'ذكر',
-              avatarUrl: data.avatarUrl || '',
-              coverUrl: data.coverUrl || '',
-              profileSongUrl: data.profileSongUrl || '',
-              nameColor: data.nameColor || '#2563eb',
-              nameStyle: data.nameStyle || 'normal',
-              profileBgColor: data.profileBgColor || '#ffffff',
-              joinedDate: data.joinedDate || new Date().toISOString().split('T')[0],
-              lastSeen: data.lastSeen || '01:00 AM',
-              points: data.points || 0,
-              roomId: data.roomId,
-              roomName: data.roomName || 'القائمة الرئيسية',
-              lastActive: data.lastActive
-            });
+  useEffect(() => {
+    const q = query(collection(db, 'news'), orderBy('createdAt', 'desc'), limit(20));
+    return onSnapshot(q, snap => {
+      const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      items.sort((a,b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+      setNewsItems(items);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!selectedRoom || !user) return;
+
+    let cleanupTimer: number | null = null;
+
+    // على خطة Spark ننظف التسجيلات المنتهية من Firestore من جهاز المرسل.
+    // لا نحذف الصور أو الرسائل الأخرى.
+    const cleanupExpiredVoiceMessages = async () => {
+      try {
+        const expiredQuery = query(
+          collection(db, 'rooms', selectedRoom.id, 'messages'),
+          where('expiresAt', '<=', new Date()),
+          limit(20)
+        );
+        const expiredSnapshot = await getDocs(expiredQuery);
+        for (const docSnap of expiredSnapshot.docs) {
+          const data = docSnap.data();
+          if (data.mediaType === 'voice' && data.userId === user.uid) {
+            await deleteDoc(docSnap.ref).catch(() => {});
           }
         }
-      });
+      } catch (e) {
+        console.warn('تعذر تنظيف التسجيلات الصوتية المنتهية', e);
+      }
+    };
 
-      const activeUsersList = Array.from(uniqueUsersMap.values());
+    cleanupExpiredVoiceMessages();
+    cleanupTimer = window.setInterval(cleanupExpiredVoiceMessages, 5 * 60 * 1000);
 
-      activeUsersList.forEach(u => {
-        if (u.roomId && u.roomId !== 'lobby') {
-          counts[u.roomId] = (counts[u.roomId] || 0) + 1;
+    const msgQuery = query(collection(db, 'rooms', selectedRoom.id, 'messages'), orderBy('createdAt', 'asc'), limitToLast(20));
+    const unsubscribe = onSnapshot(msgQuery, async (snapshot) => {
+      const now = Date.now();
+      const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+      const msgs = snapshot.docs.map(docSnap => {
+        const data = docSnap.data();
+        let isExpired = false;
+
+        if (data.isSystemSpecial && data.createdAt) {
+          const msgTime = data.createdAt.toMillis ? data.createdAt.toMillis() : Date.now();
+          if (now - msgTime > FIVE_MINUTES_MS) isExpired = true;
         }
+
+        if (data.mediaType === 'voice' && data.expiresAt) {
+          const expiry = data.expiresAt.toMillis ? data.expiresAt.toMillis() : new Date(data.expiresAt).getTime();
+          if (expiry && now >= expiry) isExpired = true;
+        }
+
+        return { id: docSnap.id, isExpired, ...data };
+      }).filter(m => !m.isExpired);
+
+      // بعد كل تحميل/تحديث للصفحة، اقرأ لون المرسل الحالي من users مباشرةً.
+      // لا نعتمد على اللون المحفوظ داخل الرسالة القديمة، لذلك الرسائل القديمة
+      // تعرض دائماً آخر لون محفوظ للمستخدم حتى بعد Refresh.
+      const senderIds = Array.from(new Set(msgs.map((m:any) => m.userId).filter((id:any) => id && id !== 'system')));
+      const currentProfiles: Record<string, any> = {};
+      await Promise.all(senderIds.map(async (uid:any) => {
+        try {
+          const senderSnap = await getDoc(doc(db, 'users', uid));
+          if (senderSnap.exists()) {
+            const d:any = senderSnap.data();
+            currentProfiles[uid] = {
+              userId: uid,
+              displayName: d.displayName || d.userName || d.name || '',
+              role: String(d.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(d.role),
+              nameColor: d.nameColor || '#2563eb',
+              nameStyle: d.nameStyle || undefined,
+              profileBgColor: d.profileBgColor || '#ffffff',
+              avatarUrl: d.avatarUrl || '',
+              coverUrl: d.coverUrl || '',
+              profileSongUrl: d.profileSongUrl || ''
+            };
+          }
+        } catch (e) {
+          console.warn('تعذر تحميل إعدادات لون المرسل', e);
+        }
+      }));
+
+      const refreshedMsgs = msgs.map((m:any) => {
+        const profile = currentProfiles[m.userId];
+        return profile ? {
+          ...m,
+          user: profile.displayName || m.user,
+          role: profile.role || m.role,
+          color: profile.nameColor || m.color,
+          nameColor: profile.nameColor || m.nameColor,
+          nameStyle: profile.nameStyle || m.nameStyle,
+          profileBgColor: profile.profileBgColor || m.profileBgColor,
+          avatarUrl: profile.avatarUrl || m.avatarUrl
+        } : m;
       });
 
-      setRoomCounts(counts);
-      setOnlineUsersList(activeUsersList);
-    });
-  }, [selectedRoom]);
-
-  useEffect(() => {
-    if (!selectedRoom) return;
-    const msgQuery = query(collection(db, 'rooms', selectedRoom.id, 'messages'), orderBy('createdAt', 'asc'));
-    return onSnapshot(msgQuery, (snapshot) => {
-      const msgs = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...(docSnap.data() as any)
-      }));
-      setMessages(msgs);
+      // اجعل هذه القيم هي المصدر الفعلي للعرض بعد Refresh أيضاً.
+      setLiveUserProfiles(prev => ({ ...prev, ...currentProfiles }));
+      setMessages(refreshedMsgs);
       setTimeout(() => {
         chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, 100);
     });
-  }, [selectedRoom]);
+
+    return () => {
+      unsubscribe();
+      if (cleanupTimer) window.clearInterval(cleanupTimer);
+    };
+  }, [selectedRoom, user]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setSuccessMessage('');
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       if (!userCredential.user.emailVerified) {
@@ -857,13 +1424,24 @@ export default function App() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setSuccessMessage('');
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName: displayName });
       await sendEmailVerification(userCredential.user);
-      setSuccessMessage('✅ تم إنشاء الحساب! تفقد بريدك للتفعيل.');
+      
+      const userRef = doc(db, 'users', userCredential.user.uid);
+      await setDoc(userRef, {
+        email: email,
+        displayName: displayName,
+        country: selectedCountry,
+        flag: getCountryFlag(selectedCountry),
+        joinedDate: new Date().toISOString().split('T')[0]
+      }, { merge: true });
+
+      setSuccessMessage('✅ تم إنشاء الحساب بنجاح! تفقد بريدك الإلكتروني للتفعيل.');
       await signOut(auth);
-      setAuthMode('login');
+      setAuthMode('menu');
     } catch (error: any) {
       setErrorMessage(`❌ خطأ: ${error.message}`);
     }
@@ -886,12 +1464,54 @@ export default function App() {
     }
   };
 
-  const enterRoom = (room: { id: string; name: string; flag?: string }) => {
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    if (!email.trim()) {
+      setErrorMessage('⚠️ يرجى إدخال البريد الإلكتروني الخاص بك أولاً.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setSuccessMessage('✅ تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني بنجاح!');
+    } catch (error: any) {
+      setErrorMessage(`❌ خطأ: ${error.message}`);
+    }
+  };
+
+  const enterRoom = async (room: { id: string; name: string; flag?: string }) => {
+    setShowRoomsModal(false);
     setSelectedRoom(room);
     setCurrentView('chat');
     localStorage.setItem('gat_current_room_id', room.id);
     localStorage.setItem('gat_current_room_name', room.name);
     localStorage.setItem('gat_current_room_flag', room.flag || '💬');
+
+    if (user) {
+      await setDoc(doc(db, 'users', user.uid), { currentRoomId: room.id, currentRoomName: room.name, lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, { merge: true }).catch(() => {});
+      await setDoc(doc(db, 'room_presence', user.uid), { roomId: room.id, roomName: room.name, online: true, lastActive: Date.now(), lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }, { merge: true }).catch(() => {});
+      const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
+      const actualName = user.isAnonymous 
+        ? (user.displayName || storedGuest || 'زائر') 
+        : (user.displayName || user.email?.split('@')[0] || 'عضو');
+
+      const currentRoleText = user.isAnonymous ? 'Guest' : (isOwner ? 'Site Owner' : normalizeRole(currentUserRole));
+
+      try {
+        await addDoc(collection(db, 'rooms', room.id, 'messages'), {
+          user: 'نظام الشات',
+          userId: 'system',
+          text: `${actualName} تم الانضمام (${currentRoleText})`,
+          role: 'System',
+          color: '#16a34a',
+          isSystemSpecial: false,
+          createdAt: serverTimestamp()
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
   };
 
   const leaveRoomToLobby = async () => {
@@ -903,25 +1523,176 @@ export default function App() {
     localStorage.removeItem('gat_current_room_flag');
   };
 
+  const extractYouTubeEmbedUrl = (text: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = text.match(regExp);
+    return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
+  };
+
+
+  const getSenderInfo = () => {
+    const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
+    const senderName = user?.isAnonymous ? (user.displayName || storedGuest || 'زائر') : (user?.displayName || user?.email?.split('@')[0] || 'عضو');
+    const roleText = user?.isAnonymous ? 'Guest' : (isOwner ? 'Site Owner' : normalizeRole(currentUserRole));
+    return { senderName, roleText };
+  };
+
+  const handleChatImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    compressAndUploadImage(file, 700, 700, (base64) => {
+      setPendingChatImage(base64);
+      setPendingChatImageName(file.name || 'image.jpg');
+    });
+    e.target.value = '';
+  };
+
+  const sendChatMedia = async (mediaType: 'image'|'voice', mediaData: string, mediaName = 'media') => {
+    if (!selectedRoom || !user || !mediaData) return;
+    const { senderName, roleText } = getSenderInfo();
+    try {
+      // Firestore يسمح بحد أقصى يقارب 1 MiB للوثيقة. نترك هامشًا آمنًا للحقول الأخرى.
+      if (mediaData.length > 900000) {
+        setErrorMessage(mediaType === 'image'
+          ? '❌ الصورة ما زالت كبيرة. اختر صورة أصغر وحاول مرة أخرى.'
+          : '❌ التسجيل طويل جدًا للإرسال. سجّل مقطعًا أقصر ثم أرسله.');
+        return;
+      }
+      setErrorMessage('');
+      await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
+        user: senderName, userId: user.uid, text: '', role: roleText,
+        color: nameColor, nameStyle, profileBgColor: hasRankForCustomization ? profileBgColor : '', avatarUrl: profileAvatar || '',
+        mediaType, mediaData, mediaName, isSystemSpecial: false,
+        createdAt: serverTimestamp(),
+        ...(mediaType === 'voice' ? { expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000) } : {})
+      });
+      setPendingChatImage(null); setRecordingData(null); setRecordingSeconds(0);
+    } catch (e: any) {
+      console.error('sendChatMedia error:', e);
+      setErrorMessage('❌ تعذر إرسال الوسائط. حاول مرة أخرى.');
+    }
+  };
+
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || isRecording) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 16000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 16000 });
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (ev) => { if (ev.data.size) voiceChunksRef.current.push(ev.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const reader = new FileReader();
+        reader.onloadend = () => setRecordingData(reader.result as string);
+        reader.readAsDataURL(blob);
+        stream.getTracks().forEach(t => t.stop());
+      };
+      recorder.start();
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true); setRecordingSeconds(0);
+      recordingTimerRef.current = window.setInterval(() => setRecordingSeconds(v => v + 1), 1000);
+    } catch (e) { console.error(e); }
+  };
+
+  const stopVoiceRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
+    mediaRecorderRef.current = null;
+    setIsRecording(false);
+    if (recordingTimerRef.current) { window.clearInterval(recordingTimerRef.current); recordingTimerRef.current = null; }
+  };
+
+  const cancelVoiceRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
+    mediaRecorderRef.current = null;
+    voiceChunksRef.current = [];
+    setIsRecording(false); setRecordingData(null); setRecordingSeconds(0);
+    if (recordingTimerRef.current) { window.clearInterval(recordingTimerRef.current); recordingTimerRef.current = null; }
+  };
+
+  const addWallPost = async () => {
+    if (!user || !wallInput.trim()) return;
+    const { senderName } = getSenderInfo();
+    await addDoc(collection(db, 'users', user.uid, 'wall_posts'), { userId: user.uid, userName: senderName, text: wallInput.trim(), likes: [], comments: [], createdAt: serverTimestamp() });
+    setWallInput('');
+  };
+  const toggleWallLike = async (post:any) => {
+    if (!user) return;
+    const likes = Array.isArray(post.likes) ? post.likes : [];
+    const next = likes.includes(user.uid) ? likes.filter((x:string)=>x!==user.uid) : [...likes, user.uid];
+    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { likes: next });
+  };
+  const addWallComment = async (post:any) => {
+    if (!user) return;
+    const text = (wallCommentInputs[post.id] || '').trim(); if (!text) return;
+    const { senderName } = getSenderInfo();
+    const comments = Array.isArray(post.comments) ? post.comments : [];
+    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { comments: [...comments, { uid:user.uid, name:senderName, text, createdAt:new Date().toISOString() }] });
+    setWallCommentInputs(v => ({...v, [post.id]: ''}));
+  };
+  const deleteWallPost = async (postId:string) => { if (isOwner || (user && wallPosts.find(p=>p.id===postId)?.userId===user.uid)) await deleteDoc(doc(db, 'users', user!.uid, 'wall_posts', postId)); };
+
+  const addNewsPost = async () => {
+    if (!user || (!isOwner && !isSuperAdmin) || !newsInput.trim()) return;
+    const { senderName } = getSenderInfo();
+    await addDoc(collection(db,'news'), {
+      text:newsInput.trim(), image:newsImage, authorId:user.uid, authorName:senderName,
+      authorRole:isOwner?'Owner':normalizeRole(currentUserRole), authorAvatar:profileAvatar || '',
+      authorNameColor:nameColor || '#2563eb', likes:[], comments:[], pinned:false, createdAt:serverTimestamp()
+    });
+    setNewsInput(''); setNewsImage('');
+  };
+  const deleteNewsPost = async (id:string) => { if (isOwner) await deleteDoc(doc(db,'news',id)); };
+  const toggleNewsPin = async (item:any) => { if (isOwner) await updateDoc(doc(db,'news',item.id), { pinned: !item.pinned }); };
+  const canInteractWithNews = (item:any) => {
+    if (!user) return false;
+    if (item.authorId === user.uid) return true;
+    return friendsList.some((f:any) => (f.id || f.userId || f.uid) === item.authorId);
+  };
+  const toggleNewsLike = async (item:any) => {
+    if (!canInteractWithNews(item)) return;
+    const likes = Array.isArray(item.likes) ? item.likes : [];
+    const next = likes.includes(user!.uid) ? likes.filter((x:string)=>x!==user!.uid) : [...likes, user!.uid];
+    await updateDoc(doc(db,'news',item.id), {likes:next});
+  };
+  const addNewsComment = async (item:any) => {
+    if (!canInteractWithNews(item) || !newsCommentInputs[item.id]?.trim()) return;
+    const comments = Array.isArray(item.comments) ? item.comments : [];
+    const {senderName} = getSenderInfo();
+    await updateDoc(doc(db,'news',item.id), {comments:[...comments,{uid:user!.uid,name:senderName,text:newsCommentInputs[item.id].trim(),createdAt:new Date().toISOString()}]});
+    setNewsCommentInputs(v=>({...v,[item.id]:''}));
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || !selectedRoom || !user) return;
+    if (user.isAnonymous) {
+      alert('سجّل دخولك لتستطيع المشاركة في الغرفة');
+      return;
+    }
     const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
     const senderName = user.isAnonymous 
       ? (user.displayName || storedGuest || 'زائر') 
       : (user.displayName || user.email?.split('@')[0] || 'عضو');
 
-    let roleText = user.isAnonymous ? 'Guest' : (isOwner ? 'Owner' : normalizeRole(currentUserRole));
+    let roleText = user.isAnonymous ? 'Guest' : (isOwner ? 'Site Owner' : normalizeRole(currentUserRole));
+    const textMsg = inputText.trim();
 
     try {
       await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
         user: senderName,
         userId: user.uid,
-        text: inputText.trim(),
+        text: textMsg,
         role: roleText,
         color: nameColor,
         nameStyle: nameStyle,
+        profileBgColor: hasRankForCustomization ? profileBgColor : '',
         avatarUrl: profileAvatar || '',
+        isSystemSpecial: false,
         createdAt: serverTimestamp()
       });
       setInputText('');
@@ -980,29 +1751,177 @@ export default function App() {
     }
   };
 
-  const openPrivateChatWithUser = (peerId: string, peerName: string) => {
-    if (!user) return;
-    if (peerId === user.uid) {
-      alert('لا يمكنك مراسلة نفسك!');
-      return;
+  const sendPrivateMedia = async (mediaType: 'image' | 'voice', mediaData: string, mediaName: string) => {
+    if (!user || !activePrivateChat || !mediaData) return;
+    const chatId = [user.uid, activePrivateChat.peerId].sort().join('_');
+    const { senderName } = getSenderInfo();
+    const preview = mediaType === 'image' ? '📷 صورة' : '🎙 رسالة صوتية';
+    try {
+      await addDoc(collection(db, 'private_messages', chatId, 'messages'), {
+        senderId: user.uid, senderName, text: '', mediaType, mediaData, mediaName,
+        createdAt: serverTimestamp()
+      });
+      const ownRef = doc(db, 'users', user.uid, 'private_chats', activePrivateChat.peerId);
+      await setDoc(ownRef, { peerId: activePrivateChat.peerId, peerName: activePrivateChat.peerName, lastMessage: preview, lastMessageTime: serverTimestamp(), unreadCount: 0 }, { merge: true });
+      const peerRef = doc(db, 'users', activePrivateChat.peerId, 'private_chats', user.uid);
+      const peerSnap = await getDoc(peerRef);
+      await setDoc(peerRef, { peerId: user.uid, peerName: senderName, lastMessage: preview, lastMessageTime: serverTimestamp(), unreadCount: (peerSnap.exists() ? Number(peerSnap.data().unreadCount || 0) : 0) + 1 }, { merge: true });
+      setPrivateRecordingData(null);
+    } catch (err) {
+      console.error('sendPrivateMedia error:', err);
+      setErrorMessage('❌ تعذر إرسال الوسائط في الخاص. تحقق من اتصالك وحجم الملف.');
     }
-    stopProfileSong();
-    setActivePrivateChat({ peerId, peerName });
-    setSelectedProfileUser(null);
-    setShowFriendsModal(false);
-    setShowOnlineModal(false);
-    setShowMessagesModal(false);
+  };
 
-    const chatRef = doc(db, 'users', user.uid, 'private_chats', peerId);
-    setDoc(chatRef, { unreadCount: 0 }, { merge: true });
+  const handlePrivateImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setErrorMessage('اختر صورة من الاستوديو.'); e.target.value = ''; return; }
+    if (file.size > 700 * 1024) { setErrorMessage('حجم الصورة كبير؛ اختر صورة أقل من 700 كيلوبايت.'); e.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === 'string') void sendPrivateMedia('image', reader.result, file.name || 'image.jpg'); };
+    reader.onerror = () => setErrorMessage('تعذر قراءة الصورة.');
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const startPrivateVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || !activePrivateChat || privateRecording) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 }) : new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+      privateVoiceChunksRef.current = [];
+      recorder.ondataavailable = ev => { if (ev.data.size) privateVoiceChunksRef.current.push(ev.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(privateVoiceChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const reader = new FileReader();
+        reader.onloadend = () => { if (typeof reader.result === 'string') void sendPrivateMedia('voice', reader.result, 'voice.webm'); };
+        reader.readAsDataURL(blob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+      recorder.start(); privateMediaRecorderRef.current = recorder; setPrivateRecording(true); setPrivateRecordingSeconds(0);
+      privateRecordingTimerRef.current = window.setInterval(() => setPrivateRecordingSeconds(v => v + 1), 1000);
+    } catch (err) { console.error(err); setErrorMessage('تعذر تشغيل المايك. اسمح للموقع باستخدام الميكروفون ثم حاول مجددًا.'); }
+  };
+
+  const stopPrivateVoiceRecording = () => {
+    if (privateMediaRecorderRef.current && privateMediaRecorderRef.current.state !== 'inactive') privateMediaRecorderRef.current.stop();
+    privateMediaRecorderRef.current = null; setPrivateRecording(false);
+    if (privateRecordingTimerRef.current) { window.clearInterval(privateRecordingTimerRef.current); privateRecordingTimerRef.current = null; }
+  };
+
+  const openPrivateChatWithUser = async (peerId: string, peerName: string) => {
+    if (!user || peerId === user.uid) return;
+    try {
+      const peerSnap = await getDoc(doc(db, 'users', peerId));
+      const peerData = peerSnap.exists() ? peerSnap.data() : {};
+      const peerPrivateSetting = peerData.privateChatSetting || 'تشغيل';
+      const isFriend = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === peerId);
+      if (peerPrivateSetting === 'الأصدقاء فقط' && !isFriend) {
+        setErrorMessage('🔒 المحادثة الخاصة متاحة للأصدقاء فقط.');
+        return;
+      }
+      const ownChatSnap = await getDoc(doc(db, 'users', user.uid, 'private_chats', peerId));
+      const requestWasAccepted = ownChatSnap.exists() && ownChatSnap.data()?.requestAccepted === true;
+      const accessMode = (peerPrivateSetting === 'إيقاف' || peerPrivateSetting === 'مغلق')
+        ? 'مغلق'
+        : (peerPrivateSetting === 'بطلب' && !requestWasAccepted ? 'بطلب' : 'مفتوح');
+      stopProfileSong();
+      setActivePrivateChat({ peerId, peerName, accessMode });
+      setShowPrivateChatMenu(false);
+      setSelectedProfileUser(null);
+      setShowFriendsModal(false);
+      setShowOnlineModal(false);
+      setShowMessagesModal(false);
+      const chatRef = doc(db, 'users', user.uid, 'private_chats', peerId);
+      await setDoc(chatRef, { unreadCount: 0 }, { merge: true });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const closeMyPrivateMessages = async () => {
+    if (!user) return;
+    try {
+      await saveSettingToFirebase('privateChatSetting', 'إيقاف');
+      setPrivateChatSetting('إيقاف');
+      setShowPrivateChatMenu(false);
+      setSuccessMessage('تم إغلاق الرسائل الخاصة');
+      setTimeout(() => setSuccessMessage(''), 2200);
+    } catch (e) { console.error(e); setErrorMessage('تعذر إغلاق الرسائل الخاصة.'); }
+  };
+
+  const deleteActivePrivateConversation = async () => {
+    if (!user || !activePrivateChat) return;
+    const peerId = activePrivateChat.peerId;
+    const chatId = [user.uid, peerId].sort().join('_');
+    try {
+      // احذف الرسائل التابعة لهذه المحادثة، ثم احذفها من قائمتي الطرفين.
+      const messagesSnap = await getDocs(collection(db, 'private_messages', chatId, 'messages'));
+      await Promise.all(messagesSnap.docs.map(d => deleteDoc(d.ref)));
+      await Promise.all([
+        deleteDoc(doc(db, 'users', user.uid, 'private_chats', peerId)),
+        deleteDoc(doc(db, 'users', peerId, 'private_chats', user.uid))
+      ]);
+      setPrivateConversations(prev => prev.filter(c => c.peerId !== peerId));
+      setPrivateMessages([]);
+      setActivePrivateChat(null);
+      setShowPrivateChatMenu(false);
+    } catch (e) { console.error(e); setErrorMessage('تعذر حذف المحادثة. تحقق من صلاحيات Firebase.'); }
+  };
+
+  const sendPrivateChatRequest = async () => {
+    if (!user || !activePrivateChat) return;
+    try {
+      const senderName = user.displayName || user.email?.split('@')[0] || guestName || 'عضو';
+      await addDoc(collection(db, 'users', activePrivateChat.peerId, 'notifications'), {
+        type: 'private_chat_request', fromUid: user.uid, fromName: senderName,
+        title: 'طلب محادثة خاصة', body: `يريد ${senderName} بدء محادثة خاصة معك.`,
+        isRead: false, status: 'pending', createdAt: serverTimestamp()
+      });
+      setActivePrivateChat(prev => prev ? { ...prev, accessMode: 'طلب_مرسل' } : prev);
+      setSuccessMessage('تم إرسال طلب المحادثة، بانتظار قبول الطرف الآخر.');
+      setTimeout(() => setSuccessMessage(''), 2500);
+    } catch (e) { console.error(e); setErrorMessage('تعذر إرسال طلب المحادثة.'); }
+  };
+
+  const respondToPrivateChatRequest = async (note: any, accepted: boolean) => {
+    if (!user || !note?.id || !note.fromUid) return;
+    try {
+      await updateDoc(doc(db, 'users', user.uid, 'notifications', note.id), {
+        status: accepted ? 'accepted' : 'rejected', isRead: true,
+        responseAt: serverTimestamp()
+      });
+      await addDoc(collection(db, 'users', note.fromUid, 'notifications'), {
+        type: 'private_chat_response', fromUid: user.uid,
+        fromName: user.displayName || user.email?.split('@')[0] || 'عضو',
+        title: accepted ? 'تم قبول طلب المحادثة' : 'تم رفض طلب المحادثة',
+        body: accepted ? 'تم قبول طلبك. يمكنك الآن بدء المحادثة الخاصة.' : 'تم رفض طلب المحادثة الخاصة.',
+        accepted, isRead: false, createdAt: serverTimestamp()
+      });
+      if (accepted) {
+        await setDoc(doc(db, 'users', user.uid, 'private_chats', note.fromUid), {
+          peerId: note.fromUid, peerName: note.fromName || 'عضو', lastMessage: '', lastMessageTime: serverTimestamp(), unreadCount: 0, requestAccepted: true
+        }, { merge: true });
+        await setDoc(doc(db, 'users', note.fromUid, 'private_chats', user.uid), {
+          peerId: user.uid, peerName: user.displayName || user.email?.split('@')[0] || 'عضو', lastMessage: '', lastMessageTime: serverTimestamp(), unreadCount: 0, requestAccepted: true
+        }, { merge: true });
+      }
+      setNotificationsList(prev => prev.map(n => n.id === note.id ? { ...n, status: accepted ? 'accepted' : 'rejected', isRead: true } : n));
+    } catch (e) { console.error(e); setErrorMessage('تعذر معالجة طلب المحادثة.'); }
   };
 
   const handleSendFriendRequest = async (targetUserId: string, targetUserName: string) => {
     if (!user) return;
-    if (targetUserId === user.uid) {
-      alert('لا يمكنك إرسال طلب صداقة لنفسك!');
-      return;
-    }
+    if (targetUserId === user.uid) return;
+    try {
+      const targetSnap = await getDoc(doc(db, 'users', targetUserId));
+      if (targetSnap.exists() && targetSnap.data().friendRequestsSetting === 'إيقاف') {
+        setErrorMessage('🔒 هذا المستخدم أغلق طلبات الصداقة.');
+        return;
+      }
+    } catch (e) { console.warn(e); }
     const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
     const currentUserName = user.isAnonymous 
       ? (user.displayName || storedGuest || 'زائر') 
@@ -1020,14 +1939,13 @@ export default function App() {
       await addDoc(collection(db, 'users', targetUserId, 'notifications'), {
         title: 'طلب صداقة جديد 👥',
         body: `أرسل لك ${currentUserName} طلب صداقة.`,
+        isRead: false,
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
-      alert(`✅ تم إرسال طلب الصداقة إلى ${targetUserName}!`);
       setSelectedProfileUser(null);
     } catch (e) {
       console.error(e);
-      alert('حدث خطأ أثناء إرسال الطلب');
     }
   };
 
@@ -1056,10 +1974,9 @@ export default function App() {
       await addDoc(collection(db, 'users', request.fromUid, 'notifications'), {
         title: 'قبول طلب صداقة 🎉',
         body: `قام ${currentUserName} بقبول طلب الصداقة الخاص بك!`,
+        isRead: false,
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
-
-      alert('🎉 تم قبول طلب الصداقة بنجاح!');
     } catch (e) {
       console.error(e);
     }
@@ -1078,13 +1995,57 @@ export default function App() {
     try {
       await deleteDoc(doc(db, 'users', user.uid, 'friends', friendUid));
       await deleteDoc(doc(db, 'users', friendUid, 'friends', user.uid));
-      alert('تم إزالة الصديق من القائمة');
     } catch (e) {
       console.error(e);
     }
   };
 
-  // 👑 إدارة الرتب
+  const handleKickUser = async (targetUid: string, minutes: number) => {
+    // الطرد متاح لصاحب الموقع وOwner وSuper Admin وAdmin.
+    const canKick = Boolean(user && !user.isAnonymous && (isOwner || ['Owner', 'Super Admin', 'Admin'].includes(normalizedCurrentRole)));
+    if (!canKick || !targetUid || targetUid === user?.uid) return;
+    const target = selectedProfileUser;
+    if (target && isSiteOwnerProfile(target)) return; // لا يمكن طرد صاحب الموقع الأساسي.
+
+    const kickUntilTime = Date.now() + minutes * 60 * 1000;
+    const currentAdminName = user.displayName || user.email?.split('@')[0] || 'الإدارة';
+    const targetUserName = target?.name || target?.displayName || target?.userName || 'العضو';
+    const reason = 'مخالفة قوانين الشات';
+    try {
+      await setDoc(doc(db, 'users', targetUid), {
+        kickedUntil: kickUntilTime,
+        kickedBy: currentAdminName,
+        kickedByUid: user.uid,
+        kickReason: reason,
+        kickDurationMinutes: minutes
+      }, { merge: true });
+      await setDoc(doc(db, 'room_presence', targetUid), {
+        kickedUntil: kickUntilTime,
+        kickedBy: currentAdminName,
+        kickReason: reason
+      }, { merge: true });
+
+      if (selectedRoom) {
+        await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
+          user: 'نظام الشات', userId: 'system', role: 'System', color: '#ef4444', isSystemSpecial: true,
+          text: `🚫 تم طرد ${targetUserName} بواسطة ${currentAdminName} لمدة ${minutes} دقيقة بسبب ${reason}.`,
+          createdAt: serverTimestamp()
+        });
+      }
+      await addDoc(collection(db, 'users', targetUid, 'notifications'), {
+        title: 'تم طردك من الشات 🚫',
+        body: `تم طردك بواسطة ${currentAdminName} لمدة ${minutes} دقيقة بسبب ${reason}. ستتمكن من العودة تلقائياً عند انتهاء المدة.`,
+        isRead: false,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      setSelectedProfileUser(null);
+      setShowProfileMenu(false);
+    } catch (e) {
+      console.error('تعذر تنفيذ الطرد:', e);
+      setErrorMessage('تعذر تنفيذ الطرد. تحقق من صلاحيات Firebase.');
+    }
+  };
+
   const handleUpdateUserRole = async (targetUid: string, newRole: string) => {
     if (!user || !isOwner || !targetUid || targetUid === user.uid) return;
 
@@ -1112,39 +2073,39 @@ export default function App() {
             targetEmail = String(roleSnap.docs[0].data().email || '').trim().toLowerCase();
           }
         } catch (e) {
-          console.warn("تعذر البحث في roles_by_email:", e);
+          console.warn(e);
         }
       }
 
-      if (!targetEmail) {
-        try {
-          const presenceSnap = await getDoc(doc(db, 'room_presence', targetUid));
-          if (presenceSnap.exists()) {
-            targetEmail = String(presenceSnap.data().email || '').trim().toLowerCase();
-          }
-        } catch (e) {
-          console.warn("تعذر البحث في room_presence:", e);
-        }
-      }
-
-      if (!targetEmail) {
-        alert('❌ لا يمكن تغيير الرتبة: هذا المستخدم لا يملك بريد إلكتروني مسجل (زائر).');
-        return;
-      }
+      if (!targetEmail) return;
 
       const targetUserName =
         targetUserData.displayName ||
         selectedProfileUser?.name ||
         'المستخدم';
 
-      const permissions = rolePermissions[normalizedNewRole] || [];
+      const oldRole = normalizeRole(targetUserData.role || 'Member');
+      const previousRole = normalizeRole(targetUserData.previousRole || 'Member');
+      const isRevoke = normalizedNewRole === 'Member' || normalizedNewRole === 'Guest';
+      // عند سحب الرتبة نعيد الرتبة الأصلية المحفوظة، وليس Member بشكل ثابت.
+      const roleToSave = isRevoke
+        ? (previousRole || 'Member')
+        : normalizedNewRole;
+      // لا تستبدل الرتبة الأصلية المحفوظة إذا كان المستخدم يملك رتبة مُهداة بالفعل.
+      const roleToRestore = isRevoke
+        ? null
+        : ((!['Member', 'Guest'].includes(oldRole) && previousRole && !['Member', 'Guest'].includes(previousRole))
+            ? previousRole
+            : oldRole);
+
+      const permissions = rolePermissions[roleToSave] || [];
 
       await setDoc(
         doc(db, 'roles_by_email', targetEmail),
         {
           uid: targetUid,
           email: targetEmail,
-          role: normalizedNewRole,
+          role: roleToSave,
           permissions,
           updatedAt: serverTimestamp(),
           updatedBy: user.email || user.uid
@@ -1156,7 +2117,8 @@ export default function App() {
         targetUserRef,
         {
           email: targetEmail,
-          role: normalizedNewRole,
+          role: roleToSave,
+          previousRole: roleToRestore,
           permissions,
           roleUpdatedAt: new Date().toISOString()
         },
@@ -1167,7 +2129,7 @@ export default function App() {
         doc(db, 'room_presence', targetUid),
         {
           email: targetEmail,
-          role: normalizedNewRole,
+          role: roleToSave,
           permissions
         },
         { merge: true }
@@ -1175,77 +2137,145 @@ export default function App() {
 
       try {
         await update(ref(rdb, `users/${targetUid}`), {
-          role: normalizedNewRole,
+          role: roleToSave,
           permissions,
           email: targetEmail
         });
       } catch (rdbErr) {
-        console.warn("تنبيه: فشل تحديث Realtime DB (غير حرج):", rdbErr);
+        console.warn(rdbErr);
       }
 
+      const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
+      const currentAdminName = user.isAnonymous 
+        ? (user.displayName || storedGuest || 'المدير') 
+        : (user.displayName || user.email?.split('@')[0] || 'المدير');
+
+      const isDemote = isRevoke;
       if (selectedRoom) {
-        const roomMsg =
-          normalizedNewRole === 'Member' || normalizedNewRole === 'Guest'
-            ? `⚠️ تم سحب الرتبة من ${targetUserName} وأصبح ${normalizedNewRole}`
-            : `🎁 تم إهداء ${targetUserName} الرتبة: ${normalizedNewRole}`;
+        const roomMsg = isDemote
+          ? `تم سحب الرتبة من ${targetUserName} بواسطة ${currentAdminName}`
+          : `تم إهداء رتبة ${roleToSave} من ${currentAdminName} إلى ${targetUserName}`;
 
         await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
           user: 'نظام الشات',
           userId: 'system',
           text: roomMsg,
           role: 'System',
-          color: '#eab308',
+          color: isDemote ? '#ef4444' : '#eab308',
+          isSystemSpecial: true,
           createdAt: serverTimestamp()
         });
       }
 
-      const notifTitle =
-        normalizedNewRole === 'Member' || normalizedNewRole === 'Guest'
-          ? 'تحديث الرتبة ⚠️'
-          : 'هدايا الرتب 🎁';
-
-      const notifBody =
-        normalizedNewRole === 'Member' || normalizedNewRole === 'Guest'
-          ? `تم سحب الرتبة منك وتحديثها إلى ${normalizedNewRole}.`
-          : `مبروك! تم إهداؤك رتبة (${normalizedNewRole}) وتفعيل صلاحيات الحساب وصورة الغلاف وزخرفة وتلوين الملف الشخصي.`;
+      const notifTitle = isDemote ? 'تحديث الرتبة ⚠️' : 'هدايا الرتب 🎁';
+      const notifBody = isDemote 
+        ? `تم سحب الرتبة المُهداة وإعادتك إلى رتبتك السابقة: ${roleToSave}.`
+        : `مبروك! تم إهداؤك رتبة (${roleToSave}) وتفعيل صلاحيات الحساب.`;
 
       await addDoc(collection(db, 'users', targetUid, 'notifications'), {
         title: notifTitle,
         body: notifBody,
-        createdAt: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit'
-        })
+        isRead: false,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
 
+      // Apply the new rank locally immediately; the users onSnapshot then keeps every client in sync.
+      const rolePatch = { role: roleToSave, email: targetEmail, permissions };
+      setLiveUserProfiles((prev: any) => ({
+        ...prev,
+        [targetUid]: { ...(prev[targetUid] || {}), userId: targetUid, ...rolePatch }
+      }));
+      setOnlineUsersList((prev: any[]) => prev.map((u: any) =>
+        (u.id === targetUid || u.userId === targetUid) ? { ...u, ...rolePatch } : u
+      ));
+      setRankedUsers((prev: any[]) => prev.map((u: any) =>
+        (u.id === targetUid || u.userId === targetUid) ? { ...u, ...rolePatch } : u
+      ));
+      setMessages((prev: any[]) => prev.map((m: any) =>
+        (m.userId || m.uid || m.senderId || m.authorId || m.senderUid) === targetUid
+          ? { ...m, ...rolePatch }
+          : m
+      ));
       setSelectedProfileUser((prev: any) =>
-        prev
-          ? {
-              ...prev,
-              role: normalizedNewRole,
-              email: targetEmail,
-              permissions
-            }
-          : null
+        prev && prev.userId === targetUid ? { ...prev, ...rolePatch } : prev
       );
-
-      alert(`✅ تم تعديل رتبة المستخدم بنجاح إلى: ${normalizedNewRole}`);
     } catch (e: any) {
-      console.error("خطأ في تعديل الرتبة:", e);
-      alert(`❌ حدث خطأ أثناء تغيير الرتبة: ${e.message}`);
+      console.error(e);
     }
   };
 
-  const toggleRadio = () => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio('https://stream.radio9090.com/9090fm');
+  const handleUpdateUserName = async (requestedName?: string) => {
+    if (!selectedProfileUser) return;
+    const targetUid = selectedProfileUser.userId;
+    const sameAccountByEmail = Boolean(user?.email && selectedProfileUser.email && String(user.email).trim().toLowerCase() === String(selectedProfileUser.email).trim().toLowerCase());
+    const profileRoleForRename = normalizeRole(selectedProfileUser.role || selectedProfileUser.rank || selectedProfileUser.userRole);
+    const hasRenameRank = ['Site Owner', 'Owner', 'Super Admin', 'Admin', 'Premium'].includes(normalizedCurrentRole) || ['Site Owner', 'Owner', 'Super Admin', 'Admin', 'Premium'].includes(profileRoleForRename) || isOwner;
+    const canRename = Boolean(user && !user.isAnonymous && hasRenameRank && (targetUid === user.uid || sameAccountByEmail || (isOwner && !isSiteOwnerProfile(selectedProfileUser))));
+    if (!canRename) { alert('لا تملك صلاحية تغيير الأسماء'); return; }
+    const cleanNewName = String(requestedName ?? editingUserName).trim();
+    if (!cleanNewName) return;
+    
+    const targetEmail = String(selectedProfileUser.email || '').trim().toLowerCase();
+    const ownerEmail = ADMIN_EMAIL.trim().toLowerCase();
+    const isTargetOwner = targetEmail === ownerEmail;
+    const isCurrentOwner = user && (user.email || '').trim().toLowerCase() === ownerEmail;
+
+    if (isTargetOwner && !isCurrentOwner) {
+      return;
     }
-    if (isPlayingRadio) {
-      audioRef.current.pause();
-      setIsPlayingRadio(false);
-    } else {
-      audioRef.current.play().catch(() => {});
-      setIsPlayingRadio(true);
+
+    try {
+      // Change only the visible name. Keep role/rank/points and the email-based
+      // roles_by_email record untouched so identity and permissions remain tied to email.
+      await updateDoc(doc(db, 'users', targetUid), {
+        displayName: cleanNewName,
+        userName: cleanNewName,
+        name: cleanNewName
+      });
+
+      await setDoc(doc(db, 'room_presence', targetUid), {
+        userName: cleanNewName,
+        displayName: cleanNewName,
+        name: cleanNewName
+      }, { merge: true });
+
+      if (user && user.uid === targetUid && !user.isAnonymous) {
+        await updateProfile(user, { displayName: cleanNewName });
+      }
+
+      // Update every visible copy of this user's name immediately, without waiting for snapshots.
+      const namePatch = { displayName: cleanNewName, userName: cleanNewName, name: cleanNewName };
+      setLiveUserProfiles((prev: any) => ({
+        ...prev,
+        [targetUid]: { ...(prev[targetUid] || {}), userId: targetUid, ...namePatch }
+      }));
+      setOnlineUsersList((prev: any[]) => prev.map((u: any) =>
+        (u.id === targetUid || u.userId === targetUid) ? { ...u, ...namePatch } : u
+      ));
+      setRankedUsers((prev: any[]) => prev.map((u: any) =>
+        (u.id === targetUid || u.userId === targetUid) ? { ...u, ...namePatch } : u
+      ));
+      setMessages((prev: any[]) => prev.map((m: any) =>
+        (m.userId || m.uid || m.senderId || m.authorId || m.senderUid) === targetUid
+          ? { ...m, user: cleanNewName, name: cleanNewName, displayName: cleanNewName }
+          : m
+      ));
+      // Persist the new name in historical room messages too.
+      try {
+        const historicalMessages = await getDocs(query(collectionGroup(db, 'messages'), where('userId', '==', targetUid)));
+        await Promise.all(historicalMessages.docs.map(messageDoc => updateDoc(messageDoc.ref, {
+          user: cleanNewName, name: cleanNewName, displayName: cleanNewName
+        })));
+      } catch (historyError) {
+        console.warn('Could not update every historical message; check Firestore rules for collection-group message updates.', historyError);
+      }
+      setSelectedProfileUser((prev: any) => prev && prev.userId === targetUid
+        ? { ...prev, name: cleanNewName, displayName: cleanNewName, userName: cleanNewName }
+        : prev
+      );
+      setIsEditingNameActive(false);
+    } catch (e: any) {
+      console.error(e);
     }
   };
 
@@ -1256,12 +2286,19 @@ export default function App() {
     let fetchedData = {
       userId: targetId,
       name: uData.name || uData.user || uData.userName || 'زائر',
-      role: normalizeRole(uData.role || (targetId === user?.uid && user?.isAnonymous ? 'Guest' : 'Member')),
-      gender: uData.gender || (targetId === user?.uid ? profileGender : 'ذكر'),
-      joinedDate: uData.joinedDate || new Date().toISOString().split('T')[0],
-      roomName: uData.roomName || 'القائمة الرئيسية',
-      lastSeen: uData.lastSeen || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      points: uData.points || 0,
+      role: String(uData.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(uData.role || (targetId === user?.uid && user?.isAnonymous ? 'Guest' : 'Member')),
+      age: uData.age || (targetId === user?.uid ? profileAge : 'عدم إظهار'),
+      gender: uData.gender || (targetId === user?.uid ? profileGender : 'غير محدد'),
+      relationship: uData.relationship || (targetId === user?.uid ? profileRelationship : 'عدم إظهار'),
+      country: uData.country || (targetId === user?.uid ? profileCountry : 'غير محدد'),
+      joinedDate: uData.joinedDate || (targetId === user?.uid ? userJoinedDate : ''),
+      roomName: uData.roomName || uData.currentRoomName || '',
+      lastSeen: uData.lastSeen || '',
+      points: uData.points ?? 0,
+      nextLevelPoints: 2000,
+      friendsVisibilitySetting: uData.friendsVisibilitySetting || 'الجميع',
+      pointsVisibilitySetting: uData.pointsVisibilitySetting || 'الجميع',
+      privateChatSetting: uData.privateChatSetting || 'تشغيل',
       email: userEmail,
       avatarUrl: uData.avatarUrl || '',
       coverUrl: uData.coverUrl || '',
@@ -1279,10 +2316,19 @@ export default function App() {
           fetchedData = {
             ...fetchedData,
             name: data.displayName || fetchedData.name,
-            role: normalizeRole(data.role || fetchedData.role),
-            gender: data.gender || fetchedData.gender,
-            joinedDate: data.joinedDate || fetchedData.joinedDate,
+            role: String(data.email || uData.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(data.role || fetchedData.role),
+            age: data.age || '',
+            gender: data.gender || '',
+            relationship: data.relationship || '',
+            country: data.country || '',
+            joinedDate: data.joinedDate || '',
+            roomName: data.currentRoomName || fetchedData.roomName,
+            lastSeen: data.lastSeen || fetchedData.lastSeen,
             points: data.points ?? fetchedData.points,
+            nextLevelPoints: 2000,
+            friendsVisibilitySetting: data.friendsVisibilitySetting || fetchedData.friendsVisibilitySetting,
+            pointsVisibilitySetting: data.pointsVisibilitySetting || fetchedData.pointsVisibilitySetting,
+            privateChatSetting: data.privateChatSetting || fetchedData.privateChatSetting,
             email: data.email || fetchedData.email || '',
             avatarUrl: data.avatarUrl || fetchedData.avatarUrl,
             coverUrl: data.coverUrl || fetchedData.coverUrl,
@@ -1305,17 +2351,53 @@ export default function App() {
               fetchedData.email = roleData.email || fetchedData.email;
             }
           } catch (e) {
-            console.warn("تعذر جلب الإيميل من roles_by_email:", e);
+            console.warn(e);
           }
         }
       } catch (err) {
-        console.error("خطأ أثناء جلب بيانات الملف الشخصي:", err);
+        console.error(err);
       }
     }
+    setEditingUserName(fetchedData.name);
+    setIsEditingNameActive(false);
     setSelectedProfileUser(fetchedData);
   };
 
-  // 🎵 تشغيل/إيقاف الأغنية تلقائياً
+  useEffect(() => {
+    if (!selectedProfileUser?.userId || selectedProfileUser.userId === 'guest_id') return;
+    const targetRef = doc(db, 'users', selectedProfileUser.userId);
+    const unsubscribe = onSnapshot(targetRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      setSelectedProfileUser((prev: any) => {
+        if (!prev || prev.userId !== selectedProfileUser.userId) return prev;
+        return {
+          ...prev,
+          name: data.displayName || prev.name || 'مستخدم',
+          role: String(data.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(data.role || prev.role),
+          age: data.age || '',
+          gender: data.gender || '',
+          relationship: data.relationship || '',
+          country: data.country || '',
+          joinedDate: data.joinedDate || '',
+          roomName: data.currentRoomName || '',
+          lastSeen: data.lastSeen || prev.lastSeen || '',
+          points: data.points ?? 0,
+          friendsVisibilitySetting: data.friendsVisibilitySetting || prev.friendsVisibilitySetting,
+          pointsVisibilitySetting: data.pointsVisibilitySetting || prev.pointsVisibilitySetting,
+          privateChatSetting: data.privateChatSetting || prev.privateChatSetting,
+          avatarUrl: data.avatarUrl || '',
+          coverUrl: data.coverUrl || '',
+          profileSongUrl: data.profileSongUrl || '',
+          nameColor: data.nameColor || '',
+          nameStyle: data.nameStyle || undefined,
+          profileBgColor: data.profileBgColor || ''
+        };
+      });
+    });
+    return () => unsubscribe();
+  }, [selectedProfileUser?.userId]);
+
   useEffect(() => {
     if (selectedProfileUser && selectedProfileUser.profileSongUrl) {
       const timer = setTimeout(() => {
@@ -1333,10 +2415,11 @@ export default function App() {
     };
   }, []);
 
-  const filteredOnlineUsers = onlineUsersList.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredOnlineUsers = onlineUsersList.filter(u => (!selectedRoom || u.roomId === selectedRoom.id) && u.name.toLowerCase().includes(searchQuery.toLowerCase())).sort((a,b) => { const rank=(u:any)=>{const r=normalizeRole(u.role); if(String(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase()) return 1; if(r==='Super Admin') return 2; if(r==='Admin') return 3; if(r==='Owner') return 4; if(r==='Member'||r==='Premium') return 5; return 6;}; return rank(a)-rank(b); });
   const filteredFriendsList = friendsList.filter(f => f.name.toLowerCase().includes(friendsSearchQuery.toLowerCase()));
 
   const totalUnreadMessages = privateConversations.reduce((acc, curr) => acc + (curr.unreadCount || 0), 0);
+  const unreadNotificationsCount = notificationsList.filter(n => !n.isRead).length;
 
   const renderBadgeText = (text: string) => {
     const badgeRegex = /\(#\s*([^#]+)\s*#\)/g;
@@ -1390,87 +2473,299 @@ export default function App() {
 
   if (!user && !loading) {
     return (
-      <div style={{ backgroundColor: '#0b141a', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px' }}>
-        <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', width: '100%', maxWidth: '380px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', direction: 'rtl' }}>
+      <div style={{ backgroundColor: '#0b141a', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px', direction: 'rtl', boxSizing: 'border-box' }}>
+        <div style={{ width: '100%', maxWidth: '380px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
-          <div style={{ display: 'flex', marginBottom: '16px', borderBottom: '2px solid #cbd5e1' }}>
-            <button style={{ flex: 1, padding: '8px', background: authMode === 'login' ? '#0b141a' : 'transparent', color: authMode === 'login' ? '#fff' : '#0b141a', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }} onClick={() => setAuthMode('login')}>دخول</button>
-            <button style={{ flex: 1, padding: '8px', background: authMode === 'register' ? '#0b141a' : 'transparent', color: authMode === 'register' ? '#fff' : '#0b141a', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }} onClick={() => setAuthMode('register')}>تسجيل حساب</button>
-            <button style={{ flex: 1, padding: '8px', background: authMode === 'guest' ? '#0b141a' : 'transparent', color: authMode === 'guest' ? '#fff' : '#0b141a', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }} onClick={() => setAuthMode('guest')}>زائر</button>
+          <div style={{ textAlign: 'center', marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '900', color: '#ffffff', margin: '0 0 6px 0' }}>GAT CHAT 💬</h2>
+            <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>منصة الدردشة العربية العصرية</p>
           </div>
 
-          {errorMessage && <div style={{ color: '#b91c1c', fontSize: '11px', background: '#fee2e2', padding: '8px', borderRadius: '4px', marginBottom: '10px' }}>{errorMessage}</div>}
-          {successMessage && <div style={{ color: '#15803d', fontSize: '11px', background: '#dcfce7', padding: '8px', borderRadius: '4px', marginBottom: '10px' }}>{successMessage}</div>}
+          {errorMessage && <div style={{ color: '#ef4444', fontSize: '11px', background: 'rgba(239,68,68,0.15)', padding: '10px', borderRadius: '8px', marginBottom: '10px', border: '1px solid rgba(239,68,68,0.3)' }}>{errorMessage}</div>}
+          {successMessage && <div style={{ color: '#22c55e', fontSize: '11px', background: 'rgba(34,197,94,0.15)', padding: '10px', borderRadius: '8px', marginBottom: '10px', border: '1px solid rgba(34,197,94,0.3)' }}>{successMessage}</div>}
 
-          {authMode === 'login' && (
-            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>البريد الإلكتروني</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
-              </div>
-              <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>كلمة المرور</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
-              </div>
-              <button type="submit" style={{ background: '#0b141a', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>تسجيل الدخول</button>
-            </form>
+          {authMode === 'menu' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button 
+                onClick={() => { setAuthMode('register'); setErrorMessage(''); setSuccessMessage(''); }}
+                style={{ width: '100%', padding: '12px', background: '#16a34a', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              >
+                <span>✨</span>
+                <span>إنشاء حساب جديد</span>
+              </button>
+
+              <button 
+                onClick={() => { setAuthMode('login'); setErrorMessage(''); setSuccessMessage(''); }}
+                style={{ width: '100%', padding: '12px', background: '#1e293b', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              >
+                <span>🔑</span>
+                <span>تسجيل الدخول</span>
+              </button>
+
+              <button 
+                onClick={() => { setAuthMode('guest'); setErrorMessage(''); setSuccessMessage(''); }}
+                style={{ width: '100%', padding: '12px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+              >
+                <span>👤</span>
+                <span>الدخول كزائر</span>
+              </button>
+            </div>
           )}
 
           {authMode === 'register' && (
             <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>الاسم المستعار</label>
-                <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>الاسم المستعار</label>
+                <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required placeholder="اكتب اسمك..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+              </div>
+              
+              <div>
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اختر الدولة</label>
+                <select 
+                  value={selectedCountry} 
+                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff', cursor: 'pointer' }}
+                >
+                  {COUNTRIES_LIST.filter(c => c !== 'عدم إظهار').map((c, i) => (
+                    <option key={i} value={c} style={{ background: '#0b141a', color: '#fff' }}>
+                      {c} {getCountryFlag(c)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>البريد الإلكتروني</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@example.com" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
               <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>البريد الإلكتروني</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>كلمة المرور</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+              </div>
+              
+              <button type="submit" style={{ background: '#16a34a', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>إنشاء حساب</button>
+              <button type="button" onClick={() => setAuthMode('menu')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← رجوع للقائمة الرئيسية</button>
+            </form>
+          )}
+
+          {authMode === 'login' && (
+            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div>
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>البريد الإلكتروني</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@example.com" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
               <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>كلمة المرور</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>كلمة المرور</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
-              <button type="submit" style={{ background: '#15803d', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>إنشاء حساب</button>
+
+              <div style={{ textAlign: 'left', marginTop: '-2px' }}>
+                <button type="button" onClick={() => { setAuthMode('forgot'); setErrorMessage(''); setSuccessMessage(''); }} style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', padding: 0 }}>
+                  هل نسيت كلمة المرور؟
+                </button>
+              </div>
+
+              <button type="submit" style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '4px' }}>تسجيل الدخول</button>
+              <button type="button" onClick={() => setAuthMode('menu')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← رجوع للقائمة الرئيسية</button>
+            </form>
+          )}
+
+          {authMode === 'forgot' && (
+            <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ fontSize: '12px', color: '#cbd5e1', lineHeight: '1.5' }}>
+                أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً لإعادة تعيين كلمة المرور فوراً.
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>البريد الإلكتروني</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@example.com" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+              </div>
+              <button type="submit" style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>إرسال رابط الاستعادة</button>
+              <button type="button" onClick={() => setAuthMode('login')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← العودة لتسجيل الدخول</button>
             </form>
           )}
 
           {authMode === 'guest' && (
             <form onSubmit={handleGuestLogin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
-                <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>اسم الزائر</label>
-                <input type="text" value={guestName} onChange={(e) => setGuestName(e.target.value)} required placeholder="اكتب اسمك..." style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اسم الزائر</label>
+                <input type="text" value={guestName} onChange={(e) => setGuestName(e.target.value)} required placeholder="اكتب اسمك المستعار..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
-              <button type="submit" style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>دخول زائر</button>
+              <button type="submit" style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>دخول زائر</button>
+              <button type="button" onClick={() => setAuthMode('menu')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← رجوع للقائمة الرئيسية</button>
             </form>
           )}
+
+        </div>
+      </div>
+    );
+  }
+
+  if (userKickedUntil && userKickedUntil > Date.now()) {
+    const minutes = Math.floor(kickTimeLeft / 60);
+    const seconds = kickTimeLeft % 60;
+    return (
+      <div style={{ height: '100dvh', width: '100vw', backgroundColor: '#0b141a', color: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '20px', textAlign: 'center', direction: 'rtl' }}>
+        <div style={{ fontSize: '56px', marginBottom: '16px' }}>🚫</div>
+        <h2 style={{ color: '#ef4444', marginBottom: '10px', fontSize: '16px' }}>أنت مطرود من الشات مؤقتاً</h2>
+        <p style={{ color: '#94a3b8', fontSize: '13px', marginBottom: '20px' }}>تم طردك من قبل إدارة الموقع. ستتمكن من العودة فور انتهاء الوقت أدناه.</p>
+        <div style={{ backgroundColor: '#1e293b', padding: '16px 28px', borderRadius: '12px', border: '1px solid #334155', fontSize: '18px', fontWeight: 'bold', color: '#38bdf8' }}>
+          ستعود بعد: {minutes} دقيقة و {seconds} ثانية
         </div>
       </div>
     );
   }
 
   const isSelfProfile = Boolean(user && selectedProfileUser && user.uid === selectedProfileUser.userId);
-  const profileUserRole = normalizeRole(selectedProfileUser?.role);
 
-  const canEditAvatar = Boolean(
-    isSelfProfile &&
-    !user?.isAnonymous &&
-    hasCurrentPermission('edit_avatar')
+  const getRoleLabel = (profileUser: any) => {
+    const email = String(profileUser?.email || '').trim().toLowerCase();
+    const role = email === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(profileUser?.role);
+    if (role === 'Site Owner') return '🏆 صاحب الموقع';
+    if (role === 'Guest') return 'زائر';
+    if (role === 'Owner') return '🏆 Owner';
+    if (role === 'Super Admin') return '🛡️ Super Admin';
+    if (role === 'Admin') return '👑 Admin';
+    if (role === 'Premium') return '💎 Premium';
+    return 'Member';
+  };
+
+  const getRoleTag = (profileUser: any) => {
+    const email = String(profileUser?.email || '').trim().toLowerCase();
+    const role = email === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(profileUser?.role);
+    if (role === 'Site Owner') return '🏆';
+    if (role === 'Owner') return '🏆';
+    if (role === 'Super Admin') return '🛡️';
+    if (role === 'Admin') return '👑';
+    if (role === 'Premium') return '💎';
+    return '';
+  };
+
+  const getCountryLabel = (profileUser: any) => {
+    const country = String(profileUser?.country || '').trim();
+    if (!country || country === 'عدم إظهار' || country === 'غير محدد') return '';
+    return country;
+  };
+
+  const getOnlineNameParts = (profileUser: any) => {
+    const name = String(profileUser?.name || 'مستخدم').trim();
+    const country = getCountryLabel(profileUser);
+    const flag = country ? String(profileUser?.flag || '').trim() : '';
+    const tag = getRoleTag(profileUser);
+    return { name, flag, tag };
+  };
+
+  // تخصيص الوسائط الشخصية (الصورة/الغلاف/الأغنية) متاح فقط لصاحب الموقع
+  // وAdmin وSuper Admin وPremium، وكل عمليات الإضافة والتغيير والحذف تتم من الإعدادات فقط.
+  // التخصيص يخص حساب المستخدم الحالي فقط، لذلك يعمل من نافذة الإعدادات
+  // حتى عندما لا يكون هناك ملف شخصي مفتوح (selectedProfileUser = null).
+  const canCustomizeMedia = Boolean(
+    user &&
+    !user.isAnonymous &&
+    (isOwner || ['Admin', 'Super Admin', 'Premium'].includes(normalizedCurrentRole))
   );
 
-  const canEditCover = Boolean(
-    isSelfProfile &&
-    !user?.isAnonymous &&
-    hasCurrentPermission('edit_cover')
-  );
+  // العضو المسجل يمكنه تغيير الصورة الشخصية فقط.
+  // صاحب الموقع والرتب المحددة يمكنهم جميع التخصيصات. الزائر لا يملك أي تخصيص.
+  const canEditAvatar = Boolean(user && !user.isAnonymous && (hasRankForCustomization || normalizedCurrentRole === 'Member'));
+  const canEditCover = canCustomizeMedia;
+  const canAddSong = canCustomizeMedia;
 
-  const canAddSong = Boolean(
-    isSelfProfile &&
-    !user?.isAnonymous &&
-    hasRankForCustomization
-  );
+  const targetUserEmail = String(selectedProfileUser?.email || '').trim().toLowerCase();
+  const ownerEmailClean = ADMIN_EMAIL.trim().toLowerCase();
+  const isTargetProfileOwner = targetUserEmail === ownerEmailClean || selectedProfileUser?.role === 'Owner';
+  const isViewerOwner = user && (user.email || '').trim().toLowerCase() === ownerEmailClean;
+  const canModifyTargetName = isSuperAdmin && (!isTargetProfileOwner || isViewerOwner);
 
   return (
-    <div style={{ height: '100dvh', width: '100vw', display: 'flex', flexDirection: 'column', backgroundColor: '#0b141a', overflow: 'hidden', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, boxSizing: 'border-box' }}>
+    <div className="video-theme" style={{ height: '100dvh', width: '100vw', display: 'flex', flexDirection: 'column', backgroundColor: '#003d43', overflow: 'hidden', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, boxSizing: 'border-box' }}>
+      <style>{`
+        @keyframes rankGold { 0%{background-position:0% 50%;filter:drop-shadow(0 0 2px rgba(250,204,21,.45))} 50%{background-position:100% 50%;filter:drop-shadow(0 0 7px rgba(250,204,21,.95))} 100%{background-position:0% 50%;filter:drop-shadow(0 0 2px rgba(250,204,21,.45))} }
+        @keyframes rankIce { 0%,100%{background-position:0% 50%;opacity:.72;filter:drop-shadow(0 0 2px rgba(56,189,248,.45))} 50%{background-position:100% 50%;opacity:1;filter:drop-shadow(0 0 8px rgba(186,230,253,1))} }
+        @keyframes rankFire { 0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 2px #ef4444)} 50%{background-position:100% 50%;filter:drop-shadow(0 0 7px #f97316)} }
+        @keyframes rankGlow { 0%,100%{opacity:.82;text-shadow:0 0 3px currentColor,0 0 6px currentColor} 50%{opacity:1;text-shadow:0 0 7px currentColor,0 0 15px currentColor,0 0 22px currentColor} }
+        @keyframes rankNeon { 0%,100%{opacity:.78;filter:brightness(.9)} 50%{opacity:1;filter:brightness(1.45)} }
+        @keyframes rankRainbow { from{background-position:0% 50%} to{background-position:300% 50%} }
+        @keyframes rankSilver { 0%,100%{background-position:0% 50%;opacity:.82} 50%{background-position:100% 50%;opacity:1} }
+        @keyframes rankPink { 0%,100%{text-shadow:0 0 3px rgba(236,72,153,.35)} 50%{text-shadow:0 0 10px rgba(236,72,153,1),0 0 18px rgba(236,72,153,.65)} }
+        @keyframes rankViolet { 0%,100%{filter:brightness(.85)} 50%{filter:brightness(1.35);text-shadow:0 0 12px rgba(139,92,246,1)} }
+        @keyframes rankEmerald { 0%,100%{opacity:.8;text-shadow:0 0 3px rgba(16,185,129,.35)} 50%{opacity:1;text-shadow:0 0 11px rgba(16,185,129,1)} }
+        @keyframes rankOcean { from{background-position:0% 50%} to{background-position:220% 50%} }
+        @keyframes rankAurora { from{background-position:0% 50%} to{background-position:250% 50%} }
+        @keyframes rankDiamond { 0%,100%{opacity:.75;text-shadow:0 0 3px #38bdf8} 50%{opacity:1;text-shadow:0 0 10px #fff,0 0 18px #38bdf8} }
+        @keyframes rankPulse { 0%,100%{opacity:.75;transform:scale(1)} 50%{opacity:1;transform:scale(1.04)} }
+
+        .video-theme, .video-theme * { font-family: Arial, Tahoma, sans-serif; }
+        .video-theme { background:#003d43 !important; }
+        .video-topbar { background:#003d43 !important; border-bottom:0 !important; box-shadow:none !important; padding:0 14px !important; }
+        .video-topbar .brand-logo { font-size:20px !important; font-weight:800 !important; letter-spacing:-1px; color:#16a6d4 !important; }
+        .video-chat-scroll { background:#fff !important; font-family: Tahoma, Arial, sans-serif !important; }
+        .video-chat-scroll > div:not(:last-child) { min-height:44px !important; padding:3px 7px !important; gap:7px !important; border-bottom:1px solid #e5e5e5 !important; }
+        .video-chat-scroll > div:last-child:empty { min-height:0 !important; height:0 !important; padding:0 !important; margin:0 !important; border:0 !important; gap:0 !important; }
+        .video-chat-scroll > div:nth-child(even) { background:#efefef !important; }
+        .video-chat-scroll > div:nth-child(odd) { background:#fff !important; }
+        .video-chat-scroll img { border-radius:50%; }
+        .video-chat-scroll > div > div:first-child { width:34px !important; height:34px !important; border-width:1px !important; font-size:14px !important; }
+        .video-chat-scroll > div > div:nth-child(2) { font-size:12px !important; line-height:1.25 !important; justify-content:flex-start !important; gap:4px !important; }
+        .video-chat-scroll > div > div:nth-child(2) span { font-size:inherit !important; }
+        .video-composer { height:54px !important; min-height:54px !important; max-height:54px !important; margin:0 !important; border-top:1px solid #d8d8d8 !important; padding:3px 6px !important; gap:4px !important; flex-shrink:0 !important; }
+        .video-composer input { font-size:12px !important; color:#333 !important; }
+        .video-composer input::placeholder { color:#888 !important; }
+        .video-composer > div { height:38px !important; min-height:38px !important; border-radius:23px !important; background:#f5f5f5 !important; border:1px solid #ddd !important; padding:0 8px !important; min-width:0 !important; }
+        .video-composer > button[type=submit] { width:38px !important; min-width:38px !important; height:38px !important; min-height:38px !important; background:#003d43 !important; font-size:18px !important; padding:0 !important; }
+        .video-bottom-nav { background:#003d43 !important; border-top:0 !important; box-shadow:none !important; height:48px !important; min-height:48px !important; padding:0 4px !important; }
+        .video-bottom-nav > div { background:transparent !important; border:0 !important; border-radius:0 !important; color:#fff !important; min-width:0 !important; flex:1 !important; padding:3px 2px !important; }
+        .video-bottom-nav > div div:first-child { font-size:18px !important; color:#fff !important; }
+        .video-bottom-nav > div div:last-child { font-size:9px !important; font-weight:500 !important; color:#fff !important; }
+        .video-rooms-overlay { background:rgba(0,0,0,.42) !important; }
+        .video-rooms-panel { width:100% !important; max-width:100% !important; background:#fff !important; box-shadow:-12px 0 30px rgba(0,0,0,.28) !important; }
+        .video-rooms-panel > div:first-child { background:#003d43 !important; padding:14px 16px !important; }
+        .video-rooms-panel > div:first-child div { font-size:17px !important; }
+        .video-rooms-panel > div:nth-child(2) { padding:12px 12px 18px !important; gap:10px !important; }
+        .video-rooms-panel form { border-radius:14px !important; border:1px solid #ddd !important; background:#fff !important; box-shadow:none !important; }
+        .video-rooms-panel form input { font-size:12px !important; }
+        .video-rooms-panel form button { border-radius:10px !important; }
+        .video-rooms-panel > div:nth-child(2) > div:not(form) { border-radius:14px !important; min-height:68px !important; padding:10px !important; box-shadow:0 2px 8px rgba(0,0,0,.08) !important; }
+        .video-profile-backdrop > div { border-radius:18px !important; max-width:664px !important; width:100% !important; }
+        .video-drawer-overlay button, .video-topbar button, .video-bottom-nav div { -webkit-tap-highlight-color:transparent; }
+        .video-composer button { min-width: 24px !important; padding-left:1px !important; padding-right:1px !important; } .video-composer { min-height:54px !important; } .animated-emoji { animation: emojiPulse 1.2s ease-in-out infinite; } @keyframes emojiPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.28) rotate(5deg)} }
+        @media (max-width:600px) {
+          .video-topbar { height:48px !important; min-height:48px !important; }
+          .video-topbar .brand-logo { font-size:18px !important; }
+          .video-chat-scroll > div { min-height:44px !important; }
+          .video-chat-scroll > div > div:nth-child(2) { font-size:12px !important; }
+          .video-rooms-panel { width:100% !important; }
+        }
+      `}</style>
+
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+        *{box-sizing:border-box} body{margin:0;font-family:'Tajawal','Noto Sans Arabic',system-ui,Arial,sans-serif;background:#003d43} button,input,textarea,select{font-family:inherit} ::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-thumb{background:#b8c5c8;border-radius:10px}
+        .video-theme,.video-theme *{font-family:'Tajawal','Noto Sans Arabic',system-ui,Arial,sans-serif!important}
+        .video-chat-scroll{background:#f7f9fb!important;padding:5px 0!important;gap:0!important}
+        .video-chat-scroll>div:not(:last-child){min-height:48px!important;padding:6px 9px!important;gap:8px!important;border-bottom:1px solid #edf0f2!important}
+        .video-chat-scroll>div:nth-child(even){background:#f0f2f4!important}
+        .video-chat-scroll>div:nth-child(odd){background:#fff!important}
+        .video-chat-scroll>div>div:first-child{width:40px!important;height:40px!important;border:2px solid #19a8c1!important;box-shadow:0 1px 4px #0f172a18}
+        .video-chat-scroll>div>div:nth-child(2){font-size:14px!important;line-height:1.55!important;gap:5px!important}
+        .video-chat-scroll>div>div:nth-child(2)>span{font-size:inherit!important}
+        .video-composer{height:62px!important;min-height:62px!important;max-height:62px!important;padding:7px 9px!important;gap:7px!important;background:#fff!important;border-top:1px solid #e6eaed!important}
+        .video-composer>div{height:44px!important;min-height:44px!important;border-radius:24px!important;background:#f4f6f8!important;border:1px solid #e1e6ea!important;padding:0 12px!important}
+        .video-composer input{font-size:15px!important;color:#263238!important}
+        .video-composer>button[type=submit]{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;background:#003d43!important;font-size:20px!important;box-shadow:0 3px 8px #003d4330}
+        .video-composer button{font-size:19px!important;min-width:30px!important}
+        .video-online-panel{width:78%;max-width:420px;min-width:280px;background:#fff;height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 26px #0002;overflow:hidden}
+        .video-online-head{padding:10px 12px;border-bottom:1px solid #e8edf0;display:flex;align-items:center;gap:10px;background:#fff;min-height:62px}
+        .video-online-search{flex:1;display:flex;align-items:center;background:#f5f7f9;border:1px solid #e6ebef;border-radius:24px;padding:7px 12px;min-width:0}
+        .video-online-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;text-align:right;color:#263238}
+        .video-online-row{min-height:70px;padding:9px 12px;display:flex;align-items:center;gap:10px;position:relative;border-bottom:1px solid #f0f2f4;cursor:pointer;background:#fff;transition:background .15s}
+        .video-online-row:nth-child(even){background:#f8f9fa}
+        .video-online-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#e8f2f5;border:2px solid #13a8c1;position:relative}
+        .video-online-avatar img{width:100%;height:100%;object-fit:cover}
+        .video-online-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+        .video-online-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+        .video-online-sub{font-size:12px;color:#89949b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .video-online-meta{display:flex;align-items:center;gap:7px;direction:ltr;flex-shrink:0;font-size:19px}
+        @media(max-width:600px){.video-online-panel{width:78%;max-width:none;min-width:0}.video-online-row{min-height:68px;padding:8px 9px}.video-online-avatar{width:44px;height:44px;flex-basis:44px}.video-online-name{font-size:14px}.video-chat-scroll>div:not(:last-child){min-height:48px!important}.video-composer{height:60px!important;min-height:60px!important;max-height:60px!important}}
+      `}</style>
       
       <input 
         type="file" 
@@ -1493,96 +2788,152 @@ export default function App() {
         style={{ display: 'none' }} 
         onChange={handleSongSelect} 
       />
+      <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
-      <header style={{ height: '50px', minHeight: '50px', flexShrink: 0, backgroundColor: '#0b141a', color: '#fff', padding: '0 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #1e293b', direction: 'rtl', boxSizing: 'border-box', zIndex: 10 }}>
-        
-        <div style={{ cursor: 'pointer', fontSize: '22px', color: '#fff', padding: '0 4px', lineHeight: '1' }}>
-          ☰
-        </div>
+      {(currentView === 'chat' || currentView === 'rooms') && (
+        <header className="video-topbar" style={{height:'48px',minHeight:'48px',flexShrink:0,background:'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+          {currentView === 'rooms' ? (
+            <>
+              <div className="brand-logo" style={{fontSize:'22px'}}>Arabic<span style={{color:'#ff4d76'}}>chat</span></div>
+              <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{width:'54px',height:'54px',borderRadius:'50%',overflow:'hidden',border:'2px solid rgba(255,255,255,.5)',background:'#334155',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{profileAvatar?<img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:'25px'}}>👤</span>}</div>
+            </>
+          ) : (
+            <>
+              <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center'}}><VideoIcon type="menu" size={23}/></button>
+                <button onClick={()=>setShowTopSearch(true)} aria-label="البحث" style={{background:'transparent',border:0,color:'#fff',fontSize:'31px',lineHeight:1,cursor:'pointer',padding:0}}>⌕</button>
+                <div style={{display:'flex',alignItems:'center',gap:'13px'}}><VideoIcon type="diamond" size={20}/></div>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:'11px'}}>
+                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="mail" size={20}/></span><span>رسالة</span>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{totalUnreadMessages}</b>}</div>
+                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="request" size={20}/></span><span>طلب</span>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{pendingRequests.length}</b>}</div>
+                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="bell" size={20}/></span><span>إشعار</span>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{unreadNotificationsCount}</b>}</div>
+                <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="settings" size={20}/></span><span>اعدادات</span></div>
+              </div>
+            </>
+          )}
+        </header>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'nowrap' }}>
-          <div onClick={() => { setShowSettingsModal(true); setSettingsTab('info'); }} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>👤</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>اعدادات</span>
-          </div>
-
-          <div onClick={handleOpenNotifications} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px', position: 'relative' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>🔔</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>إشعار</span>
-            {notificationsList.length > 0 && (
-              <span style={{ position: 'absolute', top: '-4px', right: '0px', backgroundColor: '#eab308', color: '#000000', fontSize: '9px', fontWeight: 'bold', borderRadius: '50%', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #ffffff' }}>
-                {notificationsList.length}
-              </span>
-            )}
-          </div>
-
-          <div onClick={() => setShowRequestsModal(true)} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px', position: 'relative' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>👤⁺</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>طلب</span>
-            {pendingRequests.length > 0 && (
-              <span style={{ position: 'absolute', top: '-4px', right: '0px', backgroundColor: '#dc2626', color: '#ffffff', fontSize: '9px', fontWeight: 'bold', borderRadius: '50%', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #ffffff' }}>
-                {pendingRequests.length}
-              </span>
-            )}
-          </div>
-
-          <div onClick={() => setShowMessagesModal(true)} style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px', position: 'relative' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>✉️</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>رسالة</span>
-            {totalUnreadMessages > 0 && (
-              <span style={{ position: 'absolute', top: '-4px', right: '0px', backgroundColor: '#2563eb', color: '#ffffff', fontSize: '9px', fontWeight: 'bold', borderRadius: '50%', width: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #ffffff' }}>
-                {totalUnreadMessages}
-              </span>
-            )}
-          </div>
-
-          <div style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>👑</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>الأثرياء</span>
-          </div>
-          <div style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: '9px', color: '#cbd5e1', minWidth: '36px' }}>
-            <span style={{ fontSize: '16px', lineHeight: '1' }}>💎</span>
-            <span style={{ marginTop: '2px', whiteSpace: 'nowrap' }}>الكبار</span>
-          </div>
-        </div>
-
-      </header>
-
-      <div style={{ backgroundColor: '#ffffff', color: '#000', fontSize: '12px', fontWeight: 'bold', padding: '2px 10px', textAlign: 'right', borderBottom: '1px solid #cbd5e1', flexShrink: 0, direction: 'rtl' }}>
-        .Points
-      </div>
-
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9', minHeight: 0, position: 'relative' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff', minHeight: 0, position: 'relative' }}>
         
         {currentView === 'rooms' && (
-          <div style={{ padding: '8px', overflowY: 'auto', flex: 1, direction: 'rtl', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {rooms.map((room) => {
-              const count = roomCounts[room.id] || 0;
-              return (
-                <div key={room.id} style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #cbd5e1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                  <button 
-                    onClick={() => enterRoom(room)}
-                    style={{ backgroundColor: '#0b141a', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '20px', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <span>دخول الغرفة</span>
-                    <span>🚪</span>
-                  </button>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold', color: '#1e293b', fontSize: '13px' }}>
-                    <span>{room.flag}</span>
-                    <span>{room.name}</span>
-                    <span style={{ color: '#64748b', fontSize: '11px' }}>||</span>
-                    <span style={{ color: '#059669', fontSize: '12px' }}>{count} 👥</span>
-                  </div>
+          <div className="video-room-list" style={{padding:'20px 20px 0',overflowY:'auto',flex:1,direction:'rtl',background:'#eeeeee'}}>
+            {isOwner && (
+              <form onSubmit={handleCreateRoom} style={{background:'#fff',borderRadius:'24px',padding:'14px 16px',marginBottom:'12px',border:'1px solid #ddd',boxShadow:'0 1px 4px rgba(0,0,0,.08)'}}>
+                <div style={{fontSize:'16px',fontWeight:'700',color:'#333',textAlign:'center',marginBottom:'10px'}}>إدارة الغرف — صاحب الموقع فقط</div>
+                <div style={{display:'flex',gap:'8px'}}>
+                  <input value={newRoomName} onChange={e=>setNewRoomName(e.target.value)} required placeholder="اسم الغرفة" style={{flex:1,padding:'11px',border:'1px solid #ddd',borderRadius:'12px',fontSize:'14px',textAlign:'right'}} />
+                  <input value={newRoomFlag} onChange={e=>setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{width:'58px',padding:'10px',border:'1px solid #ddd',borderRadius:'12px',fontSize:'18px',textAlign:'center'}} />
+                  <button type="submit" style={{background:'#16a34a',color:'#fff',border:0,borderRadius:'12px',padding:'0 15px',fontWeight:'700'}}>إضافة</button>
                 </div>
-              );
-            })}
+              </form>
+            )}
+            {rooms.map(room=>{const count=roomCounts[room.id]||0;return (
+              <div key={room.id} className="video-room-card" style={{background:'#fff',borderRadius:'28px',padding:'18px 28px 14px',marginBottom:'14px',border:'1px solid #ddd',boxShadow:'0 1px 5px rgba(0,0,0,.08)',textAlign:'center'}}>
+                <div style={{fontSize:'27px',fontWeight:'700',color:'#333',lineHeight:1.3}}><span style={{color:'#20a8d1',fontWeight:'800'}}>{count}</span> <span style={{color:'#62b70c'}}>♣</span> <span style={{color:'#aaa'}}>│</span> {room.name} <span style={{color:'#aaa'}}>│</span> {room.flag||'🌐'}</div>
+                <button onClick={()=>enterRoom(room)} style={{marginTop:'12px',width:'100%',height:'58px',border:0,borderRadius:'30px',background:'#003f45',color:'#fff',fontSize:'20px',fontWeight:'700',cursor:'pointer'}}><span style={{background:'#69be00',borderRadius:'10px',padding:'3px 8px',marginLeft:'8px'}}>↪</span> دخول الغرفة</button>
+                {isOwner && <button onClick={()=>handleDeleteRoom(room.id)} style={{marginTop:'8px',background:'#fff0f0',color:'#d22',border:'1px solid #f2b3b3',borderRadius:'10px',padding:'6px 14px',fontSize:'12px',fontWeight:'700'}}>حذف الغرفة</button>}
+              </div>
+            )})}
           </div>
         )}
-
         {currentView === 'chat' && selectedRoom && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative' }}>
             
-            <div style={{ flex: 1, padding: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', direction: 'rtl' }}>
+            {activeVideoUrl && (
+              <div 
+                style={{
+                  position: 'absolute',
+                  top: `${videoPos.y}px`,
+                  left: `${videoPos.x}px`,
+                  zIndex: 100,
+                  backgroundColor: '#0f172a',
+                  borderRadius: '10px',
+                  boxShadow: '0 8px 25px rgba(0,0,0,0.5)',
+                  border: '2px solid #ef4444',
+                  overflow: 'hidden',
+                  width: isVideoMinimized ? '180px' : '300px',
+                  transition: isDraggingVideo.current ? 'none' : 'width 0.2s'
+                }}
+              >
+                <div 
+                  onMouseDown={(e) => {
+                    isDraggingVideo.current = true;
+                    dragOffset.current = { x: e.clientX - videoPos.x, y: e.clientY - videoPos.y };
+                    const onMouseMove = (ev: MouseEvent) => {
+                      if (!isDraggingVideo.current) return;
+                      setVideoPos({ x: ev.clientX - dragOffset.current.x, y: ev.clientY - dragOffset.current.y });
+                    };
+                    const onMouseUp = () => {
+                      isDraggingVideo.current = false;
+                      window.removeEventListener('mousemove', onMouseMove);
+                      window.removeEventListener('mouseup', onMouseUp);
+                    };
+                    window.addEventListener('mousemove', onMouseMove);
+                    window.addEventListener('mouseup', onMouseUp);
+                  }}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    isDraggingVideo.current = true;
+                    dragOffset.current = { x: touch.clientX - videoPos.x, y: touch.clientY - videoPos.y };
+                    const onTouchMove = (ev: TouchEvent) => {
+                      if (!isDraggingVideo.current) return;
+                      const t = ev.touches[0];
+                      setVideoPos({ x: t.clientX - dragOffset.current.x, y: t.clientY - dragOffset.current.y });
+                    };
+                    const onTouchEnd = () => {
+                      isDraggingVideo.current = false;
+                      window.removeEventListener('touchmove', onTouchMove);
+                      window.removeEventListener('touchend', onTouchEnd);
+                    };
+                    window.addEventListener('touchmove', onTouchMove);
+                    window.addEventListener('touchend', onTouchEnd);
+                  }}
+                  style={{
+                    backgroundColor: '#1e293b',
+                    color: '#fff',
+                    padding: '6px 10px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    cursor: 'grab',
+                    fontSize: '11px',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  <span>📺 مشغل يوتيوب</span>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button 
+                      onClick={() => setIsVideoMinimized(!isVideoMinimized)}
+                      style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '14px', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      {isVideoMinimized ? '+' : '-'}
+                    </button>
+                    <button 
+                      onClick={() => setActiveVideoUrl(null)}
+                      style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '14px', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                {!isVideoMinimized && (
+                  <div style={{ width: '100%', height: '170px', background: '#000' }}>
+                    <iframe 
+                      src={`${activeVideoUrl}?autoplay=1`} 
+                      title="YouTube player" 
+                      style={{ width: '100%', height: '100%', border: 'none' }}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="video-chat-scroll" style={{ flex: 1, padding: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', direction: 'rtl', background: '#ffffff' }}>
               
               {messages.length === 0 ? (
                 <div style={{ padding: '30px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
@@ -1590,27 +2941,136 @@ export default function App() {
                 </div>
               ) : (
                 messages.map((m, idx) => {
-                  const styleProps = getNameStyleProps(m.nameStyle || 'normal', m.color || '#0284c7');
+                  const liveProfile = liveUserProfiles[m.userId] || liveUserProfiles[m.uid] || liveUserProfiles[m.senderId] || liveUserProfiles[m.authorId] || liveUserProfiles[m.senderUid] || {};
+                  const displayMessage = { ...m, ...liveProfile, userId: m.userId || m.uid || m.senderId || m.authorId || m.senderUid, name: liveProfile.displayName || liveProfile.userName || liveProfile.name || m.user, user: liveProfile.displayName || liveProfile.userName || liveProfile.name || m.user, role: normalizeRole(liveProfile.role || m.role), color: liveProfile.nameColor || m.color, nameColor: liveProfile.nameColor || m.nameColor, nameStyle: liveProfile.nameStyle || m.nameStyle || 'normal', profileBgColor: liveProfile.profileBgColor || m.profileBgColor, avatarUrl: liveProfile.avatarUrl || m.avatarUrl };
+                  const mCanCustomize = canDisplayProfileCustomization(displayMessage);
+                  const effectiveNameColor = displayMessage.nameColor || displayMessage.color || '#2563eb';
+                  const effectiveNameStyle = displayMessage.nameStyle || 'normal';
+                  // Use the saved profile background color consistently as the role-name box color; use the selected decoration everywhere.
+                  const styleProps = mCanCustomize
+                    ? getNameStyleProps(effectiveNameStyle, effectiveNameColor)
+                    : { color: '#111827', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                  const hasCustomBg = mCanCustomize && !!displayMessage.profileBgColor;
+
+                  if (m.isSystemSpecial) {
+                    return (
+                      <div key={m.id || idx} style={{ padding: '6px 12px', display: 'flex', justifyContent: 'center', direction: 'rtl' }}>
+                        <div style={{ backgroundColor: '#d9f7e8', border: 'none', color: '#111827', padding: '6px 10px', borderRadius: '0', fontSize: '12px', fontWeight: 'bold', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', textAlign: 'center' }}>
+                          📢 {m.text}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const youtubeEmbedUrl = extractYouTubeEmbedUrl(m.text);
+
                   return (
-                    <div key={m.id || idx} style={{ backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc', padding: '8px 10px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
+                    <div 
+                      key={m.id || idx} 
+                      style={{ 
+                        // خلفية الرسالة تبقى طبيعية؛ لون الرتبة يظهر داخل مربع الاسم فقط.
+                        backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f1f1f1', 
+                        padding: '4px 6px', 
+                        minHeight: '30px',
+                        borderBottom: '1px solid #e7e7e7', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        gap: '10px', 
+                        direction: 'rtl' 
+                      }}
+                    >
                       
-                      <div onClick={() => openUserProfile(m)} style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 'bold', flexShrink: 0, cursor: 'pointer', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
-                        {m.avatarUrl ? (
-                          <img src={m.avatarUrl} alt={m.user} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <div onClick={() => openUserProfile(displayMessage)} style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 'bold', flexShrink: 0, cursor: 'pointer', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                        {displayMessage.avatarUrl ? (
+                          <img src={displayMessage.avatarUrl} alt={displayMessage.user} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           '👤'
                         )}
                       </div>
 
-                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '12px' }}>
-                        <span style={{ color: '#94a3b8', fontSize: '11px', cursor: 'pointer' }}>🚩</span>
-                        <span style={{ fontWeight: 'bold', cursor: 'pointer', ...styleProps }} onClick={() => openUserProfile(m)}>
-                          {m.user}:
+                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px' }}>
+                                                {getRoleTag(displayMessage) && (
+                          <span style={{ flexShrink: 0, fontWeight: 'bold', lineHeight: 1 }} aria-label={getRoleLabel(displayMessage)}>
+                            {getRoleTag(displayMessage)}
+                          </span>
+                        )}
+                        <span
+                          style={{
+                            // Match the online-list name wrapper exactly; decoration stays on the inner name only.
+                            fontSize: '12px',
+                            // Show the selected profile background as a box around the name in public chat.
+                            backgroundColor: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
+                            color: mCanCustomize ? effectiveNameColor : '#111827',
+                            padding: hasCustomBg ? '3px 8px' : 0,
+                            borderRadius: hasCustomBg ? '4px' : 0,
+                            boxShadow: hasCustomBg ? '0 0 0 1px ' + (displayMessage.nameColor || displayMessage.color || '#2563eb') : 'none',
+                            border: hasCustomBg ? '1px solid ' + (displayMessage.nameColor || displayMessage.color || '#2563eb') : 'none',
+                            minWidth: 0,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            textAlign: 'right',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            fontWeight: mCanCustomize ? 'bold' : 'normal',
+                            transition: 'color 0.2s ease',
+                            cursor: 'pointer'
+                          }}
+                          onClick={() => openUserProfile(displayMessage)}
+                        >
+                          <span style={styleProps}>{displayMessage.user}</span>
                         </span>
-                        <span style={{ color: '#1e293b', fontWeight: '500' }}>
-                          {renderBadgeText(m.text)}
-                        </span>
+                        <span style={{ color: '#111827' }}>:</span>
+
+                        {m.mediaType === 'image' ? (
+                          <div style={{display:'flex',flexDirection:'column',gap:'4px',maxWidth:'220px'}}>
+                            <img src={m.mediaData} alt={m.mediaName || 'صورة'} style={{maxWidth:'220px',maxHeight:'220px',borderRadius:'8px',objectFit:'cover',display:'block'}} />
+                            <a href={m.mediaData} download={m.mediaName || 'chat-image.jpg'} style={{fontSize:'10px',color:'#0284c7',textDecoration:'none'}}>⬇ تنزيل الصورة</a>
+                          </div>
+                        ) : m.mediaType === 'voice' ? (
+                          <audio controls src={m.mediaData} style={{width:'190px',height:'34px'}} />
+                        ) : youtubeEmbedUrl ? (
+                          <button 
+                            onClick={() => setActiveVideoUrl(youtubeEmbedUrl)}
+                            style={{ 
+                              backgroundColor: '#ef4444', 
+                              color: '#fff', 
+                              border: 'none', 
+                              padding: '4px 12px', 
+                              borderRadius: '16px', 
+                              fontSize: '11px', 
+                              fontWeight: 'bold', 
+                              cursor: 'pointer', 
+                              display: 'inline-flex', 
+                              alignItems: 'center', 
+                              gap: '4px',
+                              boxShadow: '0 2px 4px rgba(239, 68, 68, 0.3)'
+                            }}
+                          >
+                            <span>▶</span>
+                            <span>يوتيوب</span>
+                          </button>
+                        ) : (
+                          <span style={{ color: '#1e293b', fontWeight: '500' }}>
+                            {renderBadgeText(m.text)}
+                          </span>
+                        )}
                       </div>
+
+                      {isOwner && (
+                        <button 
+                          onClick={async () => {
+                            try {
+                              await deleteDoc(doc(db, 'rooms', selectedRoom.id, 'messages', m.id));
+                            } catch (e) {
+                              console.error(e);
+                            }
+                          }}
+                          style={{ background: 'transparent', border: 'none', color: '#64748b', fontSize: '13px', cursor: 'pointer', fontWeight: '500', padding: '0 2px', marginRight: '3px', alignSelf: 'center', borderRadius: '4px' }}
+                          title="حذف الكلام"
+                        >
+                          ✕
+                        </button>
+                      )}
 
                     </div>
                   );
@@ -1620,36 +3080,35 @@ export default function App() {
             </div>
 
             {showEmojiPicker && (
-              <div style={{ backgroundColor: '#f1f5f9', borderTop: '1px solid #cbd5e1', padding: '8px', display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', maxHeight: '120px', overflowY: 'auto', flexShrink: 0 }}>
+              <div className="emoji-panel" style={{ backgroundColor:'#f8fafc', borderTop:'1px solid #cbd5e1', padding:'5px', display:'grid', gridTemplateColumns:'repeat(9,1fr)', gap:'2px', maxHeight:'160px', overflowY:'auto', flexShrink:0, position:'relative' }}>
+                <button type="button" onClick={()=>setShowEmojiPicker(false)} aria-label="إغلاق السمايلات" style={{position:'absolute',top:'3px',left:'5px',width:'22px',height:'22px',border:'1px solid #cbd5e1',borderRadius:'50%',background:'#fff',color:'#334155',fontSize:'15px',lineHeight:'18px',cursor:'pointer',zIndex:2}}>×</button>
                 {EMOJIS_LIST.map((emoji, idx) => (
-                  <button key={idx} onClick={() => setInputText(prev => prev + emoji)} style={{ background: 'transparent', border: 'none', fontSize: '18px', cursor: 'pointer', padding: '4px' }}>
-                    {emoji}
-                  </button>
+                  <button key={idx} onClick={() => setInputText(prev => prev + emoji)} className={idx % 17 === 0 ? 'animated-emoji' : ''} style={{background:'transparent',border:'none',fontSize:'20px',cursor:'pointer',padding:'3px',lineHeight:1}}>{emoji}</button>
                 ))}
               </div>
             )}
 
-            <form onSubmit={handleSendMessage} style={{ flexShrink: 0, backgroundColor: '#f1f5f9', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '6px', borderTop: '1px solid #cbd5e1', direction: 'rtl', boxSizing: 'border-box' }}>
-              
-              <button type="submit" style={{ background: '#0b141a', color: '#fff', border: 'none', borderRadius: '50%', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '15px', flexShrink: 0 }}>
-                ➤
-              </button>
-
-              <div style={{ flex: 1, backgroundColor: '#fff', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 12px', border: '1px solid #cbd5e1', height: '38px' }}>
-                <input 
-                  type="text" 
-                  value={inputText} 
-                  onChange={(e) => setInputText(e.target.value)} 
-                  placeholder="اكتب هنا..." 
-                  style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '12px' }}
-                />
-                <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{ background: 'transparent', border: 'none', fontSize: '18px', cursor: 'pointer', padding: '0' }}>😊</button>
+            {(pendingChatImage || isRecording || recordingData) && (
+              <div style={{background:'#f8fafc',borderTop:'1px solid #ddd',padding:'7px 10px',display:'flex',alignItems:'center',gap:'8px',direction:'rtl'}}>
+                {pendingChatImage && <img src={pendingChatImage} alt="preview" style={{width:'52px',height:'52px',objectFit:'cover',borderRadius:'7px',border:'1px solid #ccc'}} />}
+                {recordingData && <audio controls src={recordingData} style={{width:'190px',height:'34px'}} />}
+                {isRecording && <span style={{fontSize:'12px',color:'#dc2626',fontWeight:'bold'}}>● تسجيل {recordingSeconds}s</span>}
+                <div style={{marginRight:'auto',display:'flex',gap:'5px'}}>
+                  {!isRecording && (pendingChatImage || recordingData) && <button type="button" onClick={() => {setPendingChatImage(null);setRecordingData(null);}} style={{border:'1px solid #fecaca',background:'#fff1f2',color:'#dc2626',borderRadius:'6px',padding:'5px 8px',fontSize:'10px'}}>حذف</button>}
+                  {recordingData && <button type="button" onClick={() => sendChatMedia('voice', recordingData, 'voice.webm')} style={{border:'none',background:'#16a34a',color:'#fff',borderRadius:'6px',padding:'5px 8px',fontSize:'10px'}}>إرسال</button>}
+                  {isRecording && <button type="button" onClick={stopVoiceRecording} style={{border:'none',background:'#dc2626',color:'#fff',borderRadius:'6px',padding:'5px 8px',fontSize:'10px'}}>إيقاف</button>}
+                  {pendingChatImage && <button type="button" onClick={() => sendChatMedia('image', pendingChatImage, pendingChatImageName)} style={{border:'none',background:'#16a34a',color:'#fff',borderRadius:'6px',padding:'5px 8px',fontSize:'10px'}}>إرسال</button>}
+                </div>
               </div>
-
-              <button type="button" style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#64748b', padding: '0 2px' }}>🎙</button>
-              
-              <button type="button" style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: '#64748b', padding: '0 2px' }}>+</button>
-
+            )}
+            <form className="video-composer" onSubmit={handleSendMessage} style={{ flexShrink: 0, height: '54px', minHeight: '54px', margin: 0, backgroundColor: '#ffffff', padding: '3px 6px', display: 'flex', alignItems: 'center', gap: '4px', borderTop: '1px solid #d8d8d8', direction: 'rtl', boxSizing: 'border-box' }}>
+              <button type="submit" style={{ background: '#004247', color: '#fff', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '13px', flexShrink: 0 }}>➤</button>
+              <div style={{ flex: 1, minWidth: 0, backgroundColor: '#f5f5f5', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 8px', border: '1px solid #ddd', height: '38px' }}>
+                <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا أو ألصق رابط يوتيوب..." style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
+                <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',fontSize:'14px',cursor:'pointer',padding:'0 1px',flexShrink:0}}>😊</button>
+              </div>
+              <button type="button" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',fontSize:'15px',cursor:'pointer',color:isRecording?'#dc2626':'#64748b',padding:'0 1px',minWidth:'24px'}}>🎙</button>
+              <button type="button" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',fontSize:'16px',cursor:'pointer',color:'#64748b',padding:'0 1px',minWidth:'24px'}}>🖼️</button>
             </form>
 
           </div>
@@ -1658,17 +3117,24 @@ export default function App() {
       </div>
 
       {activePrivateChat && (
-        <div style={{ position: 'fixed', top: '50%', bottom: '52px', left: 0, right: 0, backgroundColor: '#ffffff', zIndex: 130, display: 'flex', flexDirection: 'column', boxShadow: '0 -10px 25px rgba(0,0,0,0.3)', borderTop: '2px solid #0b141a', overflow: 'hidden', direction: 'rtl' }}>
+        <div style={{ position: 'fixed', top: '50%', bottom: '60px', left: 0, right: 0, backgroundColor: '#ffffff', zIndex: 130, display: 'flex', flexDirection: 'column', boxShadow: '0 -10px 25px rgba(0,0,0,0.3)', borderTop: '2px solid #0b141a', overflow: 'hidden', direction: 'rtl' }}>
           
           <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
             <span style={{ fontWeight: 'bold', fontSize: '14px' }}>{activePrivateChat.peerName}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{ fontSize: '16px', cursor: 'pointer' }}>⚙</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button type="button" onClick={() => setShowPrivateChatMenu(v => !v)} style={{fontSize:'16px',cursor:'pointer',background:'transparent',border:0,color:'#fff'}}>⚙</button>
               <button onClick={() => setActivePrivateChat(null)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
             </div>
           </div>
 
+          {showPrivateChatMenu && <div style={{position:'absolute',top:48,left:70,zIndex:5,width:220,background:'#fff',borderRadius:8,boxShadow:'0 4px 16px #0003',color:'#555',overflow:'hidden'}}>
+            <button type="button" onClick={closeMyPrivateMessages} style={{width:'100%',padding:14,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',fontSize:14,cursor:'pointer'}}>🔕 غلق الخاص</button>
+            <button type="button" onClick={deleteActivePrivateConversation} style={{width:'100%',padding:14,border:0,background:'#fff',textAlign:'right',fontSize:14,cursor:'pointer'}}>🗑 حذف المحادثة</button>
+          </div>}
           <div style={{ flex: 1, backgroundColor: '#f1f5f9', padding: '12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {activePrivateChat.accessMode === 'مغلق' ? <div style={{margin:'auto',textAlign:'center',background:'#fff',padding:20,borderRadius:10,color:'#b91c1c',maxWidth:320,fontWeight:700,lineHeight:1.8}}>عفواً، هذا العضو قامَ بإغلاق الرسائل الخاصة ولا يستطيع أي أحد محادثته.</div> : activePrivateChat.accessMode === 'بطلب' || activePrivateChat.accessMode === 'طلب_مرسل' ? <div style={{margin:'auto',textAlign:'center',background:'#fff',padding:18,borderRadius:10,color:'#475569',maxWidth:280}}>{activePrivateChat.accessMode === 'طلب_مرسل' ? 'تم إرسال طلب المحادثة، بانتظار قبول الطرف الآخر.' : <><div style={{marginBottom:12}}>هذا العضو يستقبل المحادثات بطلب. اضغط هنا لإرسال طلب محادثة خاصة.</div><button type="button" onClick={sendPrivateChatRequest} style={{border:0,borderRadius:8,padding:'10px 18px',background:'#13acd0',color:'#fff',fontWeight:700,cursor:'pointer'}}>اضغط هنا لطلب المحادثة</button></>}</div> : <>
+
+            {hasMorePrivateMessages && <button type="button" onClick={loadMorePrivateMessages} disabled={loadingMorePrivateMessages} style={{alignSelf:'center',border:0,borderRadius:'8px',padding:'6px 12px',fontSize:'10px',background:'#e2e8f0',color:'#0f172a'}}>{loadingMorePrivateMessages?'جاري التحميل...':'تحميل المزيد'}</button>}
             {privateMessages.length === 0 ? (
               <div style={{ textAlign: 'center', color: '#64748b', fontSize: '12px', marginTop: '20px' }}>
                 ابدأ محادثتك الخاصة الآن مع {activePrivateChat.peerName} 💬
@@ -1680,29 +3146,34 @@ export default function App() {
                   <div key={msg.id || idx} style={{ display: 'flex', justifyContent: isMe ? 'flex-start' : 'flex-end' }}>
                     <div style={{ maxWidth: '75%', backgroundColor: isMe ? '#dcfce7' : '#ffffff', color: '#1e293b', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', border: '1px solid #cbd5e1' }}>
                       <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '2px', fontWeight: 'bold' }}>{msg.senderName}</div>
-                      <div>{msg.text}</div>
+                      {msg.mediaType === 'image' && msg.mediaData ? <div style={{display:'flex',flexDirection:'column',gap:4}}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} style={{display:'block',maxWidth:220,maxHeight:220,borderRadius:8,objectFit:'contain'}} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{fontSize:10,color:'#0284c7'}}>تنزيل الصورة</a></div> : msg.mediaType === 'voice' && msg.mediaData ? <audio controls preload="metadata" src={msg.mediaData} style={{width:220,maxWidth:'100%',height:38}} /> : <div>{msg.text}</div>}
+                      {isMe && <div aria-label={msg.readByUid === activePrivateChat.peerId ? 'تمت القراءة' : 'تم الإرسال'} style={{display:'flex',justifyContent:'flex-end',gap:1,marginTop:3,fontSize:12,lineHeight:1,color:msg.readByUid === activePrivateChat.peerId ? '#16a34a' : '#94a3b8'}}><span>✓</span><span>✓</span></div>}
                     </div>
                   </div>
                 );
               })
             )}
             <div ref={privateChatBottomRef} />
+            </>}
           </div>
 
+          {activePrivateChat.accessMode !== 'مغلق' && activePrivateChat.accessMode !== 'بطلب' && activePrivateChat.accessMode !== 'طلب_مرسل' && <>
+          <input type="file" ref={privateImageInputRef} accept="image/*" style={{display:'none'}} onChange={handlePrivateImageSelect} />
+          {privateRecording && <div style={{padding:'5px 10px',background:'#fff1f2',color:'#dc2626',fontSize:12,textAlign:'center'}}>● جاري تسجيل الرسالة الصوتية {privateRecordingSeconds} ثانية <button type="button" onClick={stopPrivateVoiceRecording} style={{marginRight:8,border:0,borderRadius:5,padding:'4px 9px',background:'#dc2626',color:'#fff'}}>إيقاف وإرسال</button></div>}
           <form onSubmit={handleSendPrivateMessage} style={{ backgroundColor: '#f1f5f9', padding: '8px', borderTop: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' }}>
             <button type="submit" style={{ backgroundColor: '#0b141a', color: '#fff', border: 'none', borderRadius: '50%', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '15px' }}>➤</button>
-            <div style={{ flex: 1, backgroundColor: '#fff', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 12px', border: '1px solid #cbd5e1', height: '38px' }}>
+            <div style={{ flex: 1, backgroundColor: '#fff', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 12px', border: '1px solid #cbd5e1', height: '40px' }}>
               <input 
                 type="text" 
                 value={privateInputText} 
                 onChange={(e) => setPrivateInputText(e.target.value)} 
                 placeholder="اكتب هنا..." 
-                style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '12px' }}
+                style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '13px' }}
               />
             </div>
-            <button type="button" style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#64748b' }}>📎</button>
-            <button type="button" style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#64748b' }}>🎙</button>
-          </form>
+            <button type="button" onClick={() => privateImageInputRef.current?.click()} title="إرسال صورة من الاستوديو" style={{ background: 'transparent', border: 'none', fontSize: '19px', cursor: 'pointer', color: '#64748b' }}>📎</button>
+            <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '19px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
+          </form></>}
 
         </div>
       )}
@@ -1717,6 +3188,7 @@ export default function App() {
             </div>
 
             <div style={{ padding: '12px', maxHeight: '350px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {hasMorePrivateConversations && <button type="button" onClick={loadMorePrivateConversations} disabled={loadingMorePrivateConversations} style={{border:0,borderRadius:'8px',padding:'6px 10px',fontSize:'10px',background:'#e2e8f0'}}>{loadingMorePrivateConversations?'جاري التحميل...':'تحميل المزيد'}</button>}
               {privateConversations.length === 0 ? (
                 <div style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', padding: '20px 0' }}>
                   لا توجد محادثات خاصة مسجلة حالياً.
@@ -1749,34 +3221,188 @@ export default function App() {
         </div>
       )}
 
-      <nav style={{ height: '52px', minHeight: '52px', flexShrink: 0, backgroundColor: '#0b141a', display: 'flex', justifyContent: 'space-around', alignItems: 'center', borderTop: '1px solid #1e293b', direction: 'rtl', boxSizing: 'border-box', zIndex: 10 }}>
-        
-        <div onClick={() => { setShowSettingsModal(true); setSettingsTab('options'); }} style={{ color: '#94a3b8', cursor: 'pointer', textAlign: 'center', fontSize: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: '18px' }}>⚙</span>
-          <span>خيارات</span>
-        </div>
+      {currentView === 'chat' && (
+        <nav className="video-bottom-nav" style={{height:'50px',minHeight:'50px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
+          <div onClick={()=>setShowRoomsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="home" size={20}/></div><div>الغرف</div></div>
+          <div onClick={()=>setShowOnlineModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="users" size={20}/></div><div>المتصلين</div></div>
+          <div onClick={()=>setShowFriendsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="userplus" size={20}/></div><div>الأصدقاء</div></div>
+          <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('options')}} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="settings" size={20}/></div><div>خيارات</div></div>
+        </nav>
+      )}
 
-        <div onClick={() => setShowFriendsModal(true)} style={{ color: showFriendsModal ? '#fff' : '#94a3b8', cursor: 'pointer', textAlign: 'center', fontSize: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: '18px' }}>👥<sup>+</sup></span>
-          <span>الأصدقاء</span>
+      {showMainMenu && (
+        <div className="video-drawer-overlay" onClick={()=>setShowMainMenu(false)} style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,.38)',zIndex:260,direction:'rtl'}}>
+          <div onClick={e=>e.stopPropagation()} style={{width:'44%',minWidth:'300px',maxWidth:'420px',height:'100%',background:'#fff',boxShadow:'8px 0 24px rgba(0,0,0,.2)',overflowY:'auto'}}>
+            <button onClick={()=>setShowMainMenu(false)} style={{width:'100%',height:'52px',background:'#fff',border:0,borderBottom:'1px solid #ddd',fontSize:'30px',textAlign:'left',padding:'0 18px',cursor:'pointer'}}>×</button>
+            {[
+              ['🟢','متصل',()=>setShowOnlineModal(true)],['📡','حائط الأصدقاء',()=>setShowWallModal(true)],['📰','الأخبار',()=>setShowNewsModal(true)],['✉','إتصل بنا',()=>setShowMessagesModal(true)],['🔍','بحث',()=>setShowTopSearch(true)],['💎','كبار الشخصيات',()=>setShowVipModal(true)],['➕','المزيد',()=>{}],['f','تابعنا على فيسبوك',()=>{}],['▶','قناتنا على يوتيوب',()=>{}],['🤖','تطبيق الأندرويد',()=>{}]
+            ].map(([icon,label,fn],i)=><button key={i} onClick={()=>{(fn as any)();setShowMainMenu(false)}} style={{width:'100%',height:'54px',background:'#fff',border:0,borderBottom:'1px solid #e5e5e5',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 18px',fontSize:'15px',color:'#444',cursor:'pointer'}}><span style={{fontSize:'20px'}}>{icon as any}</span><span>{label as any}</span></button>)}
+          </div>
         </div>
+      )}
 
-        <div onClick={() => setShowOnlineModal(true)} style={{ color: showOnlineModal ? '#fff' : '#94a3b8', cursor: 'pointer', textAlign: 'center', fontSize: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: '18px' }}>👥</span>
-          <span>المتصلين</span>
+      {showTopSearch && (
+        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'#fff',zIndex:270,direction:'rtl',display:'flex',flexDirection:'column'}}>
+          <div style={{height:'82px',display:'flex',alignItems:'center',gap:'14px',padding:'0 18px',borderBottom:'1px solid #ddd'}}>
+            <button onClick={()=>setShowTopSearch(false)} style={{border:0,background:'transparent',fontSize:'38px',color:'#444',cursor:'pointer'}}>×</button>
+            <div style={{flex:1,fontSize:'21px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>البحث عن أشخاص <span style={{color:'#16a6d4',fontSize:'32px'}}>⌕</span></div><button type="button" onClick={()=>{setShowTopSearch(false);setShowVipModal(true)}} title="كبار الشخصيات" style={{border:0,background:'transparent',fontSize:'24px',cursor:'pointer'}}>⭐</button>
+          </div>
+          <div style={{textAlign:'center',fontSize:'18px',padding:'24px'}}>إعلان ترويجي</div>
+          <div style={{flex:1,overflowY:'auto'}}>{onlineUsersList.filter(u=>u.name.toLowerCase().includes(searchQuery.toLowerCase())).map(u=><div key={u.id} onClick={()=>{setShowTopSearch(false);openUserProfile(u)}} style={{height:'86px',borderBottom:'1px solid #e5e5e5',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',cursor:'pointer'}}><div style={{display:'flex',alignItems:'center',gap:'12px'}}><span style={{fontSize:'20px',fontWeight:'700',color:'#333'}}>{u.name}</span></div><div style={{width:'58px',height:'58px',borderRadius:'50%',overflow:'hidden',border:'3px solid #17a7d2',background:'#eee'}}>{u.avatarUrl?<img src={u.avatarUrl} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%'}}>👤</span>}</div></div>)}</div>
         </div>
+      )}
 
-        <div onClick={leaveRoomToLobby} style={{ color: currentView === 'rooms' ? '#fff' : '#94a3b8', cursor: 'pointer', textAlign: 'center', fontSize: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: '18px' }}>🏠</span>
-          <span>الغرف</span>
+      {showRoomsModal && (
+        <div className="video-rooms-overlay"
+          onClick={() => setShowRoomsModal(false)}
+          style={{
+            position: 'fixed',
+            top: currentView === 'chat' ? '48px' : '0',
+            right: 0,
+            bottom: currentView === 'chat' ? '50px' : '0',
+            left: 0,
+            backgroundColor: 'rgba(15,23,42,0.55)',
+            zIndex: 200,
+            direction: 'rtl',
+            overflow: 'hidden'
+          }}
+        >
+          <div className="video-rooms-panel"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: '100%',
+              maxWidth: '100%',
+              minWidth: '290px',
+              background: '#ffffff',
+              boxShadow: '-12px 0 30px rgba(0,0,0,0.18)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
+            }}
+          >
+            <div style={{ background: '#004247', color: '#fff', padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+              <div style={{ fontSize: '17px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '7px' }}>قائمة الغرف <span>🏠</span></div>
+              <button onClick={() => setShowRoomsModal(false)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '32px', lineHeight: 1, cursor: 'pointer', fontWeight: '300', padding: 0 }}>×</button>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {isOwner && (
+                <form onSubmit={handleCreateRoom} style={{ background: 'linear-gradient(135deg,#f0f9ff,#ffffff)', border: '1px solid #dbeafe', borderRadius: '14px', padding: '12px', boxShadow: '0 5px 16px rgba(15,23,42,0.06)' }}>
+                  <div style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', marginBottom: '11px', textAlign: 'center' }}>إدارة الغرف — صاحب الموقع فقط ⚙️</div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <input type="text" placeholder="اسم الغرفة..." value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} required style={{ flex: 1, minWidth: 0, padding: '11px 12px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '11px', outline: 'none', textAlign: 'right' }} />
+                    <input type="text" value={newRoomFlag} onChange={(e) => setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{ width: '52px', padding: '10px 6px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '16px', textAlign: 'center', outline: 'none' }} />
+                    <button type="submit" style={{ background: 'linear-gradient(135deg,#10b981,#16a34a)', color: '#fff', border: 'none', padding: '11px 14px', borderRadius: '12px', fontWeight: '800', cursor: 'pointer', fontSize: '11px', whiteSpace: 'nowrap', boxShadow: '0 5px 12px rgba(16,185,129,0.22)' }}>+ إضافة</button>
+                  </div>
+                </form>
+              )}
+
+              {rooms.map((room) => {
+                const count = roomCounts[room.id] || 0;
+                const isCurrentRoom = selectedRoom?.id === room.id;
+                return (
+                  <div key={room.id} style={{ background: isCurrentRoom ? 'linear-gradient(135deg,#eff6ff,#ffffff)' : '#ffffff', borderRadius: '12px', padding: '10px', border: isCurrentRoom ? '1.5px solid #38bdf8' : '1px solid #e2e8f0', boxShadow: '0 5px 16px rgba(15,23,42,0.07)', display: 'flex', alignItems: 'center', gap: '10px', minHeight: '62px' }}>
+                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isCurrentRoom ? '#dbeafe' : '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '19px', flexShrink: 0 }}>{room.flag || '🏠'}</div>
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                        <span style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{room.name}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748b', fontSize: '11px', fontWeight: '700' }}>👥 {count}</div>
+                      {isCurrentRoom && <span style={{ alignSelf: 'flex-start', color: '#16a34a', fontSize: '9px', fontWeight: '800' }}>● الغرفة الحالية</span>}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '7px', flexShrink: 0 }}>
+                      {isCurrentRoom ? (
+                        <button disabled style={{ background: '#94a3b8', color: '#fff', border: 'none', padding: '5px 7px', borderRadius: '999px', fontWeight: '800', fontSize: '11px', minWidth: '105px', opacity: 0.95 }}>الغرفة الحالية</button>
+                      ) : (
+                        <button onClick={() => enterRoom(room)} style={{ background: 'linear-gradient(135deg,#0b141a,#173044)', color: '#fff', border: 'none', padding: '8px 11px', borderRadius: '999px', fontWeight: '800', cursor: 'pointer', fontSize: '10px', minWidth: '96px', boxShadow: '0 5px 12px rgba(11,20,26,0.16)' }}>دخول الغرفة 🚪</button>
+                      )}
+                      {isOwner && !isCurrentRoom && (
+                        <button onClick={() => handleDeleteRoom(room.id)} style={{ background: '#fff1f2', color: '#dc2626', border: '1px solid #fecdd3', padding: '6px 10px', borderRadius: '9px', fontSize: '9px', fontWeight: '800', cursor: 'pointer' }}>حذف 🗑️</button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {hasMoreRooms && (
+                <button
+                  type="button"
+                  onClick={loadMoreRooms}
+                  disabled={loadingMoreRooms}
+                  style={{ marginTop: '2px', width: '100%', background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '10px', fontSize: '11px', fontWeight: '800', cursor: loadingMoreRooms ? 'default' : 'pointer' }}
+                >
+                  {loadingMoreRooms ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الغرف'}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
+      )}
 
-        <div onClick={toggleRadio} style={{ color: isPlayingRadio ? '#22c55e' : '#94a3b8', cursor: 'pointer', textAlign: 'center', fontSize: '10px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span style={{ fontSize: '18px' }}>{isPlayingRadio ? '⏸' : '🎛️'}</span>
-          <span style={{ fontSize: '9px', fontWeight: 'bold' }}>Radio 9090</span>
+
+      {showWallModal && user && (
+        <div style={{position:'fixed',inset:0,zIndex:280,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'flex-start',direction:'rtl'}} onClick={()=>setShowWallModal(false)}>
+          <div onClick={e=>e.stopPropagation()} style={{width:'86%',maxWidth:'430px',height:'100%',background:'#fff',display:'flex',flexDirection:'column',boxShadow:'-8px 0 25px rgba(0,0,0,.2)'}}>
+            <div style={{height:'50px',background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px'}}><b style={{fontSize:'14px'}}>حائط الأصدقاء</b><button onClick={()=>setShowWallModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'28px'}}>×</button></div>
+            <div style={{padding:'10px',borderBottom:'1px solid #ddd'}}><textarea value={wallInput} onChange={e=>setWallInput(e.target.value)} placeholder='اكتب منشوراً على حائطك...' style={{width:'100%',minHeight:'70px',resize:'none',border:'1px solid #ddd',borderRadius:'9px',padding:'8px',fontSize:'12px',outline:'none',direction:'rtl'}}/><button onClick={addWallPost} style={{marginTop:'6px',background:'#16a34a',color:'#fff',border:0,borderRadius:'7px',padding:'7px 14px',fontSize:'11px'}}>نشر</button></div>
+            <div style={{flex:1,overflowY:'auto',padding:'8px'}}>{wallPosts.map(p=><div key={p.id} style={{border:'1px solid #e2e8f0',borderRadius:'9px',padding:'9px',marginBottom:'8px',background:'#fff'}}><div style={{display:'flex',justifyContent:'space-between',fontSize:'11px',fontWeight:'bold'}}><span>{p.userName}</span>{(isOwner || p.userId===user.uid)&&<button onClick={()=>deleteWallPost(p.id)} style={{border:0,background:'none',color:'#dc2626',fontSize:'12px'}}>حذف</button>}</div><div style={{fontSize:'12px',margin:'7px 0',lineHeight:1.6}}>{p.text}</div><div style={{display:'flex',gap:'6px',alignItems:'center',borderTop:'1px solid #f1f5f9',paddingTop:'6px'}}><button onClick={()=>toggleWallLike(p)} style={{border:0,background:'none',fontSize:'11px',color:(p.likes||[]).includes(user.uid)?'#2563eb':'#64748b'}}>👍 {(p.likes||[]).length}</button><span style={{fontSize:'10px',color:'#64748b'}}>💬 {(p.comments||[]).length}</span></div>{(p.comments||[]).map((c:any,i:number)=><div key={i} style={{fontSize:'10px',background:'#f8fafc',padding:'5px',borderRadius:'5px',marginTop:'4px'}}><b>{c.name}:</b> {c.text}</div>)}<div style={{display:'flex',gap:'5px',marginTop:'6px'}}><input value={wallCommentInputs[p.id]||''} onChange={e=>setWallCommentInputs(v=>({...v,[p.id]:e.target.value}))} placeholder='اكتب تعليقاً...' style={{flex:1,border:'1px solid #ddd',borderRadius:'6px',padding:'5px',fontSize:'10px',outline:'none'}}/><button onClick={()=>addWallComment(p)} style={{border:0,background:'#0284c7',color:'#fff',borderRadius:'6px',padding:'4px 8px',fontSize:'10px'}}>تعليق</button></div></div>)}</div>
+          </div>
         </div>
+      )}
 
-      </nav>
+      {showNewsModal && (
+        <div style={{position:'fixed',inset:0,zIndex:281,background:'#f8fafc',display:'flex',flexDirection:'column',direction:'rtl'}}><button type="button" onClick={()=>window.location.reload()} style={{margin:'6px 8px',alignSelf:'flex-start',border:0,borderRadius:'7px',background:'#e2e8f0',color:'#334155',padding:'5px 10px',fontSize:'10px',cursor:'pointer'}}>⟳ تحديث الصفحة</button>
+          <div style={{height:'52px',flexShrink:0,background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px'}}>
+            <b style={{fontSize:'15px'}}>الأخبار</b>
+            <button onClick={()=>setShowNewsModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'27px',cursor:'pointer'}}>×</button>
+          </div>
+          {(isOwner || isSuperAdmin) && <div style={{background:'#fff',padding:'8px',borderBottom:'1px solid #e2e8f0'}}>
+            <textarea value={newsInput} onChange={e=>setNewsInput(e.target.value)} placeholder='اكتب خبراً...' style={{width:'100%',minHeight:'55px',boxSizing:'border-box',border:'1px solid #cbd5e1',borderRadius:'8px',padding:'7px',fontSize:'11px',resize:'none',outline:'none'}}/>
+            <button onClick={addNewsPost} style={{marginTop:'5px',background:'#16a34a',color:'#fff',border:0,borderRadius:'7px',padding:'6px 14px',fontSize:'10px',cursor:'pointer'}}>نشر الخبر</button>
+          </div>}
+          <div style={{flex:1,overflowY:'auto',padding:'10px'}}>
+            {newsItems.length===0 ? <div style={{textAlign:'center',padding:'40px',color:'#64748b',fontSize:'12px'}}>لا توجد أخبار حالياً.</div> : newsItems.map(n=>{
+              const likes=Array.isArray(n.likes)?n.likes:[]; const comments=Array.isArray(n.comments)?n.comments:[]; const interact=canInteractWithNews(n);
+              const liveNewsAuthor = liveUserProfiles[n.authorId] || {};
+              const newsAuthorName = liveNewsAuthor.displayName || liveNewsAuthor.userName || liveNewsAuthor.name || n.authorName || 'الإدارة';
+              const newsAuthorRole = normalizeRole(liveNewsAuthor.role || n.authorRole || 'Member');
+              const roleLabel = newsAuthorRole === 'Site Owner' ? 'صاحب الموقع' : newsAuthorRole === 'Owner' ? 'Owner' : newsAuthorRole === 'Super Admin' ? 'سوبر أدمن' : newsAuthorRole === 'Admin' ? 'أدمن' : newsAuthorRole === 'Premium' ? 'مميز' : (newsAuthorRole || 'عضو');
+              const newsAuthorColor = liveNewsAuthor.nameColor || liveNewsAuthor.color || n.authorNameColor || '#2563eb';
+              const newsAuthorStyle = getNameStyleProps(liveNewsAuthor.nameStyle || 'normal', newsAuthorColor);
+              const newsAuthorRank = liveNewsAuthor.rankName || liveNewsAuthor.customRank || liveNewsAuthor.rank || liveNewsAuthor.badge || roleLabel;
+              return <article key={n.id} style={{background:'#fff',border:'1px solid #e2e8f0',borderRadius:'10px',padding:'10px',marginBottom:'9px',boxShadow:'0 1px 3px rgba(0,0,0,.05)',borderRight:n.pinned?'3px solid #eab308':'1px solid #e2e8f0'}}>
+                {n.pinned&&<div style={{fontSize:'10px',color:'#92400e',marginBottom:'5px'}}>📌 منشور مثبت</div>}
+                <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
+                  <div style={{width:'40px',height:'40px',borderRadius:'50%',overflow:'hidden',background:'#e2e8f0',flexShrink:0}}>{n.authorAvatar?<img src={n.authorAvatar} alt='' style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',fontSize:'18px'}}>👤</span>}</div>
+                  <div style={{minWidth:0,display:'flex',flexDirection:'column',alignItems:'flex-start',gap:'2px'}}><div style={{fontSize:'12px',fontWeight:'800',color:newsAuthorColor,display:'inline-flex',alignItems:'center',flexWrap:'wrap',gap:'4px'}}><span style={newsAuthorStyle}>{newsAuthorName}</span></div><div style={{fontSize:'9px',color:'#64748b',display:'flex',alignItems:'center',gap:'4px'}}><span>{newsAuthorRank}</span>{liveNewsAuthor.flag||liveNewsAuthor.countryFlag ? <span>{liveNewsAuthor.flag||liveNewsAuthor.countryFlag}</span> : null}</div></div>
+                </div>
+                {n.image&&<img src={n.image} alt='' style={{width:'100%',maxHeight:'280px',objectFit:'cover',borderRadius:'7px',marginBottom:'7px'}}/>}
+                <div style={{fontSize:'12px',lineHeight:1.7,whiteSpace:'pre-wrap'}}>{n.text}</div>
+                <div style={{display:'flex',alignItems:'center',gap:'12px',borderTop:'1px solid #f1f5f9',marginTop:'8px',paddingTop:'7px'}}>
+                  <button onClick={()=>toggleNewsLike(n)} disabled={!interact} style={{border:0,background:'none',fontSize:'11px',color:likes.includes(user?.uid)?'#2563eb':interact?'#475569':'#cbd5e1',cursor:interact?'pointer':'default'}}>👍 {likes.length}</button>
+                  <span style={{fontSize:'10px',color:'#64748b'}}>💬 {comments.length}</span>
+                  {isOwner&&<><button onClick={()=>toggleNewsPin(n)} style={{marginRight:'auto',border:0,background:'#fef3c7',color:'#92400e',borderRadius:'5px',padding:'4px 7px',fontSize:'9px'}}>{n.pinned?'إلغاء التثبيت':'تثبيت'}</button><button onClick={()=>deleteNewsPost(n.id)} style={{border:0,background:'#fee2e2',color:'#b91c1c',borderRadius:'5px',padding:'4px 7px',fontSize:'9px'}}>حذف</button></>}
+                </div>
+                {comments.map((c:any,i:number)=><div key={i} style={{fontSize:'10px',background:'#f8fafc',padding:'5px 7px',borderRadius:'5px',marginTop:'5px'}}><b>{c.name}:</b> {c.text}</div>)}
+                {interact&&<div style={{display:'flex',gap:'5px',marginTop:'6px'}}><input value={newsCommentInputs[n.id]||''} onChange={e=>setNewsCommentInputs(v=>({...v,[n.id]:e.target.value}))} placeholder='اكتب تعليقاً...' style={{flex:1,border:'1px solid #ddd',borderRadius:'6px',padding:'6px',fontSize:'10px',outline:'none'}}/><button onClick={()=>addNewsComment(n)} style={{border:0,background:'#0284c7',color:'#fff',borderRadius:'6px',padding:'4px 9px',fontSize:'10px'}}>تعليق</button></div>}
+              </article>
+            })}
+          </div>
+        </div>
+      )}
+
+      {showVipModal && (
+        <div style={{position:'fixed',inset:0,zIndex:282,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'center',direction:'rtl',padding:'10px'}} onClick={()=>setShowVipModal(false)}>
+          <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:'370px',maxHeight:'82dvh',background:'#fff',borderRadius:'10px',overflow:'hidden',display:'flex',flexDirection:'column'}}>
+            <div style={{height:'48px',background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 12px'}}><b style={{fontSize:'14px'}}>كبار الشخصيات 💎</b><button onClick={()=>setShowVipModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'26px'}}>×</button></div>
+            <div style={{flex:1,overflowY:'auto',padding:'7px'}}>{rankedUsers.filter(u=>['Owner','Super Admin','Admin','Premium'].includes(normalizeRole(u.role)) || String(u.email||'').trim().toLowerCase()===ADMIN_EMAIL.trim().toLowerCase()).map((u:any,i:number)=>{const liveU={...u,...(liveUserProfiles[u.id]||liveUserProfiles[u.userId]||{})};const canStyle=canDisplayProfileCustomization(liveU);const bg=canStyle?(liveU.profileBgColor||'#ffffff'):'transparent';const styleColor=liveU.nameColor||liveU.color||'#2563eb';const styleKind=canStyle?(liveU.nameStyle||'normal'):'normal';const nameStyle=getNameStyleProps(styleKind,styleColor);return <div key={u.id} onClick={()=>{setShowVipModal(false);openUserProfile(liveU);}} style={{display:'flex',alignItems:'center',gap:'8px',padding:'8px',borderBottom:'1px solid #eee',cursor:'pointer'}}><b style={{width:'24px',fontSize:'12px',color:'#b45309'}}>{i+1}</b><div style={{width:'40px',height:'40px',borderRadius:'50%',overflow:'hidden',background:'#0284c7',display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid '+(liveU.nameColor||'#17a7d2')}}>{liveU.avatarUrl?<img src={liveU.avatarUrl} alt='' style={{width:'100%',height:'100%',objectFit:'cover'}}/>:'👤'}</div><div style={{minWidth:0}}><div style={{display:'inline-block',fontSize:'12px',fontWeight:'bold',background:canStyle?(liveU.profileBgColor||'#ffffff'):'transparent',color:canStyle?getContrastTextColor(liveU.profileBgColor||'#ffffff'):(liveU.nameColor||liveU.color||'#2563eb'),padding:canStyle?'3px 6px':0,borderRadius:canStyle?'4px':0}}><span style={nameStyle}>{liveU.displayName||liveU.userName||liveU.name||'مستخدم'}</span></div><div style={{fontSize:'10px',color:'#64748b'}}>{(String(liveU.email||'').trim().toLowerCase()===ADMIN_EMAIL.trim().toLowerCase()||normalizeRole(liveU.role)==='Owner')?'صاحب الموقع':normalizeRole(liveU.role)}</div><div style={{fontSize:'9px',color:'#94a3b8'}}>{liveU.country||''} {liveU.flag||''}</div></div></div>})}</div>
+          </div>
+        </div>
+      )}
 
       {showRequestsModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}>
@@ -1796,7 +3422,7 @@ export default function App() {
                 pendingRequests.map((req) => (
                   <div key={req.id} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>👤</div>
+                      <div style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>👤</div>
                       <div>
                         <div style={{ fontWeight: 'bold', fontSize: '13px', color: '#1e293b' }}>{req.fromName}</div>
                         <div style={{ fontSize: '10px', color: '#64748b' }}>يرغب بإضافتك كصديق</div>
@@ -1825,6 +3451,7 @@ export default function App() {
             </div>
 
             <div style={{ padding: '12px', maxHeight: '350px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{margin:'6px auto',border:0,borderRadius:'8px',padding:'6px 12px',fontSize:'10px',background:'#e2e8f0'}}>{loadingMoreNotifications?'جاري التحميل...':'تحميل المزيد'}</button>}
               {notificationsList.length === 0 ? (
                 <div style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', padding: '20px 0' }}>
                   لا توجد إشعارات أو تنبيهات جديدة.
@@ -1834,9 +3461,12 @@ export default function App() {
                   <div key={note.id} style={{ borderRight: '4px solid #eab308', backgroundColor: '#fefce8', borderRadius: '6px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontWeight: 'bold', fontSize: '12px', color: '#854d0e' }}>{note.title}</span>
-                      <span style={{ fontSize: '9px', color: '#a16207' }}>{note.createdAt}</span>
+                      <span style={{ fontSize: '9px', color: '#a16207' }}>{(() => { const value = note.createdAt; let date: Date | null = null; if (value && typeof value.toDate === 'function') date = value.toDate(); else if (value instanceof Date) date = value; else if (typeof value === 'number') date = new Date(value); else if (typeof value === 'string') date = new Date(value); else if (value && typeof value.seconds === 'number') date = new Date(value.seconds * 1000); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; })()}</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#713f12' }}>{note.body}</div>
+                    {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{display:'flex',gap:8,marginTop:8}}><button type="button" onClick={()=>respondToPrivateChatRequest(note,true)} style={{border:0,borderRadius:6,padding:'6px 14px',background:'#16a34a',color:'#fff',cursor:'pointer'}}>قبول</button><button type="button" onClick={()=>respondToPrivateChatRequest(note,false)} style={{border:0,borderRadius:6,padding:'6px 14px',background:'#dc2626',color:'#fff',cursor:'pointer'}}>رفض</button></div>}
+                    {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{fontSize:11,color:'#15803d',marginTop:5}}>تم قبول الطلب</div>}
+                    {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{fontSize:11,color:'#b91c1c',marginTop:5}}>تم رفض الطلب</div>}
                   </div>
                 ))
               )}
@@ -1847,7 +3477,7 @@ export default function App() {
       )}
 
       {showFriendsModal && (
-        <div style={{ position: 'fixed', top: '50px', left: 0, right: 0, bottom: '52px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+        <div style={{ position: 'fixed', top: '48px', left: 0, right: 0, bottom: '50px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
           <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
             
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
@@ -1880,7 +3510,7 @@ export default function App() {
                 </div>
               ) : (
                 filteredFriendsList.map((friend) => (
-                  <div key={friend.id} style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff' }}>
+                  <div key={friend.id} style={{ padding: '5px 7px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>👤</div>
                       <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#1e293b' }}>{friend.name}</span>
@@ -1899,421 +3529,278 @@ export default function App() {
       )}
 
       {showOnlineModal && (
-        <div style={{ position: 'fixed', top: '50px', left: 0, right: 0, bottom: '52px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
-          <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
-            
-            <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
-              <button onClick={() => setShowOnlineModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', color: '#1e293b' }}>✕</button>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '20px', padding: '4px 10px' }}>
-                <span style={{ color: '#0284c7', marginLeft: '6px', fontSize: '13px' }}>🔍</span>
-                <input 
-                  type="text" 
-                  placeholder="البحث في المتصلين" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{ flex: 1, border: 'none', outline: 'none', fontSize: '12px', textAlign: 'right', background: 'transparent' }}
-                />
+        <div style={{ position: 'fixed', top: '48px', left: 0, right: 0, bottom: '50px', backgroundColor: 'rgba(0,0,0,0.34)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+          <div className="video-online-panel">
+            <div className="video-online-head">
+              <div style={{display:'flex',alignItems:'center',gap:6,whiteSpace:'nowrap',fontSize:15,fontWeight:700,color:'#263238'}}>
+                <span style={{width:9,height:9,borderRadius:'50%',background:'#22c55e',display:'inline-block'}} />
+                <span>متصل</span><span style={{color:'#849198',fontWeight:600}}>{onlineUsersList.filter((u:any)=>u.online !== false).length}</span>
               </div>
+              <div className="video-online-search">
+                <span style={{color:'#13a8c1',marginLeft:7,fontSize:18}}>⌕</span>
+                <input type="text" placeholder="البحث في المتواجدين..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              </div>
+              <button onClick={() => setShowOnlineModal(false)} aria-label="إغلاق قائمة المتواجدين" style={{background:'transparent',border:0,fontSize:23,color:'#52616a',cursor:'pointer',padding:'0 2px'}}>×</button>
             </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',padding:0}}>
               {filteredOnlineUsers.map((u) => {
-                const uStyleProps = getNameStyleProps(u.nameStyle || 'normal', u.nameColor || '#2563eb');
+                const liveU = { ...u, ...(liveUserProfiles[u.id] || liveUserProfiles[u.userId] || {}) };
+                const uCanCustomize = canDisplayProfileCustomization(liveU);
+                const uStyleColor = liveU.nameColor || liveU.color || '#2563eb';
+                const uStyleKind = liveU.nameStyle || 'normal';
+                const uStyleProps = uCanCustomize ? getNameStyleProps(uStyleKind, uStyleColor) : { color:'#263238',fontWeight:700,textShadow:'none',background:'none',WebkitTextFillColor:'currentColor',filter:'none' };
+                const parts = getOnlineNameParts(liveU);
+                const genderIcon = liveU.gender === 'أنثى' ? '♀' : liveU.gender === 'ذكر' ? '♂' : '';
+                const subtitle = liveU.roomName || (liveU.online === false ? (liveU.lastSeen ? `آخر ظهور ${liveU.lastSeen}` : 'غير متصل') : 'متواجد الآن');
                 return (
-                  <div 
-                    key={u.id} 
-                    onClick={() => openUserProfile(u)}
-                    style={{ padding: '8px 12px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', backgroundColor: '#fff' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 'bold', overflow: 'hidden' }}>
-                        {u.avatarUrl ? <img src={u.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '12px', fontWeight: 'bold', ...uStyleProps }}>{u.name}</span>
-                        <span style={{ fontSize: '10px', color: '#64748b' }}>{u.role}</span>
-                      </div>
+                  <div key={u.id} className="video-online-row" onClick={() => openUserProfile(liveU)} style={{backgroundColor:uCanCustomize && liveU.profileBgColor ? liveU.profileBgColor : undefined}}>
+                    <div className="video-online-avatar">
+                      {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" /> : <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:23,color:'#6b8790'}}>👤</div>}
+                      <span style={{position:'absolute',bottom:0,left:0,width:12,height:12,borderRadius:'50%',background:liveU.online === false ? '#9ca3af' : '#22c55e',border:'2px solid #fff'}} />
                     </div>
-                    <span style={{ fontSize: '14px' }}>{u.flag}</span>
+                    <div className="video-online-info">
+                      <div className="video-online-name"><span style={uStyleProps}>{parts.name}</span>{parts.tag && <span style={{fontSize:13,marginRight:5}}>{parts.tag}</span>}</div>
+                      <div className="video-online-sub">{subtitle}</div>
+                    </div>
+                    <div className="video-online-meta">
+                      {parts.flag && <span>{parts.flag}</span>}
+                      {genderIcon && <span style={{width:23,height:23,borderRadius:'50%',background:liveU.gender === 'أنثى' ? '#ec65a9' : '#12a6c5',color:'#fff',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:700}}>{genderIcon}</span>}
+                    </div>
                   </div>
                 );
               })}
+              {filteredOnlineUsers.length === 0 && <div style={{padding:30,textAlign:'center',color:'#94a3b8',fontSize:14}}>لا يوجد متواجدون مطابقون للبحث</div>}
             </div>
-
           </div>
         </div>
       )}
 
       {showSettingsModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}>
-          <div style={{ width: '100%', maxWidth: '380px', backgroundColor: '#ffffff', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', maxHeight: '85dvh' }}>
-            
-            <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 'bold', fontSize: '14px' }}>إعدادات الحساب ⚙</span>
-              <button onClick={() => setShowSettingsModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+        <div className="video-profile-backdrop" onClick={() => setShowSettingsModal(false)} style={{ position:'fixed', inset:0, backgroundColor:'rgba(0,0,0,0.65)', zIndex:110, display:'flex', justifyContent:'center', alignItems:'center', direction:'rtl', padding:'14px' }}>
+          <div onClick={(e)=>e.stopPropagation()} style={{ width:'100%', maxWidth:'664px', background:'#fff', borderRadius:'5px', overflow:'hidden', display:'flex', flexDirection:'column', boxShadow:'0 12px 32px rgba(0,0,0,.35)', maxHeight:'90dvh' }}>
+            <div style={{ position:'relative', height:'180px', background:'#003d43', color:'#fff', flexShrink:0 }}>
+              <button onClick={()=>setShowSettingsModal(false)} style={{position:'absolute',top:10,left:12,zIndex:4,border:0,background:'transparent',color:'#fff',fontSize:22,cursor:'pointer',lineHeight:1}}>✕</button>
+              <div style={{position:'absolute',top:18,right:20,width:120,height:120,borderRadius:5,overflow:'hidden',background:'#334155'}}>
+                {profileAvatar ? <img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:64}}>👤</div>}
+                {canEditAvatar && <div style={{position:'absolute',bottom:0,left:0,right:0,height:34,background:'rgba(0,0,0,.55)',display:'flex',alignItems:'center',justifyContent:'center',gap:10}}>
+                  <button onClick={()=>avatarInputRef.current?.click()} title={profileAvatar ? 'تغيير الصورة' : 'إضافة صورة'} style={{border:0,background:'transparent',color:'#fff',fontSize:18,cursor:'pointer'}}>📷</button>
+                  {profileAvatar && <button onClick={handleDeleteAvatar} title="حذف الصورة" style={{border:0,background:'transparent',color:'#fff',fontSize:18,cursor:'pointer'}}>🗑️</button>}
+                </div>}
+              </div>
+              <div style={{position:'absolute',right:155,bottom:20,fontSize:15,fontWeight:700}}>{user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر'} <span style={{fontSize:20}}>✎</span></div>
             </div>
 
-            <div style={{ display: 'flex', borderBottom: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}>
-              <button onClick={() => setSettingsTab('info')} style={{ flex: 1, padding: '8px 4px', fontSize: '11px', fontWeight: 'bold', border: 'none', background: settingsTab === 'info' ? '#ffffff' : 'transparent', color: settingsTab === 'info' ? '#0284c7' : '#64748b', borderBottom: settingsTab === 'info' ? '2px solid #0284c7' : 'none', cursor: 'pointer' }}>المعلومات</button>
-              <button onClick={() => setSettingsTab('options')} style={{ flex: 1, padding: '8px 4px', fontSize: '11px', fontWeight: 'bold', border: 'none', background: settingsTab === 'options' ? '#ffffff' : 'transparent', color: settingsTab === 'options' ? '#0284c7' : '#64748b', borderBottom: settingsTab === 'options' ? '2px solid #0284c7' : 'none', cursor: 'pointer' }}>الخيارات</button>
+            <div style={{display:'flex',borderBottom:'1px solid #ddd',background:'#f5f5f5',direction:'rtl',flexShrink:0}}>
+              {[
+                ['info','معلوماتي'],['friends','الأصدقاء'],['ignore','تجاهل'],['options','خيارات'],['more','المزيد']
+              ].map(([key,label])=><button key={key} onClick={()=>setSettingsTab(key as any)} style={{flex:1,padding:'8px 4px',border:0,background:settingsTab===key?'#003d43':'#f5f5f5',color:settingsTab===key?'#fff':'#666',fontSize:12,cursor:'pointer'}}>{label}</button>)}
             </div>
 
-            <div style={{ padding: '16px', overflowY: 'auto', flex: 1 }}>
-              {settingsTab === 'info' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>الدولة / العلم</label>
-                    <select 
-                      value={profileCountry} 
-                      onChange={(e) => {
-                        setProfileCountry(e.target.value);
-                        saveSettingToFirebase('country', e.target.value);
-                      }}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
-                    >
-                      {COUNTRIES_LIST.map((c, i) => <option key={i} value={c}>{c}</option>)}
-                    </select>
-                  </div>
+            <div style={{flex:1,overflowY:'auto',padding:'12px 24px',background:'#fff'}}>
+              {settingsTab==='info' && <>
+                {[
+                  ['تحديد العمر','profileAge',profileAge,setProfileAge,['عدم إظهار','18 سنة','20 سنة','25 سنة','30 سنة','34 سنة','40 سنة','50 سنة']],
+                  ['تحديد الجنس','profileGender',profileGender,setProfileGender,['غير محدد','ذكر','أنثى']],
+                  ['البلد','profileCountry',profileCountry,setProfileCountry,COUNTRIES_LIST],
+                  ['العلاقة','profileRelationship',profileRelationship,setProfileRelationship,['عدم إظهار','أعزب','متزوج','مرتبط','مطلق','أرمل']]
+                ].map(([label,field,value,setter,options]:any)=><div key={field} style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,alignItems:'center',marginBottom:10}}>
+                  <label style={{color:'#159db9',fontSize:12,fontWeight:700}}>{label}</label>
+                  <select value={value} onChange={(e)=>{setter(e.target.value);saveSettingToFirebase(field==='profileAge'?'age':field==='profileGender'?'gender':field==='profileCountry'?'country':'relationship',e.target.value)}} style={{width:'100%',height:38,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,padding:'0 10px',fontSize:12,color:'#666'}}>{options.map((o:string)=><option key={o} value={o}>{o}</option>)}</select>
+                </div>)}
+                <button onClick={()=>{saveSettingToFirebase('age',profileAge);saveSettingToFirebase('gender',profileGender);saveSettingToFirebase('country',profileCountry);saveSettingToFirebase('relationship',profileRelationship);setSuccessMessage('تم حفظ المعلومات');setTimeout(()=>setSuccessMessage(''),1800)}} style={{width:130,height:40,border:0,borderRadius:7,background:'#13acd0',color:'#fff',fontSize:14,cursor:'pointer',fontWeight:700}}>حفظ 💾</button>
+                {profileBio && <div style={{marginTop:12,color:'#777',fontSize:12}}>{profileBio}</div>}
+              </>}
 
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>الجنس</label>
-                    <select 
-                      value={profileGender} 
-                      onChange={(e) => {
-                        setProfileGender(e.target.value);
-                        saveSettingToFirebase('gender', e.target.value);
-                      }}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
-                    >
-                      <option value="ذكر">ذكر</option>
-                      <option value="أنثى">أنثى</option>
-                    </select>
-                  </div>
+              {settingsTab==='friends' && <div>
+                {filteredFriendsList.length===0 ? <div style={{textAlign:'center',padding:'35px 10px',color:'#aaa',fontSize:12}}>قائمة أصدقائك فارغة</div> : filteredFriendsList.map((f:any)=><div key={f.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'7px 4px',borderBottom:'1px solid #eee'}}><div style={{fontWeight:700}}>{f.name}</div><div style={{display:'flex',gap:6}}><button onClick={()=>openPrivateChatWithUser(f.friendUid,f.name)} style={{border:0,borderRadius:5,padding:'5px 9px',background:'#159db9',color:'#fff',cursor:'pointer'}}>خاص</button><button onClick={()=>handleRemoveFriend(f.friendUid)} style={{border:0,borderRadius:5,padding:'5px 9px',background:'#ef4444',color:'#fff',cursor:'pointer'}}>حذف</button></div></div>)}
+              </div>}
 
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>لون الاسم في المحادثة</label>
-                    <input 
-                      type="color" 
-                      value={nameColor} 
-                      onChange={(e) => {
-                        setNameColor(e.target.value);
-                        saveSettingToFirebase('nameColor', e.target.value);
-                      }}
-                      style={{ width: '100%', height: '36px', borderRadius: '6px', border: '1px solid #cbd5e1', cursor: 'pointer' }}
-                    />
-                  </div>
+              {settingsTab==='ignore' && <div style={{textAlign:'center',padding:'35px 10px',color:'#aaa',fontSize:12}}><div style={{fontSize:52,marginBottom:10}}>🚫</div>قائمة التجاهل فارغة</div>}
 
-                  {/* 🌟 خيارات أصحاب الرتب حصراً: لون خلفية الحساب الشخصي بالكامل + زخرفة الأسماء */}
-                  {hasRankForCustomization && (
-                    <div style={{ backgroundColor: '#fdf4ff', border: '1px solid #f0abfc', padding: '10px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#86198f' }}>✨ خيارات أصحاب الرتب (تغيير فوري ودائم):</div>
-                      
-                      <div>
-                        <label style={{ fontSize: '11px', color: '#701a75', display: 'block', marginBottom: '4px' }}>لون خلفية الملف الشخصي الكامل</label>
-                        <input 
-                          type="color" 
-                          value={profileBgColor} 
-                          onChange={(e) => {
-                            setProfileBgColor(e.target.value);
-                            saveSettingToFirebase('profileBgColor', e.target.value);
-                          }}
-                          style={{ width: '100%', height: '36px', borderRadius: '6px', border: '1px solid #f0abfc', cursor: 'pointer' }}
-                        />
-                      </div>
+              {settingsTab==='options' && <div style={{display:'flex',flexDirection:'column',gap:16}}>
+                {[
+                  ['لغة الدردشة','chatLanguageSetting',chatLanguageSetting,setChatLanguageSetting,['Arabic','English']],
+                  ['منطقة التوقيت الزمني','timezoneSetting',timezoneSetting,setTimezoneSetting,['Asia/Amman','Asia/Damascus','UTC']],
+                  ['دردشة خاصة','privateChatSetting',privateChatSetting,setPrivateChatSetting,['تشغيل','الأصدقاء فقط','بطلب','إيقاف']],
+                  ['الذين يمكنهم إرسال صور خاصة','privateImagesSetting',privateImagesSetting,setPrivateImagesSetting,['الجميع','الأصدقاء فقط','أنا فقط']],
+                  ['طلبات الصداقة','friendRequestsSetting',friendRequestsSetting,setFriendRequestsSetting,['تشغيل','إيقاف']],
+                  ['طلبات التحدث','talkRequestsSetting',talkRequestsSetting,setTalkRequestsSetting,['تشغيل','إيقاف']],
+                  ['من يمكنه رؤية أصدقائي','friendsVisibilitySetting',friendsVisibilitySetting,setFriendsVisibilitySetting,['الجميع','الأصدقاء فقط','أنا فقط']],
+                  ['من يمكنه رؤية نقاطي','pointsVisibilitySetting',pointsVisibilitySetting,setPointsVisibilitySetting,['الجميع','الأصدقاء فقط','أنا فقط']],
+                  ['ظهور رسائل الانضمام','joinMessagesSetting',joinMessagesSetting,setJoinMessagesSetting,['تشغيل','إيقاف']],
+                  ['الأصوات','soundSetting',soundSetting,setSoundSetting,['صامت','تشغيل']],
+                  ['الثيم','themeSetting',themeSetting,setThemeSetting,['الثيم الافتراضي','فاتح','داكن']],
+                  ['فتح الخاص تلقائيًا للرسائل غير المقروءة','autoOpenUnreadSetting',autoOpenUnreadSetting,setAutoOpenUnreadSetting,['تشغيل','إيقاف']]
+                ].map(([label,field,value,setter,options]:any)=><div key={field} style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,alignItems:'center'}}><label style={{color:'#159db9',fontSize:12,fontWeight:700}}>{label}</label><select value={value} onChange={(e)=>{setter(e.target.value);saveSettingToFirebase(field,e.target.value)}} style={{height:38,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,padding:'0 12px',fontSize:14,color:'#666'}}>{options.map((o:string)=><option key={o} value={o}>{o}</option>)}</select></div>)}
+                <button onClick={async()=>{await updateLastSeenOnExit();await signOut(auth);setShowSettingsModal(false);localStorage.clear();window.location.reload()}} style={{background:'#dc2626',color:'#fff',border:0,padding:'8px 10px',borderRadius:5,fontWeight:700,cursor:'pointer',fontSize:12}}>تسجيل الخروج 🚪</button>
+              </div>}
 
-                      <div>
-                        <label style={{ fontSize: '11px', color: '#701a75', display: 'block', marginBottom: '4px' }}>زخرفة وتأثير الاسم</label>
-                        <select 
-                          value={nameStyle} 
-                          onChange={(e) => {
-                            setNameStyle(e.target.value);
-                            saveSettingToFirebase('nameStyle', e.target.value);
-                          }}
-                          style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #f0abfc', fontSize: '12px' }}
-                        >
-                          <option value="normal">عادي (بدون زخرفة)</option>
-                          <option value="glowing">متوهج 🌟</option>
-                          <option value="icy">جليدي 🧊</option>
-                          <option value="fire">ناري 🔥</option>
-                          <option value="gold">ذهبي 👑</option>
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#475569', display: 'block', marginBottom: '4px' }}>نبذة شخصية (Bio)</label>
-                    <textarea 
-                      value={profileBio} 
-                      onChange={(e) => setProfileBio(e.target.value)}
-                      onBlur={() => saveSettingToFirebase('bio', profileBio)}
-                      rows={3}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }}
-                    />
-                  </div>
-
-                  {canAddSong && (
-                    <div style={{ marginTop: '6px', padding: '10px', borderRadius: '8px', backgroundColor: '#f5f3ff', border: '1px solid #c4b5fd' }}>
-                      <label style={{ fontSize: '11px', color: '#6d28d9', display: 'block', marginBottom: '6px', fontWeight: 'bold' }}>🎵 أغنية الملف الشخصي</label>
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        <button 
-                          onClick={() => songInputRef.current?.click()}
-                          style={{ flex: 1, minWidth: '120px', backgroundColor: '#7c3aed', color: '#fff', border: 'none', padding: '8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer' }}
-                        >
-                          {profileSong ? '🔄 تغيير الأغنية' : '➕ إضافة أغنية'}
-                        </button>
-                        {profileSong && (
-                          <button 
-                            onClick={handleDeleteSong}
-                            style={{ backgroundColor: '#dc2626', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer' }}
-                          >
-                            🗑️ حذف
-                          </button>
-                        )}
-                      </div>
-                      {profileSong && (
-                        <div style={{ fontSize: '10px', color: '#6d28d9', marginTop: '6px' }}>
-                          ✅ الأغنية مضافة وستشغّل تلقائياً عند فتح ملفك.
+              {settingsTab==='more' && <div style={{display:'flex',flexDirection:'column',gap:8,fontSize:12}}>
+                {canEditAvatar && <>
+                  <div style={{padding:'7px 0',borderBottom:'1px solid #ddd'}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+                      <div style={{display:'flex',alignItems:'center',gap:10}}>
+                        <div style={{width:54,height:54,borderRadius:'50%',overflow:'hidden',background:'#e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                          {profileAvatar ? <img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <span style={{fontSize:24}}>👤</span>}
                         </div>
-                      )}
+                        <div><div style={{fontWeight:700,color:'#159db9'}}>الصورة الشخصية</div><div style={{fontSize:10,color:'#888'}}>{profileAvatar ? 'يمكنك تغييرها أو حذفها' : 'لا توجد صورة حالياً'}</div></div>
+                      </div>
+                      <div style={{display:'flex',gap:6}}>
+                        <button onClick={()=>avatarInputRef.current?.click()} style={{padding:'6px 8px',border:0,borderRadius:5,background:'#13acd0',color:'#fff',cursor:'pointer'}}>📷 {profileAvatar ? 'تغيير' : 'إضافة'}</button>
+                        {profileAvatar && <button onClick={handleDeleteAvatar} style={{padding:'6px 8px',border:0,borderRadius:5,background:'#dc2626',color:'#fff',cursor:'pointer'}}>🗑️ حذف</button>}
+                      </div>
                     </div>
-                  )}
-                </div>
-              )}
-
-              {settingsTab === 'options' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <button 
-                    onClick={async () => {
-                      stopProfileSong();
-                      await updateLastSeenOnExit();
-                      await signOut(auth);
-                      setShowSettingsModal(false);
-                      localStorage.clear();
-                      window.location.reload();
-                    }} 
-                    style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '10px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }}
-                  >
-                    تسجيل الخروج 🚪
-                  </button>
-                </div>
-              )}
+                  </div>
+                </>}
+                {canEditCover && <>
+                  <div style={{padding:'7px 0',borderBottom:'1px solid #ddd'}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+                      <div style={{display:'flex',alignItems:'center',gap:7,minWidth:0}}>
+                        <div style={{width:70,height:40,borderRadius:5,overflow:'hidden',background:'#003d43',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                          {profileCover ? <img src={profileCover} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <span style={{fontSize:20,color:'#fff'}}>🖼️</span>}
+                        </div>
+                        <div><div style={{fontWeight:700,color:'#159db9'}}>غلاف الملف الشخصي</div><div style={{fontSize:10,color:'#888'}}>{profileCover ? 'يمكنك تغييره أو حذفه' : 'لا يوجد غلاف حالياً'}</div></div>
+                      </div>
+                      <div style={{display:'flex',gap:6}}>
+                        <button onClick={()=>coverInputRef.current?.click()} style={{padding:'6px 8px',border:0,borderRadius:5,background:'#13acd0',color:'#fff',cursor:'pointer'}}>🖼️ {profileCover ? 'تغيير' : 'إضافة'}</button>
+                        {profileCover && <button onClick={handleDeleteCover} style={{padding:'6px 8px',border:0,borderRadius:5,background:'#dc2626',color:'#fff',cursor:'pointer'}}>🗑️ حذف</button>}
+                      </div>
+                    </div>
+                  </div>
+                </>}
+                {canAddSong && <>
+                  <div style={{padding:'7px 0',borderBottom:'1px solid #ddd'}}>
+                    <div style={{fontWeight:700,color:'#159db9',marginBottom:8}}>🎵 أغنية الملف الشخصي</div>
+                    <div style={{fontSize:10,color:'#888',marginBottom:8}}>{profileSong ? 'الأغنية مضافة ويمكنك تغييرها أو حذفها.' : 'أضف أغنية تظهر في ملفك الشخصي. هذه الميزة متاحة لصاحب الموقع وAdmin وSuper Admin وPremium فقط.'}</div>
+                    <div style={{display:'flex',gap:7}}>
+                      <button onClick={()=>songInputRef.current?.click()} style={{flex:1,padding:10,border:0,borderRadius:5,background:'#7c3aed',color:'#fff',cursor:'pointer'}}>🎵 {profileSong ? 'تغيير الأغنية' : 'إضافة أغنية'}</button>
+                      {profileSong && <button onClick={handleDeleteSong} style={{padding:'7px 10px',border:0,borderRadius:5,background:'#dc2626',color:'#fff',cursor:'pointer'}}>🗑️ حذف</button>}
+                    </div>
+                  </div>
+                </>}
+                {hasRankForCustomization && <>
+                  <label style={{color:'#159db9',fontWeight:700}}>لون خلفية الملف<input type="color" value={profileBgColor} onChange={(e)=>{const value=e.target.value;setProfileBgColor(value);void saveSettingToFirebase('profileBgColor',value)}} style={{display:'block',width:'100%',height:34,marginTop:5}}/></label>
+                  <label style={{color:'#159db9',fontWeight:700}}>زخرفة الاسم<select value={nameStyle} onChange={(e)=>{setNameStyle(e.target.value);void saveSettingToFirebase('nameStyle',e.target.value)}} style={{display:'block',width:'100%',height:38,marginTop:5,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,fontSize:12}}>
+                    <option value="normal">عادي</option><option value="glowing">ذهبي متوهج 🌟</option><option value="gold">ذهبي ملكي متحرك 👑</option><option value="icy">جليدي يلمع 🧊</option><option value="silver">فضي متلألئ ✨</option><option value="neon">نيون أخضر 💚</option><option value="electric">كهربائي ⚡</option><option value="fire">ناري متحرك 🔥</option><option value="rainbow">قوس قزح متحرك 🌈</option><option value="aurora">الشفق القطبي 🌌</option><option value="plasma">بلازما بنفسجية 💜</option><option value="diamond">ألماس لامع 💎</option><option value="ocean">محيطي متحرك 🌊</option><option value="pink">وردي نابض 💗</option><option value="violet">بنفسجي متوهج 💜</option><option value="emerald">زمردي متوهج 💚</option><option value="mint">نعناعي لامع 🍃</option><option value="copper">نحاسي متحرك 🟠</option><option value="pulse">نبض حسب اللون 💓</option><option value="shadow">ظل بارز 🌑</option><option value="bold">عريض قوي 💪</option><option value="outline">محدد الحواف ✍️</option><option value="soft">توهج ناعم ✨</option><option value="ruby">ياقوتي ❤️</option>
+                  </select></label>
+                  <label style={{color:'#159db9',fontWeight:700}}>النبذة الشخصية<textarea value={profileBio} onChange={(e)=>setProfileBio(e.target.value)} onBlur={()=>saveSettingToFirebase('bio',profileBio)} rows={3} style={{display:'block',width:'100%',marginTop:5,border:'1px solid #ddd',borderRadius:5,padding:6,boxSizing:'border-box'}}/></label>
+                  <button onClick={()=>setSuccessMessage('إعدادات الملف محفوظة')} style={{padding:'8px 10px',border:0,borderRadius:5,background:'#13acd0',color:'#fff',fontWeight:700,cursor:'pointer'}}>حفظ التخصيصات 💾</button>
+                </>}
+                <button onClick={() => { setShowSettingsModal(false); setSettingsTab('info'); }} style={{padding:'10px',textAlign:'right',background:'#fff',border:0,cursor:'pointer'}}>✉️ إدارة البريد الإلكتروني</button>
+              </div>}
             </div>
-
           </div>
         </div>
       )}
 
       {selectedProfileUser && (
-        <div 
-          onClick={() => { stopProfileSong(); setSelectedProfileUser(null); }}
-          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', zIndex: 120, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}
-        >
-          <div 
-            onClick={(e) => e.stopPropagation()}
-            style={{ 
-              width: '100%', 
-              maxWidth: '360px', 
-              backgroundColor: selectedProfileUser.profileBgColor || '#ffffff', // 🔹 يتغير لون خلفية الحساب الشخصي بالكامل هنا فوراً
-              borderRadius: '16px', 
-              overflow: 'hidden', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              boxShadow: '0 12px 30px rgba(0,0,0,0.4)', 
-              border: '1px solid #1e293b', 
-              maxHeight: '90dvh',
-              transition: 'background-color 0.3s ease'
-            }}
-          >
-            
-            <div style={{ position: 'relative', width: '100%', backgroundColor: '#0b1724', minHeight: '280px', overflow: 'hidden' }}>
-              
-              <div 
-                onClick={() => {
-                  if (canEditCover) {
-                    coverInputRef.current?.click();
-                  } else if (selectedProfileUser.coverUrl) {
-                    setPreviewImage(selectedProfileUser.coverUrl);
-                  }
-                }}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  width: '100%',
-                  height: '100%',
-                  backgroundImage: selectedProfileUser.coverUrl ? `url(${selectedProfileUser.coverUrl})` : 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  backgroundRepeat: 'no-repeat',
-                  cursor: (canEditCover || selectedProfileUser.coverUrl) ? 'pointer' : 'default'
-                }}
-              />
+        <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:120,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
+          <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'auto',maxHeight:'92dvh',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
+            <div style={{position:'relative',height:'300px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#003d43',color:'#fff',flexShrink:0,overflow:'hidden'}}>
+              {canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.coverUrl && <img src={selectedProfileUser.coverUrl} alt="" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:.5}}/>}
+              <div style={{position:'absolute',inset:0,background:'linear-gradient(to bottom,rgba(0,61,67,.15),rgba(0,30,34,.92))'}}/>
+              <button onClick={()=>{stopProfileSong();setSelectedProfileUser(null);setShowProfileMenu(false);setShowProfileFlagMenu(false)}} style={{position:'absolute',top:14,left:14,zIndex:5,width:32,height:32,border:0,background:'transparent',color:'#fff',fontSize:20,cursor:'pointer',lineHeight:1,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+              <button onClick={()=>setShowProfileMenu(v=>!v)} style={{position:'absolute',top:14,left:50,zIndex:5,width:32,height:32,border:0,background:'transparent',color:'#fff',fontSize:20,cursor:'pointer',lineHeight:1,display:'flex',alignItems:'center',justifyContent:'center'}}>☰</button>
+              <button onClick={()=>{setShowProfileFlagMenu(v=>!v);setShowProfileMenu(false)}} style={{position:'absolute',top:14,left:86,zIndex:5,width:32,height:32,border:0,background:'transparent',color:'#fff',fontSize:20,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>⚑</button>
+              <button onClick={()=>openPrivateChatWithUser(selectedProfileUser.userId,selectedProfileUser.name)} style={{position:'absolute',top:14,right:14,zIndex:5,width:34,height:34,border:0,background:'transparent',color:'#fff',fontSize:27,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}><VideoIcon type="mail" size={22}/></button>
 
-              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(to bottom, rgba(11,23,36,0.2) 0%, rgba(11,23,36,0.85) 100%)', pointerEvents: 'none' }} />
+              {showProfileMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'absolute',top:70,left:20,zIndex:20,width:230,background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',overflow:'hidden'}}>
+                <button onClick={()=>{openPrivateChatWithUser(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>✉️ محادثة خاصة</button>
+                {!isSelfProfile && <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>}
+              </div>}
 
-              <button 
-                onClick={(e) => { e.stopPropagation(); stopProfileSong(); setSelectedProfileUser(null); }} 
-                style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(0,0,0,0.6)', border: 'none', color: '#ffffff', fontSize: '16px', cursor: 'pointer', borderRadius: '50%', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', zIndex: 10 }}
-              >
-                ✕
-              </button>
+              {showProfileFlagMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'fixed',top:'20vh',left:'50%',transform:'translateX(-50%)',zIndex:250,width:'min(250px, calc(100vw - 32px))',maxHeight:'60dvh',overflowY:'auto',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch',background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',touchAction:'pan-y'}}>
+                <div style={{position:'sticky',top:0,zIndex:1,padding:'10px 13px',fontWeight:800,background:'#f1f5f9',borderBottom:'1px solid #e5e7eb',userSelect:'none'}}>إدارة الرتب والطرد</div>
+                {((user && !user.isAnonymous && (hasRankForCustomization || ['Site Owner','Owner','Super Admin','Admin','Premium'].includes(normalizeRole(selectedProfileUser.role || selectedProfileUser.rank || selectedProfileUser.userRole))) && (isSelfProfile || (user.email && selectedProfileUser.email && String(user.email).trim().toLowerCase() === String(selectedProfileUser.email).trim().toLowerCase()))) || ((isOwner || ['Owner','Super Admin','Admin'].includes(normalizedCurrentRole)) && !isSiteOwnerProfile(selectedProfileUser))) && <>
+                  <button onClick={()=>{const nextName=window.prompt('اكتب الاسم الجديد',String(selectedProfileUser.displayName || selectedProfileUser.userName || selectedProfileUser.name || ''));if(nextName && nextName.trim()) void handleUpdateUserName(nextName);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>✏️ تغيير الاسم</button>
+                </>}
+                {(isOwner || ['Owner','Super Admin','Admin'].includes(normalizedCurrentRole)) && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
+                  <button onClick={()=>{setShowKickDurationModal(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🚫 طرد...</button>
+                </>}
+                {isOwner && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner 🏆</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin 👑</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Super Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Super Admin 🛡️</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Premium');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Premium 💎</button>
+                  <button onClick={()=>{setShowRevokeRoleConfirm(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>↩️ سحب الرتبة</button>
+                </>}
+                {!isOwner && !['Owner','Super Admin','Admin'].includes(normalizedCurrentRole) && <div style={{padding:13,fontSize:12,color:'#64748b'}}>لا تملك صلاحية إدارة الرتب أو الطرد.</div>}
+              </div>}
 
-              {canAddSong && (
-                <div style={{ position: 'absolute', top: '8px', right: '8px', zIndex: 10, display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  {selectedProfileUser.profileSongUrl ? (
-                    <>
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); songInputRef.current?.click(); }}
-                        style={{ background: 'rgba(34,197,94,0.9)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '20px', padding: '4px 10px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                      >
-                        <span>🎵</span>
-                        <span>تغيير الأغنية</span>
-                      </button>
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); handleDeleteSong(); }}
-                        style={{ background: 'rgba(220,38,38,0.9)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '20px', padding: '4px 8px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer' }}
-                      >
-                        🗑️
-                      </button>
-                    </>
-                  ) : (
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); songInputRef.current?.click(); }}
-                      style={{ background: 'rgba(124,58,237,0.9)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '20px', padding: '4px 10px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                    >
-                      <span>🎵</span>
-                      <span>إضافة أغنية</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* 🔹 الصورة والرتبة والاسم - في أسفل الغلاف مباشرة */}
-              <div style={{ position: 'absolute', bottom: '0', left: '0', right: '0', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', textAlign: 'center', paddingBottom: '14px', width: '100%' }}>
-                
-                <div style={{ position: 'relative', display: 'inline-block' }}>
-                  <div 
-                    onClick={() => {
-                      if (canEditAvatar) {
-                        avatarInputRef.current?.click();
-                      } else if (selectedProfileUser.avatarUrl) {
-                        setPreviewImage(selectedProfileUser.avatarUrl);
-                      }
-                    }}
-                    style={{
-                      width: '76px',
-                      height: '76px',
-                      borderRadius: '50%',
-                      backgroundColor: '#0284c7',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '32px',
-                      fontWeight: 'bold',
-                      border: '3px solid #ffffff',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                      overflow: 'hidden',
-                      cursor: (canEditAvatar || selectedProfileUser.avatarUrl) ? 'pointer' : 'default'
-                    }}
-                  >
-                    {selectedProfileUser.avatarUrl ? (
-                      <img src={selectedProfileUser.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                      '👤'
-                    )}
-                  </div>
-
-                  {canEditAvatar && (
-                    <div 
-                      onClick={(e) => { e.stopPropagation(); avatarInputRef.current?.click(); }}
-                      style={{ position: 'absolute', bottom: '0', right: '0', backgroundColor: '#0284c7', color: '#fff', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', border: '2px solid #ffffff', cursor: 'pointer' }}
-                    >
-                      📷
-                    </div>
-                  )}
-                </div>
-
-                {/* 🔹 الرتبة تحت الصورة مباشرة */}
-                <div style={{ backgroundColor: '#3b82f6', color: '#ffffff', fontSize: '10px', fontWeight: 'bold', padding: '2px 10px', borderRadius: '12px', marginTop: '6px' }}>
-                  {selectedProfileUser.role}
-                </div>
-
-                {/* 🔹 الاسم المزخرف تحت الرتبة */}
-                <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '4px', textAlign: 'center', width: '100%', ...getNameStyleProps(selectedProfileUser.nameStyle || 'normal', selectedProfileUser.nameColor || '#2563eb') }}>
-                  {selectedProfileUser.name}
-                </div>
-
-              </div>
-
-              {canEditCover && (
-                <button 
-                  onClick={(e) => { e.stopPropagation(); coverInputRef.current?.click(); }}
-                  style={{ position: 'absolute', top: '46px', right: '12px', background: 'rgba(0,0,0,0.75)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.4)', borderRadius: '20px', padding: '5px 12px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', gap: '4px' }}
-                >
-                  <span>📷</span>
-                  <span>تغيير الغلاف</span>
-                </button>
-              )}
-
-            </div>
-
-            <div style={{ padding: '14px', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '12px', color: '#334155' }}>
-              
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                <span style={{ opacity: 0.7 }}>الجنس:</span>
-                <span style={{ fontWeight: 'bold' }}>{selectedProfileUser.gender}</span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                <span style={{ opacity: 0.7 }}>تاريخ الانضمام:</span>
-                <span style={{ fontWeight: 'bold' }}>{selectedProfileUser.joinedDate}</span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                <span style={{ opacity: 0.7 }}>المتواجد حالياً في:</span>
-                <span style={{ fontWeight: 'bold', color: '#0284c7' }}>{selectedProfileUser.roomName}</span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                <span style={{ opacity: 0.7 }}>آخر ظهور:</span>
-                <span style={{ fontWeight: 'bold' }}>{selectedProfileUser.lastSeen}</span>
-              </div>
-
-              {isOwner && !isSelfProfile && (
-                <div style={{ marginTop: '10px', backgroundColor: 'rgba(255,255,255,0.6)', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '11px', color: '#0f172a', marginBottom: '6px' }}>لوحة التحكم بالرتب (للمالك فقط):</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
-                    <button onClick={() => handleUpdateUserRole(selectedProfileUser.userId, 'Admin')} style={{ backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer' }}>Set Admin 👑</button>
-                    <button onClick={() => handleUpdateUserRole(selectedProfileUser.userId, 'Super Admin')} style={{ backgroundColor: '#7c3aed', color: '#fff', border: 'none', padding: '6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer' }}>Set Super Admin ⚡</button>
-                    <button onClick={() => handleUpdateUserRole(selectedProfileUser.userId, 'Premium')} style={{ backgroundColor: '#eab308', color: '#000', border: 'none', padding: '6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer' }}>Set Premium 💎</button>
-                    <button onClick={() => handleUpdateUserRole(selectedProfileUser.userId, 'Member')} style={{ backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', cursor: 'pointer' }}>Demote Member 👤</button>
+              {showRevokeRoleConfirm && <div onClick={()=>setShowRevokeRoleConfirm(false)} style={{position:'fixed',inset:0,zIndex:310,background:'rgba(0,0,0,.65)',display:'flex',alignItems:'center',justifyContent:'center',padding:18,direction:'rtl'}}>
+                <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:330,background:'#fff',color:'#1f2937',borderRadius:14,overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.4)'}}>
+                  <div style={{padding:16,fontWeight:800,fontSize:17,borderBottom:'1px solid #e5e7eb'}}>تأكيد سحب الرتبة</div>
+                  <div style={{padding:18,textAlign:'center'}}>هل أنت متأكد أنك تريد سحب الرتبة من هذا المستخدم؟</div>
+                  <div style={{display:'flex',borderTop:'1px solid #e5e7eb'}}>
+                    <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Member');setShowRevokeRoleConfirm(false)}} style={{flex:1,padding:13,border:0,background:'#fff',cursor:'pointer',color:'#dc2626',fontWeight:700}}>نعم، اسحب الرتبة</button>
+                    <button onClick={()=>setShowRevokeRoleConfirm(false)} style={{flex:1,padding:13,border:0,borderRight:'1px solid #e5e7eb',background:'#f8fafc',cursor:'pointer',fontWeight:700}}>لا</button>
                   </div>
                 </div>
-              )}
+              </div>}
 
-              {!isSelfProfile && (
-                <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                  <button 
-                    onClick={() => openPrivateChatWithUser(selectedProfileUser.userId, selectedProfileUser.name)}
-                    style={{ flex: 1, backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '8px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }}
-                  >
-                    محادثة خاصة ✉️
-                  </button>
-                  <button 
-                    onClick={() => handleSendFriendRequest(selectedProfileUser.userId, selectedProfileUser.name)}
-                    style={{ flex: 1, backgroundColor: '#16a34a', color: '#ffffff', border: 'none', padding: '8px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '12px' }}
-                  >
-                    إضافة صديق 👤⁺
-                  </button>
+              {showKickDurationModal && <div onClick={()=>setShowKickDurationModal(false)} style={{position:'fixed',inset:0,zIndex:300,background:'rgba(0,0,0,.65)',display:'flex',alignItems:'center',justifyContent:'center',padding:18,direction:'rtl'}}>
+                <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:330,background:'#fff',color:'#1f2937',borderRadius:14,overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.4)'}}>
+                  <div style={{padding:15,fontWeight:800,fontSize:17,borderBottom:'1px solid #e5e7eb'}}>مدة الطرد</div>
+                  {[1,5,60].map((mins)=><button key={mins} onClick={()=>{handleKickUser(selectedProfileUser.userId,mins);setShowKickDurationModal(false)}} style={{width:'100%',padding:14,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🚫 {mins===1?'دقيقة واحدة':mins===5?'5 دقائق':'ساعة واحدة'}</button>)}
+                  <button onClick={()=>setShowKickDurationModal(false)} style={{width:'100%',padding:13,border:0,background:'#f8fafc',textAlign:'center',cursor:'pointer',color:'#64748b'}}>إلغاء</button>
                 </div>
-              )}
+              </div>}
 
+              <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center'}}>
+                <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',transform:canDisplayProfileCustomization(selectedProfileUser)?'translate(120px, 65px)':'none',zIndex:5}}>
+                  <div onClick={()=>{if(selectedProfileUser.avatarUrl)setPreviewImage(selectedProfileUser.avatarUrl)}} style={{width:'100%',height:'100%',borderRadius:'50%',overflow:'hidden',background:'#e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',cursor:selectedProfileUser.avatarUrl?'pointer':'default'}}>
+                    {selectedProfileUser.avatarUrl?<img src={selectedProfileUser.avatarUrl} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:48}}>👤</span>}
+                  </div>
+                  <span style={{position:'absolute',right:1,bottom:1,width:22,height:22,borderRadius:'50%',background:'#73c600',border:'3px solid #fff'}}/>
+                </div>
+                <div style={{fontSize:17,fontWeight:700,marginTop:6}}>
+                  {getRoleLabel(selectedProfileUser)}
+                </div>
+                <div style={{
+                  fontSize:18,
+                  fontWeight:800,
+                  marginTop:1,
+                  display:'inline-flex',
+                  alignSelf:'center',
+                  padding:0,
+                  borderRadius:0,
+                  backgroundColor:'transparent',
+                  color: canDisplayProfileCustomization(selectedProfileUser) ? (liveUserProfiles[selectedProfileUser.userId]?.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb') : '#000000'
+                }}>
+                  <span style={{
+                    ...(() => {
+                      const liveProfile = liveUserProfiles[selectedProfileUser.userId] || {};
+                      const profileForStyle = { ...selectedProfileUser, role: normalizeRole(liveProfile.role || selectedProfileUser.role), email: liveProfile.email || selectedProfileUser.email };
+                      return canDisplayProfileCustomization(profileForStyle)
+                        ? ((liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal') === 'normal'
+                          ? { color: liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb' }
+                          : getNameStyleProps(liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal', liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb'))
+                        : { color: '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                    })()
+                  }}>
+                    {liveUserProfiles[selectedProfileUser.userId]?.displayName || liveUserProfiles[selectedProfileUser.userId]?.userName || liveUserProfiles[selectedProfileUser.userId]?.name || selectedProfileUser.name}
+                  </span>
+                </div>
+              </div>
             </div>
 
+            <div style={{overflowY:'auto',flex:'0 0 auto',maxHeight:'calc(92dvh - 300px)',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',padding:'0 18px 16px',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#4a4a4a'}}>
+              {[
+                ...(selectedProfileUser.age && selectedProfileUser.age !== 'عدم إظهار' ? [['العمر', selectedProfileUser.age]] : []),
+                ...(selectedProfileUser.gender && selectedProfileUser.gender !== 'عدم إظهار' ? [['الجنس', selectedProfileUser.gender]] : []),
+                ...(selectedProfileUser.relationship && selectedProfileUser.relationship !== 'عدم إظهار' ? [['العلاقة', selectedProfileUser.relationship]] : []),
+                ...(selectedProfileUser.country && selectedProfileUser.country !== 'عدم إظهار' ? [['البلد', selectedProfileUser.country]] : []),
+                ...(selectedProfileUser.joinedDate && selectedProfileUser.joinedDate !== 'عدم إظهار' ? [['تاريخ الانضمام', selectedProfileUser.joinedDate]] : []),
+                ...(selectedProfileUser.roomName && selectedProfileUser.roomName !== 'عدم إظهار' ? [['الغرفة الحالية', selectedProfileUser.roomName]] : []),
+                ...((selectedProfileUser.lastSeen && selectedProfileUser.lastSeen !== 'عدم إظهار') || onlineUsersList.some((u:any) => (u.id === selectedProfileUser.userId || u.userId === selectedProfileUser.userId || u.id === selectedProfileUser.id) && u.online === true) ? [['آخر تواجد', onlineUsersList.some((u:any) => (u.id === selectedProfileUser.userId || u.userId === selectedProfileUser.userId || u.id === selectedProfileUser.id) && u.online === true) ? currentClockTime : selectedProfileUser.lastSeen]] : [])
+              ].map(([label,value]:any)=><div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'center',minHeight:42,borderBottom:'1px solid rgba(0,0,0,.14)',fontSize:14,background:'transparent',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#4a4a4a',padding:'0 8px'}}><span style={{fontWeight:700}}>{label}</span><span>{value}</span></div>)}
+
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',minHeight:72,borderBottom:'1px solid #d9d9d9',fontSize:14,paddingTop:8,boxSizing:'border-box'}}><span style={{fontWeight:700}}>النقاط</span><div style={{textAlign:'right'}}><div>{selectedProfileUser.pointsVisibilitySetting==='أنا فقط'&&!isSelfProfile?'مخفي':(selectedProfileUser.points ?? 0)}</div><div>{selectedProfileUser.pointsVisibilitySetting==='أنا فقط'&&!isSelfProfile?'':(selectedProfileUser.nextLevelPoints ?? 2000)}</div></div><span style={{fontWeight:700}}>النقاط المطلوبة للمستوى التالي</span></div>
+
+              <div style={{padding:'10px 0 4px',textAlign:'right',fontSize:12,fontWeight:700,color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333'}}>رابط الملف الشخصي 🔗</div>
+              <div style={{paddingBottom:4,textAlign:'center',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#e5a51b',fontSize:14,wordBreak:'break-all'}}>https://www.arabic.chat/#id{selectedProfileUser.userId}</div>
+
+            </div>
           </div>
         </div>
       )}
