@@ -2415,7 +2415,7 @@ export default function App() {
     };
   }, []);
 
-  const filteredOnlineUsers = onlineUsersList.filter(u => (!selectedRoom || u.roomId === selectedRoom.id) && u.name.toLowerCase().includes(searchQuery.toLowerCase())).sort((a,b) => { const rank=(u:any)=>{const r=normalizeRole(u.role); if(String(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase()) return 1; if(r==='Super Admin') return 2; if(r==='Admin') return 3; if(r==='Owner') return 4; if(r==='Member'||r==='Premium') return 5; return 6;}; return rank(a)-rank(b); });
+  const filteredOnlineUsers = onlineUsersList.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase())).sort((a,b) => { const rank=(u:any)=>{const r=normalizeRole(u.role); if(String(u.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase()) return 1; if(r==='Super Admin') return 2; if(r==='Admin') return 3; if(r==='Owner') return 4; if(r==='Member'||r==='Premium') return 5; return 6;}; return rank(a)-rank(b); });
   const filteredFriendsList = friendsList.filter(f => f.name.toLowerCase().includes(friendsSearchQuery.toLowerCase()));
 
   const totalUnreadMessages = privateConversations.reduce((acc, curr) => acc + (curr.unreadCount || 0), 0);
@@ -2756,14 +2756,14 @@ export default function App() {
         .video-online-head{padding:10px 12px;border-bottom:1px solid #e8edf0;display:flex;align-items:center;gap:10px;background:#fff;min-height:62px}
         .video-online-search{flex:1;display:flex;align-items:center;background:#f5f7f9;border:1px solid #e6ebef;border-radius:24px;padding:7px 12px;min-width:0}
         .video-online-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;text-align:right;color:#263238}
-        .video-online-row{min-height:70px;padding:9px 12px;display:flex;align-items:center;gap:10px;position:relative;border-bottom:1px solid #f0f2f4;cursor:pointer;background:#fff;transition:background .15s}
+        .video-online-row{min-height:70px;padding:9px 12px;display:flex;flex-direction:row;direction:rtl!important;align-items:center;gap:10px;position:relative;border-bottom:1px solid #f0f2f4;cursor:pointer;background:#fff;transition:background .15s}
         .video-online-row:nth-child(even){background:#f8f9fa}
         .video-online-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#e8f2f5;border:2px solid #13a8c1;position:relative}
         .video-online-avatar img{width:100%;height:100%;object-fit:cover}
-        .video-online-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+        .video-online-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:right;direction:rtl;gap:2px}
         .video-online-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
         .video-online-sub{font-size:12px;color:#89949b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .video-online-meta{display:flex;align-items:center;gap:7px;direction:ltr;flex-shrink:0;font-size:19px}
+        .video-online-meta{display:flex;align-items:center;justify-content:flex-start;gap:7px;direction:ltr;flex-shrink:0;font-size:19px;min-width:52px}
         @media(max-width:600px){.video-online-panel{width:78%;max-width:none;min-width:0}.video-online-row{min-height:68px;padding:8px 9px}.video-online-avatar{width:44px;height:44px;flex-basis:44px}.video-online-name{font-size:14px}.video-chat-scroll>div:not(:last-child){min-height:48px!important}.video-composer{height:60px!important;min-height:60px!important;max-height:60px!important}}
       `}</style>
       <style>{`
@@ -2793,7 +2793,7 @@ export default function App() {
         .video-online-search input{font-size:12px!important}
         .video-online-search>span{font-size:15px!important}
         .video-online-head>button{font-size:20px!important}
-        .video-online-row{min-height:52px!important;height:auto!important;padding:5px 8px!important;gap:8px!important}
+        .video-online-row{min-height:52px!important;height:auto!important;padding:5px 8px!important;gap:8px!important;direction:rtl!important;flex-direction:row!important}
         .video-online-avatar{width:36px!important;height:36px!important;flex:0 0 36px!important;border-width:1.5px!important}
         .video-online-avatar>span{width:9px!important;height:9px!important}
         .video-online-info{gap:1px!important}
@@ -2801,18 +2801,9 @@ export default function App() {
         .video-online-sub{font-size:10px!important;line-height:1.2!important}
         .video-online-meta{font-size:15px!important;gap:5px!important}
         .video-online-meta>span[style*="border-radius"]{width:19px!important;height:19px!important;font-size:13px!important}
-        /* Online member row: avatar at far right, clear right-aligned name, country/rank at far left. */
-        .video-online-row{direction:rtl!important;display:flex!important;align-items:center!important}
-        .video-online-avatar{order:3!important;margin-right:0!important;margin-left:2px!important}
-        .video-online-info{order:2!important;align-items:flex-end!important;text-align:right!important;direction:rtl!important}
-        .video-online-name{width:100%!important;text-align:right!important;direction:rtl!important;font-size:14px!important;font-weight:800!important;line-height:1.35!important}
-        .video-online-sub{width:100%!important;text-align:right!important;font-size:10px!important}
-        .video-online-meta{order:1!important;min-width:58px!important;max-width:82px!important;justify-content:flex-start!important;direction:ltr!important;gap:5px!important;font-size:16px!important}
-        .video-online-rank{font-size:17px!important;line-height:1!important;white-space:nowrap!important}
-        .video-online-gender{width:18px!important;height:18px!important;flex:0 0 18px!important;border-radius:50%!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important}
         @media(max-width:600px){
           .video-online-panel{width:min(390px,88vw)!important;max-width:none!important;min-width:0!important}
-          .video-online-row{min-height:50px!important;padding:5px 7px!important}
+          .video-online-row{min-height:50px!important;padding:5px 7px!important;direction:rtl!important;flex-direction:row!important}
           .video-online-avatar{width:35px!important;height:35px!important;flex-basis:35px!important}
           .video-chat-scroll>div:not(:last-child){min-height:38px!important}
           .video-composer{height:48px!important;min-height:48px!important;max-height:48px!important}
@@ -3615,9 +3606,9 @@ export default function App() {
                       <div className="video-online-sub">{subtitle}</div>
                     </div>
                     <div className="video-online-meta">
-                      {(parts.flag || liveU.countryFlag) && <span title={getCountryLabel(liveU)}>{parts.flag || liveU.countryFlag}</span>}
-                      {parts.tag && <span className="video-online-rank" title="رتبة العضو">{parts.tag}</span>}
-                      {genderIcon && <span className="video-online-gender" title={liveU.gender}>{genderIcon}</span>}
+                      {parts.flag && <span title={getCountryLabel(liveU)}>{parts.flag}</span>}
+                      {parts.tag && <span title={getRoleLabel(liveU)} style={{fontSize:18,lineHeight:1}}>{parts.tag}</span>}
+                      {genderIcon && <span title={liveU.gender} style={{width:19,height:19,borderRadius:'50%',background:liveU.gender === 'أنثى' ? '#ec65a9' : '#12a6c5',color:'#fff',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:13,fontWeight:700}}>{genderIcon}</span>}
                     </div>
                   </div>
                 );
