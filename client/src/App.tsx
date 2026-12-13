@@ -2737,7 +2737,35 @@ export default function App() {
         }
       `}</style>
 
-      <style>{`*{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#004247} button,input,textarea,select{font-family:inherit} ::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-thumb{background:#aab7b8;border-radius:10px}`}</style>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+        *{box-sizing:border-box} body{margin:0;font-family:'Tajawal','Noto Sans Arabic',system-ui,Arial,sans-serif;background:#003d43} button,input,textarea,select{font-family:inherit} ::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-thumb{background:#b8c5c8;border-radius:10px}
+        .video-theme,.video-theme *{font-family:'Tajawal','Noto Sans Arabic',system-ui,Arial,sans-serif!important}
+        .video-chat-scroll{background:#f7f9fb!important;padding:5px 0!important;gap:0!important}
+        .video-chat-scroll>div:not(:last-child){min-height:48px!important;padding:6px 9px!important;gap:8px!important;border-bottom:1px solid #edf0f2!important}
+        .video-chat-scroll>div:nth-child(even){background:#f0f2f4!important}
+        .video-chat-scroll>div:nth-child(odd){background:#fff!important}
+        .video-chat-scroll>div>div:first-child{width:40px!important;height:40px!important;border:2px solid #19a8c1!important;box-shadow:0 1px 4px #0f172a18}
+        .video-chat-scroll>div>div:nth-child(2){font-size:14px!important;line-height:1.55!important;gap:5px!important}
+        .video-chat-scroll>div>div:nth-child(2)>span{font-size:inherit!important}
+        .video-composer{height:62px!important;min-height:62px!important;max-height:62px!important;padding:7px 9px!important;gap:7px!important;background:#fff!important;border-top:1px solid #e6eaed!important}
+        .video-composer>div{height:44px!important;min-height:44px!important;border-radius:24px!important;background:#f4f6f8!important;border:1px solid #e1e6ea!important;padding:0 12px!important}
+        .video-composer input{font-size:15px!important;color:#263238!important}
+        .video-composer>button[type=submit]{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;background:#003d43!important;font-size:20px!important;box-shadow:0 3px 8px #003d4330}
+        .video-composer button{font-size:19px!important;min-width:30px!important}
+        .video-online-panel{width:78%;max-width:420px;min-width:280px;background:#fff;height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 26px #0002;overflow:hidden}
+        .video-online-head{padding:10px 12px;border-bottom:1px solid #e8edf0;display:flex;align-items:center;gap:10px;background:#fff;min-height:62px}
+        .video-online-search{flex:1;display:flex;align-items:center;background:#f5f7f9;border:1px solid #e6ebef;border-radius:24px;padding:7px 12px;min-width:0}
+        .video-online-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;text-align:right;color:#263238}
+        .video-online-row{min-height:70px;padding:9px 12px;display:flex;align-items:center;gap:10px;position:relative;border-bottom:1px solid #f0f2f4;cursor:pointer;background:#fff;transition:background .15s}
+        .video-online-row:nth-child(even){background:#f8f9fa}
+        .video-online-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#e8f2f5;border:2px solid #13a8c1;position:relative}
+        .video-online-avatar img{width:100%;height:100%;object-fit:cover}
+        .video-online-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+        .video-online-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+        .video-online-sub{font-size:12px;color:#89949b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .video-online-meta{display:flex;align-items:center;gap:7px;direction:ltr;flex-shrink:0;font-size:19px}
+        @media(max-width:600px){.video-online-panel{width:78%;max-width:none;min-width:0}.video-online-row{min-height:68px;padding:8px 9px}.video-online-avatar{width:44px;height:44px;flex-basis:44px}.video-online-name{font-size:14px}.video-chat-scroll>div:not(:last-child){min-height:48px!important}.video-composer{height:60px!important;min-height:60px!important;max-height:60px!important}}
+      `}</style>
       
       <input 
         type="file" 
@@ -2970,7 +2998,6 @@ export default function App() {
                           style={{
                             // Match the online-list name wrapper exactly; decoration stays on the inner name only.
                             fontSize: '12px',
-                            fontWeight: 'bold',
                             // Show the selected profile background as a box around the name in public chat.
                             backgroundColor: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
                             color: mCanCustomize ? effectiveNameColor : '#111827',
@@ -3502,75 +3529,48 @@ export default function App() {
       )}
 
       {showOnlineModal && (
-        <div style={{ position: 'fixed', top: '48px', left: 0, right: 0, bottom: '50px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
-          <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
-            
-            <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
-              <button onClick={() => setShowOnlineModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', color: '#1e293b' }}>✕</button>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '20px', padding: '4px 10px' }}>
-                <span style={{ color: '#0284c7', marginLeft: '6px', fontSize: '13px' }}>🔍</span>
-                <input 
-                  type="text" 
-                  placeholder="البحث في المتصلين" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{ flex: 1, border: 'none', outline: 'none', fontSize: '12px', textAlign: 'right', background: 'transparent' }}
-                />
+        <div style={{ position: 'fixed', top: '48px', left: 0, right: 0, bottom: '50px', backgroundColor: 'rgba(0,0,0,0.34)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+          <div className="video-online-panel">
+            <div className="video-online-head">
+              <div style={{display:'flex',alignItems:'center',gap:6,whiteSpace:'nowrap',fontSize:15,fontWeight:700,color:'#263238'}}>
+                <span style={{width:9,height:9,borderRadius:'50%',background:'#22c55e',display:'inline-block'}} />
+                <span>متصل</span><span style={{color:'#849198',fontWeight:600}}>{onlineUsersList.filter((u:any)=>u.online !== false).length}</span>
               </div>
+              <div className="video-online-search">
+                <span style={{color:'#13a8c1',marginLeft:7,fontSize:18}}>⌕</span>
+                <input type="text" placeholder="البحث في المتواجدين..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              </div>
+              <button onClick={() => setShowOnlineModal(false)} aria-label="إغلاق قائمة المتواجدين" style={{background:'transparent',border:0,fontSize:23,color:'#52616a',cursor:'pointer',padding:'0 2px'}}>×</button>
             </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px', padding: '6px' }}>
+            <div style={{flex:1,overflowY:'auto',display:'flex',flexDirection:'column',padding:0}}>
               {filteredOnlineUsers.map((u) => {
                 const liveU = { ...u, ...(liveUserProfiles[u.id] || liveUserProfiles[u.userId] || {}) };
                 const uCanCustomize = canDisplayProfileCustomization(liveU);
                 const uStyleColor = liveU.nameColor || liveU.color || '#2563eb';
                 const uStyleKind = liveU.nameStyle || 'normal';
-                const uStyleProps = uCanCustomize
-                  ? getNameStyleProps(uStyleKind, uStyleColor)
-                  : { color: '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                const uStyleProps = uCanCustomize ? getNameStyleProps(uStyleKind, uStyleColor) : { color:'#263238',fontWeight:700,textShadow:'none',background:'none',WebkitTextFillColor:'currentColor',filter:'none' };
+                const parts = getOnlineNameParts(liveU);
+                const genderIcon = liveU.gender === 'أنثى' ? '♀' : liveU.gender === 'ذكر' ? '♂' : '';
+                const subtitle = liveU.roomName || (liveU.online === false ? (liveU.lastSeen ? `آخر ظهور ${liveU.lastSeen}` : 'غير متصل') : 'متواجد الآن');
                 return (
-                  <div 
-                    key={u.id} 
-                    onClick={() => openUserProfile(liveU)}
-                    style={{ 
-                      padding: '8px 12px', 
-                      borderRadius: '8px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'space-between', 
-                      cursor: 'pointer', 
-                      backgroundColor: uCanCustomize ? (liveU.profileBgColor || '#ffffff') : '#ffffff', 
-                      border: '1px solid rgba(0,0,0,0.1)',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-                      transition: 'background-color 0.3s ease',
-                      position: 'relative'
-                    }}
-                  >
-                    <div style={{ width:'100%', display:'flex', alignItems:'center', gap:'8px', direction:'rtl', minWidth:0 }}>
-                      <div style={{ width:'32px', height:'32px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'14px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
-                        {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : '👤'}
-                      </div>
-                      {(() => { const parts = getOnlineNameParts(liveU); return (
-                        <>
-                          <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
-                            <span style={{ fontSize:'12px', fontWeight:uCanCustomize ? 'bold' : 'normal', backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:0, borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
-                              <span style={uStyleProps}>{parts.name}</span>
-                            </span>
-                          </div>
-                          {(parts.flag || parts.tag) && (
-                            <div style={{ position:'absolute', left:'10px', top:'50%', transform:'translateY(-50%)', paddingLeft:'0px', paddingRight:'0px', display:'inline-flex', alignItems:'center', gap:'10px', direction:'ltr', unicodeBidi:'isolate', flexShrink:0 }}>
-                              {parts.flag && <span style={{ display:'inline-flex', alignItems:'center' }}>{parts.flag}</span>}
-                              {parts.tag && <span style={{ display:'inline-flex', alignItems:'center' }}>{parts.tag}</span>}
-                            </div>
-                          )}
-                        </>
-                      ); })()}
+                  <div key={u.id} className="video-online-row" onClick={() => openUserProfile(liveU)} style={{backgroundColor:uCanCustomize && liveU.profileBgColor ? liveU.profileBgColor : undefined}}>
+                    <div className="video-online-avatar">
+                      {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" /> : <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:23,color:'#6b8790'}}>👤</div>}
+                      <span style={{position:'absolute',bottom:0,left:0,width:12,height:12,borderRadius:'50%',background:liveU.online === false ? '#9ca3af' : '#22c55e',border:'2px solid #fff'}} />
+                    </div>
+                    <div className="video-online-info">
+                      <div className="video-online-name"><span style={uStyleProps}>{parts.name}</span>{parts.tag && <span style={{fontSize:13,marginRight:5}}>{parts.tag}</span>}</div>
+                      <div className="video-online-sub">{subtitle}</div>
+                    </div>
+                    <div className="video-online-meta">
+                      {parts.flag && <span>{parts.flag}</span>}
+                      {genderIcon && <span style={{width:23,height:23,borderRadius:'50%',background:liveU.gender === 'أنثى' ? '#ec65a9' : '#12a6c5',color:'#fff',display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:16,fontWeight:700}}>{genderIcon}</span>}
                     </div>
                   </div>
                 );
               })}
+              {filteredOnlineUsers.length === 0 && <div style={{padding:30,textAlign:'center',color:'#94a3b8',fontSize:14}}>لا يوجد متواجدون مطابقون للبحث</div>}
             </div>
-
           </div>
         </div>
       )}
