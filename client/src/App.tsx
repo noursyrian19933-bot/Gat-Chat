@@ -2828,6 +2828,131 @@ export default function App() {
         }
       `}</style>
 
+      <style>{`
+        /* Premium 3D finish for rooms and navigation — CSS only, no feature or logic changes */
+        .video-theme {
+          --lux-bg:#081326; --lux-panel:#111f38; --lux-panel2:#182b49;
+          --lux-cyan:#35d5e6; --lux-violet:#8666f5; --lux-gold:#f1c978;
+          background:radial-gradient(ellipse at 12% 8%,rgba(53,213,230,.14),transparent 34%),radial-gradient(ellipse at 88% 16%,rgba(134,102,245,.22),transparent 38%),linear-gradient(145deg,#071326 0%,#101b36 48%,#171d3c 100%) !important;
+        }
+        .video-topbar {
+          background:linear-gradient(112deg,#071827 0%,#123c55 52%,#33265f 100%) !important;
+          border-bottom:1px solid rgba(94,226,239,.3) !important;
+          box-shadow:0 7px 22px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.13) !important;
+        }
+        .video-topbar button,.video-topbar [role=button] { filter:drop-shadow(0 2px 5px rgba(42,204,226,.24)); }
+        .video-room-list {
+          padding:18px 14px 24px !important;
+          background:radial-gradient(ellipse at 5% 0%,rgba(53,213,230,.12),transparent 38%),radial-gradient(ellipse at 100% 25%,rgba(134,102,245,.14),transparent 42%),linear-gradient(155deg,#0a172b,#121d38 58%,#171c3b) !important;
+        }
+        .video-room-list form {
+          background:linear-gradient(145deg,rgba(29,51,79,.97),rgba(17,31,56,.98)) !important;
+          border:1px solid rgba(104,216,232,.32) !important;
+          border-radius:22px !important;
+          padding:16px !important;
+          box-shadow:0 13px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.12) !important;
+        }
+        .video-room-list form > div:first-child { color:#f2f6ff !important; text-shadow:0 2px 8px rgba(53,213,230,.18); }
+        .video-room-list input {
+          color:#f4f7ff !important; background:linear-gradient(145deg,#0b1930,#172a48) !important;
+          border:1px solid rgba(130,163,197,.42) !important; border-radius:13px !important;
+          box-shadow:inset 0 2px 6px rgba(0,0,0,.25),0 2px 7px rgba(0,0,0,.12) !important;
+        }
+        .video-room-list input::placeholder { color:#aab8cc !important; }
+        .video-room-list form button {
+          background:linear-gradient(145deg,#24d6a0,#079b83) !important;
+          border:1px solid rgba(255,255,255,.28) !important; border-radius:13px !important;
+          box-shadow:0 7px 15px rgba(5,183,145,.27),inset 0 1px rgba(255,255,255,.35) !important;
+        }
+        .video-room-list .video-room-card {
+          background:linear-gradient(145deg,rgba(31,53,82,.98),rgba(17,29,54,.98)) !important;
+          border:1px solid rgba(117,204,226,.3) !important; border-radius:21px !important;
+          padding:16px 15px !important; margin-bottom:13px !important; text-align:right !important;
+          box-shadow:0 11px 23px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.13),inset 0 -2px rgba(0,0,0,.15) !important;
+          position:relative; overflow:hidden; transition:transform .18s ease,box-shadow .18s ease;
+        }
+        .video-room-list .video-room-card:before {
+          content:""; position:absolute; inset:0 auto 0 0; width:4px;
+          background:linear-gradient(180deg,#43e0ed,#8a68f5,#efc979); opacity:.95;
+        }
+        .video-room-list .video-room-card > div:first-child { color:#f4f7ff !important; font-size:19px !important; text-shadow:0 2px 9px rgba(0,0,0,.24); }
+        .video-room-list .video-room-card > div:first-child span:first-child { color:#45dce5 !important; }
+        .video-room-list .video-room-card button {
+          background:linear-gradient(112deg,#12a9c6,#6654d9 72%,#8c5be9) !important;
+          border:1px solid rgba(255,255,255,.3) !important; border-radius:15px !important;
+          box-shadow:0 7px 16px rgba(39,125,208,.28),inset 0 1px rgba(255,255,255,.32) !important;
+          text-shadow:0 1px 3px rgba(0,0,0,.2);
+        }
+        .video-room-list .video-room-card button:last-child:not(:first-child) {
+          background:linear-gradient(135deg,#532b49,#9b3858) !important;
+        }
+        .video-rooms-overlay {
+          background:rgba(3,9,22,.76) !important; backdrop-filter:blur(9px) saturate(125%);
+        }
+        .video-rooms-panel {
+          background:linear-gradient(155deg,#0b172b 0%,#111e39 55%,#1c2042 100%) !important;
+          box-shadow:-18px 0 45px rgba(0,0,0,.48),inset 1px 0 rgba(255,255,255,.1) !important;
+        }
+        .video-rooms-panel > div:first-child {
+          background:linear-gradient(112deg,#071827 0%,#16445e 52%,#392765 100%) !important;
+          border-bottom:1px solid rgba(91,220,235,.28) !important;
+          box-shadow:0 8px 20px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.12) !important;
+          padding:17px 18px !important;
+        }
+        .video-rooms-panel > div:first-child div { color:#f7f7ff !important; text-shadow:0 2px 9px rgba(67,213,231,.2); }
+        .video-rooms-panel > div:nth-child(2) {
+          background:radial-gradient(ellipse at 0% 0%,rgba(53,213,230,.1),transparent 42%),linear-gradient(155deg,#0b172b,#121e39 60%,#1a1d3b) !important;
+          padding:16px 13px 24px !important;
+        }
+        .video-rooms-panel form {
+          background:linear-gradient(145deg,#1d3453,#111f39) !important;
+          border:1px solid rgba(110,215,230,.32) !important; border-radius:20px !important;
+          box-shadow:0 12px 24px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.12) !important;
+          padding:15px !important;
+        }
+        .video-rooms-panel form > div:first-child { color:#f4f7ff !important; }
+        .video-rooms-panel form input {
+          color:#f4f7ff !important; background:linear-gradient(145deg,#0a1930,#192b48) !important;
+          border:1px solid rgba(135,169,201,.4) !important; border-radius:13px !important;
+          box-shadow:inset 0 2px 6px rgba(0,0,0,.25) !important;
+        }
+        .video-rooms-panel form input::placeholder { color:#aab8cc !important; }
+        .video-rooms-panel form button {
+          background:linear-gradient(145deg,#24d6a0,#079b83) !important;
+          border:1px solid rgba(255,255,255,.28) !important; border-radius:13px !important;
+          box-shadow:0 7px 15px rgba(5,183,145,.25),inset 0 1px rgba(255,255,255,.35) !important;
+        }
+        .video-rooms-panel > div:nth-child(2) > div:not(form) {
+          background:linear-gradient(145deg,#203957,#12233e) !important;
+          border:1px solid rgba(110,215,230,.3) !important; border-radius:20px !important;
+          box-shadow:0 11px 23px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.12) !important;
+          color:#f4f7ff !important; padding:14px !important;
+        }
+        .video-rooms-panel > div:nth-child(2) > div:not(form) span { color:#edf5ff !important; }
+        .video-rooms-panel > div:nth-child(2) > div:not(form) button {
+          background:linear-gradient(112deg,#12a9c6,#6654d9 72%,#8c5be9) !important;
+          border:1px solid rgba(255,255,255,.28) !important;
+          box-shadow:0 6px 14px rgba(39,125,208,.28),inset 0 1px rgba(255,255,255,.3) !important;
+        }
+        .video-bottom-nav {
+          background:linear-gradient(110deg,#071827 0%,#123d56 52%,#30245b 100%) !important;
+          border-top:1px solid rgba(100,222,236,.3) !important;
+          box-shadow:0 -8px 22px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1) !important;
+        }
+        .video-bottom-nav > div div:first-child { color:#e8fbff !important; filter:drop-shadow(0 2px 6px rgba(53,213,230,.32)); }
+        .video-bottom-nav > div div:last-child { color:#dce9ff !important; text-shadow:0 1px 5px rgba(0,0,0,.3); }
+        .video-theme button { -webkit-tap-highlight-color:transparent; }
+        .video-theme button:active { transform:translateY(1px); filter:brightness(1.12); }
+        .video-theme input:focus,.video-theme textarea:focus,.video-theme select:focus { outline:2px solid rgba(53,213,230,.55) !important; outline-offset:1px; }
+        @media (max-width:600px) {
+          .video-room-list { padding:13px 11px 20px !important; }
+          .video-room-list .video-room-card { padding:14px 12px !important; border-radius:18px !important; }
+          .video-room-list .video-room-card > div:first-child { font-size:17px !important; }
+          .video-rooms-panel > div:nth-child(2) { padding:13px 11px 20px !important; }
+        }
+        @media (prefers-reduced-motion:reduce) { .video-room-list *, .video-rooms-panel *, .video-bottom-nav * { transition:none !important; animation:none !important; } }
+      `}</style>
+
       <style>{`*{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#081b2b} button,input,textarea,select{font-family:inherit} ::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-thumb{background:#aab7b8;border-radius:10px}`}</style>
       
       <input 
