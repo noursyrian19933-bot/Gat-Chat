@@ -56,6 +56,11 @@ const rdb = getDatabase(app);
 
 const ADMIN_EMAIL = "nour.syrian.19933@gmail.com";
 
+// Radio mini-player shown in the bottom bar. Put the direct stream URL (mp3/aac/m3u8-compatible) in RADIO_STREAM_URL.
+const RADIO_LABEL = 'Radio';
+const RADIO_NAME = '9090';
+const RADIO_STREAM_URL = '';
+
 const PROFILE_BG_COLORS = [
   { name: 'أبيض ناصع', value: '#ffffff' },
   { name: 'داكن أنيق', value: '#0b141a' },
@@ -144,9 +149,8 @@ const getNameStyleProps = (style: string, color: string) => {
 
 
 const THEME_3D_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
-:root{--nav:#0b2a3a;--nav-2:#123f57;--row-1:#ffffff;--row-2:#f6f6f6;--line:#e6e8eb;--ink:#1f2933;--muted:#6b7280;--accent:#2196d3;--mint:#cdeedd}
-.video-theme,.video-theme *,.auth-screen,.auth-screen *{font-family:'Tajawal',Tahoma,Arial,sans-serif!important}
+:root{--nav:#0b2a3a;--nav-2:#123f57;--row-1:#ffffff;--row-2:#f2f2f2;--line:#e6e8eb;--ink:#1f2933;--muted:#6b7280;--accent:#2196d3;--mint:#cdeedd}
+.video-theme,.video-theme *,.auth-screen,.auth-screen *{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',Tahoma,Arial,sans-serif!important}
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:#c3cad2!important;border-radius:10px}
@@ -186,6 +190,21 @@ const THEME_3D_CSS = `
 .video-composer input,.video-composer textarea{background:transparent!important;color:var(--ink)!important;border:0!important;border-radius:0!important;font-size:14px!important}
 .video-composer input::placeholder{color:#8b95a1}
 .video-composer button[type="submit"]{background:var(--nav)!important;color:#fff!important;width:42px!important;height:42px!important;box-shadow:0 2px 6px rgba(11,42,58,.35)!important}
+
+/* ===== Phone-fit compact sizing (like the reference) ===== */
+.video-theme{font-size:13px}
+.video-chat-scroll>div:not(:last-child){min-height:34px!important;padding:3px 8px!important;gap:8px!important}
+.video-chat-scroll>div>div:nth-child(2){font-size:12.5px!important}
+.video-chat-scroll>div.chat-join>div:nth-child(2){font-size:12px!important}
+.video-topbar div[style*="flex-direction: column"]{font-size:11px!important}
+.video-theme .video-bottom-nav>div:not(.nav-radio){flex:0 0 16%!important;padding:2px 0!important}
+.video-theme .video-bottom-nav>div:not(.nav-radio) div:first-child{font-size:0!important;line-height:0!important}
+.video-theme .video-bottom-nav>div:not(.nav-radio) div:last-child{font-size:11px!important;margin-top:2px}
+.video-theme .video-bottom-nav>div.nav-radio{flex:1 1 auto!important;justify-content:flex-start!important}
+.video-composer{height:56px!important;min-height:56px!important;padding:4px 8px!important;gap:6px!important}
+.video-composer>div{height:38px!important}
+.video-composer input{font-size:13px!important}
+.video-composer button{min-width:0!important}
 
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
@@ -227,8 +246,31 @@ const THEME_3D_CSS = `
 @keyframes spin{to{transform:rotate(360deg)}}
 `;
 
+const FILLED_ICON_PATHS: Record<string, string> = {
+  menu: 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',
+  diamond: 'M19 3H5L2 9l10 12L22 9l-3-6zM9.62 8l1.5-3h1.76l1.5 3H9.62zM11 10v6.68L5.44 10H11zm2 0h5.56L13 16.68V10zm6.26-2h-2.65l-1.5-3h2.65l1.5 3zM6.24 5h2.65l-1.5 3H4.74l1.5-3z',
+  crown: 'M5 16L3 7l5.5 5L12 4l3.5 8L21 7l-2 9H5zm14 3H5v-1h14v1z',
+  mail: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+  request: 'M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  userplus: 'M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+  bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+  settings: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
+  users: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  account: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z',
+  tune: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+  play: 'M8 5v14l11-7z',
+  pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
+  send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
+  mic: 'M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
+  add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  smile: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+};
+
 const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: number; stroke?: number }) => {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  const filledPath = FILLED_ICON_PATHS[type];
+  if (filledPath) return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={filledPath} /></svg>;
   if (type === 'menu') return <svg {...common}><path d="M3 6h18M3 12h18M3 18h18"/></svg>;
   if (type === 'diamond') return <svg {...common}><path d="M3 9l4-5h10l4 5-9 11L3 9z"/><path d="M3 9h18M7 4l5 5 5-5M8 9l4 11 4-11"/></svg>;
   if (type === 'crown') return <svg {...common}><path d="M3 7l4 4 5-7 5 7 4-4-2 11H5L3 7z"/><path d="M5 18h14"/></svg>;
@@ -246,6 +288,21 @@ const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: num
 export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
+  const radioRef = useRef<HTMLAudioElement | null>(null);
+  const [radioPlaying, setRadioPlaying] = useState(false);
+  const toggleRadio = () => {
+    if (!RADIO_STREAM_URL) return;
+    if (!radioRef.current) {
+      radioRef.current = new Audio(RADIO_STREAM_URL);
+      radioRef.current.onended = () => setRadioPlaying(false);
+    }
+    if (radioPlaying) {
+      radioRef.current.pause();
+      setRadioPlaying(false);
+    } else {
+      radioRef.current.play().then(() => setRadioPlaying(true)).catch(() => setRadioPlaying(false));
+    }
+  };
   const [authMode, setAuthMode] = useState<'menu' | 'register' | 'login' | 'guest' | 'forgot'>('menu');
   
   const [email, setEmail] = useState('');
@@ -2863,16 +2920,15 @@ export default function App() {
             </>
           ) : (
             <>
-              <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
-                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center'}}><VideoIcon type="menu" size={23}/></button>
-                <button onClick={()=>setShowTopSearch(true)} aria-label="البحث" style={{background:'transparent',border:0,color:'#fff',fontSize:'31px',lineHeight:1,cursor:'pointer',padding:0}}>⌕</button>
-                <div style={{display:'flex',alignItems:'center',gap:'13px'}}><VideoIcon type="diamond" size={20}/></div>
+              <div style={{display:'flex',alignItems:'center',gap:'16px'}}>
+                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center'}}><VideoIcon type="menu" size={26}/></button>
+                <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
               </div>
-              <div style={{display:'flex',alignItems:'center',gap:'11px'}}>
-                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="mail" size={20}/></span><span>رسالة</span>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{totalUnreadMessages}</b>}</div>
-                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="request" size={20}/></span><span>طلب</span>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{pendingRequests.length}</b>}</div>
-                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="bell" size={20}/></span><span>إشعار</span>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{unreadNotificationsCount}</b>}</div>
-                <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'9px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="settings" size={20}/></span><span>اعدادات</span></div>
+              <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
+                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="mail" size={24}/></span><span>رسالة</span>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{totalUnreadMessages}</b>}</div>
+                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="request" size={24}/></span><span>طلب</span>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{pendingRequests.length}</b>}</div>
+                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="bell" size={24}/></span><span>إشعار</span>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{unreadNotificationsCount}</b>}</div>
+                <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
               </div>
             </>
           )}
@@ -3024,7 +3080,7 @@ export default function App() {
                   if (m.isSystemSpecial) {
                     return (
                       <div key={m.id || idx} className="chat-special" style={{ padding: '10px 12px', display: 'flex', gap: '10px', alignItems: 'flex-start', direction: 'rtl' }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#7c8b95', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>🤖</div>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#6b8f7c', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px', flexShrink: 0 }}>🤖</div>
                         <div style={{ flex: 1, minWidth: 0, color: '#1f2933' }}>
                           <div style={{ fontWeight: 800, fontSize: '14px', marginBottom: '2px' }}>النظام الآلي</div>
                           <div style={{ fontSize: '13px', lineHeight: 1.7, fontWeight: 500 }}>{m.text}</div>
@@ -3228,13 +3284,13 @@ export default function App() {
               </div>
             )}
             <form className="video-composer" onSubmit={handleSendMessage} style={{ flexShrink: 0, height: '54px', minHeight: '54px', margin: 0, backgroundColor: '#ffffff', padding: '3px 6px', display: 'flex', alignItems: 'center', gap: '4px', borderTop: '1px solid #d8d8d8', direction: 'rtl', boxSizing: 'border-box' }}>
-              <button type="submit" style={{ background: '#004247', color: '#fff', border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '13px', flexShrink: 0 }}>➤</button>
-              <div style={{ flex: 1, minWidth: 0, backgroundColor: '#f5f5f5', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 8px', border: '1px solid #ddd', height: '38px' }}>
+              <button type="submit" aria-label="إرسال" style={{ background: '#0b2a3a', color: '#fff', border: 'none', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><VideoIcon type="send" size={20} /></button>
+              <div style={{ flex: 1, minWidth: 0, backgroundColor: '#eeeeee', borderRadius: '24px', display: 'flex', alignItems: 'center', padding: '0 10px', border: 'none', height: '38px', gap: '6px' }}>
+                <button type="button" aria-label="الإيموجي" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',cursor:'pointer',padding:0,flexShrink:0,display:'flex',alignItems:'center',color:'#7b8794'}}><VideoIcon type="smile" size={26} /></button>
                 <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا أو ألصق رابط يوتيوب..." style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
-                <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',fontSize:'14px',cursor:'pointer',padding:'0 1px',flexShrink:0}}>😊</button>
               </div>
-              <button type="button" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',fontSize:'15px',cursor:'pointer',color:isRecording?'#dc2626':'#64748b',padding:'0 1px',minWidth:'24px'}}>🎙</button>
-              <button type="button" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',fontSize:'16px',cursor:'pointer',color:'#64748b',padding:'0 1px',minWidth:'24px'}}>🖼️</button>
+              <button type="button" aria-label="تسجيل صوتي" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',cursor:'pointer',color:isRecording?'#dc2626':'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="mic" size={28} /></button>
+              <button type="button" aria-label="إرفاق صورة" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',cursor:'pointer',color:'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="add" size={30} /></button>
             </form>
 
           </div>
@@ -3349,10 +3405,15 @@ export default function App() {
 
       {currentView === 'chat' && (
         <nav className="video-bottom-nav" style={{height:'50px',minHeight:'50px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
-          <div onClick={()=>setShowRoomsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="home" size={20}/></div><div>الغرف</div></div>
-          <div onClick={()=>setShowOnlineModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="users" size={20}/></div><div>المتصلين</div></div>
-          <div onClick={()=>setShowFriendsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="userplus" size={20}/></div><div>الأصدقاء</div></div>
-          <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('options')}} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="settings" size={20}/></div><div>خيارات</div></div>
+          <div className="nav-radio" style={{display:'flex',alignItems:'center',gap:'10px',minWidth:0,padding:'0 6px'}}>
+            <span style={{display:'flex',color:'#fff',flexShrink:0}}><VideoIcon type="tune" size={26}/></span>
+            <button type="button" onClick={toggleRadio} aria-label={radioPlaying ? 'إيقاف الراديو' : 'تشغيل الراديو'} title={RADIO_STREAM_URL ? undefined : 'أضف رابط البث في RADIO_STREAM_URL'} style={{width:'38px',height:'38px',borderRadius:'50%',background:'#fff',color:'#0b2a3a',border:0,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,padding:0}}><VideoIcon type={radioPlaying ? 'pause' : 'play'} size={24}/></button>
+            <span style={{display:'flex',flexDirection:'column',lineHeight:1.15,textAlign:'left',direction:'ltr'}}><span style={{color:'#38bdf8',fontSize:'13px'}}>{RADIO_LABEL}</span><span style={{color:'#fff',fontSize:'17px',fontWeight:700}}>{RADIO_NAME}</span></span>
+          </div>
+          <div onClick={()=>setShowRoomsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="home" size={24}/></div><div>الغرف</div></div>
+          <div onClick={()=>setShowOnlineModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="users" size={24}/></div><div>المتصلين</div></div>
+          <div onClick={()=>setShowFriendsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="userplus" size={24}/></div><div>الأصدقاء</div></div>
+          <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('options')}} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="settings" size={24}/></div><div>خيارات</div></div>
         </nav>
       )}
 
