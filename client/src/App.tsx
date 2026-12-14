@@ -177,7 +177,7 @@ const THEME_3D_CSS = `
 .video-chat-scroll>div button[style*="transparent"]{color:#8b95a1!important}
 .video-chat-scroll img[style*="border-radius: 50%"],.video-chat-scroll div[style*="border-radius: 50%"]{border:2px solid #29a8d8!important}
 .video-chat-scroll>div.chat-special{background:var(--mint)!important}
-.video-chat-scroll>div.chat-join{background:#ffffff!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important}
+.video-chat-scroll>div.chat-join{background:#f1f8fd!important}
 .emoji-panel{background:#f7f7f7!important;border-top:1px solid var(--line)!important}
 
 /* ===== Composer ===== */
@@ -1587,6 +1587,7 @@ export default function App() {
         await addDoc(collection(db, 'rooms', room.id, 'messages'), {
           user: 'نظام الشات',
           userId: 'system',
+          joinedUserId: user.uid,
           text: `${actualName} تم الانضمام (${currentRoleText})`,
           role: 'System',
           color: '#16a34a',
@@ -3004,8 +3005,13 @@ export default function App() {
                 </div>
               ) : (
                 messages.map((m, idx) => {
-                  const liveProfile = liveUserProfiles[m.userId] || liveUserProfiles[m.uid] || liveUserProfiles[m.senderId] || liveUserProfiles[m.authorId] || liveUserProfiles[m.senderUid] || {};
-                  const displayMessage = { ...m, ...liveProfile, userId: m.userId || m.uid || m.senderId || m.authorId || m.senderUid, name: liveProfile.displayName || liveProfile.userName || liveProfile.name || m.user, user: liveProfile.displayName || liveProfile.userName || liveProfile.name || m.user, role: normalizeRole(liveProfile.role || m.role), color: liveProfile.nameColor || m.color, nameColor: liveProfile.nameColor || m.nameColor, nameStyle: liveProfile.nameStyle || m.nameStyle || 'normal', profileBgColor: liveProfile.profileBgColor || m.profileBgColor, avatarUrl: liveProfile.avatarUrl || m.avatarUrl };
+                  const isJoinMsg = m.userId === 'system' && typeof m.text === 'string' && m.text.includes('تم الانضمام');
+                  const joinMatch = isJoinMsg ? m.text.match(/^(.*?)\s*تم الانضمام\s*(?:\((.*?)\))?\s*$/) : null;
+                  const joinName = joinMatch ? String(joinMatch[1] || '').trim() : '';
+                  const joinRoleRaw = joinMatch ? joinMatch[2] : '';
+                  const joinUid = isJoinMsg ? (m.joinedUserId || Object.keys(liveUserProfiles).find(k => { const jp = liveUserProfiles[k] || {}; const jn = jp.displayName || jp.userName || jp.name; return jn && String(jn).trim() === joinName; })) : undefined;
+                  const liveProfile = (isJoinMsg && joinUid && liveUserProfiles[joinUid]) || liveUserProfiles[m.userId] || liveUserProfiles[m.uid] || liveUserProfiles[m.senderId] || liveUserProfiles[m.authorId] || liveUserProfiles[m.senderUid] || {};
+                  const displayMessage = { ...m, ...liveProfile, userId: (isJoinMsg && joinUid) ? joinUid : (m.userId || m.uid || m.senderId || m.authorId || m.senderUid), name: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), user: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), role: normalizeRole(liveProfile.role || (isJoinMsg ? joinRoleRaw : m.role)), color: liveProfile.nameColor || (isJoinMsg ? undefined : m.color), nameColor: liveProfile.nameColor || m.nameColor, nameStyle: liveProfile.nameStyle || m.nameStyle || 'normal', profileBgColor: liveProfile.profileBgColor || m.profileBgColor, avatarUrl: liveProfile.avatarUrl || m.avatarUrl };
                   const mCanCustomize = canDisplayProfileCustomization(displayMessage);
                   const effectiveNameColor = displayMessage.nameColor || displayMessage.color || '#2563eb';
                   const effectiveNameStyle = displayMessage.nameStyle || 'normal';
@@ -3027,24 +3033,55 @@ export default function App() {
                     );
                   }
 
-                  if (m.userId === 'system' && typeof m.text === 'string' && m.text.includes('تم الانضمام')) {
-                    const joinMatch = m.text.match(/^(.*?)\s*تم الانضمام\s*(?:\((.*?)\))?\s*$/);
-                    const joinName = (joinMatch && joinMatch[1]) || m.text;
-                    const joinRole = joinMatch && joinMatch[2];
+                  if (isJoinMsg) {
                     return (
-                      <div key={m.id || idx} className="chat-join" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 12px', direction: 'rtl', fontSize: '13px' }}>
-                        <span aria-hidden="true" style={{ display: 'inline-flex', color: '#2196d3', flexShrink: 0 }}><VideoIcon type="join" size={20} /></span>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <b style={{ color: '#1a6fc4', fontWeight: 800 }}>{joinName}</b>
-                          {joinRole && <span style={{ color: '#8b95a1', fontSize: '11px', margin: '0 4px' }}>({joinRole})</span>}
-                          <span style={{ color: '#38a3d8', fontWeight: 500 }}> انضم للغرفة</span>
-                        </span>
+                      <div key={m.id || idx} className="chat-join" style={{ padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl' }}>
+                        <div onClick={() => openUserProfile(displayMessage)} style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 'bold', flexShrink: 0, cursor: 'pointer', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                          {displayMessage.avatarUrl ? (
+                            <img src={displayMessage.avatarUrl} alt={displayMessage.user} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            '👤'
+                          )}
+                        </div>
+                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px', minWidth: 0 }}>
+                          {getRoleTag(displayMessage) && (
+                            <span style={{ flexShrink: 0, fontWeight: 'bold', lineHeight: 1 }} aria-label={getRoleLabel(displayMessage)}>
+                              {getRoleTag(displayMessage)}
+                            </span>
+                          )}
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 'bold',
+                              backgroundColor: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
+                              color: mCanCustomize ? effectiveNameColor : '#111827',
+                              padding: hasCustomBg ? '3px 8px' : 0,
+                              borderRadius: hasCustomBg ? '4px' : 0,
+                              boxShadow: hasCustomBg ? '0 0 0 1px ' + (displayMessage.nameColor || displayMessage.color || '#2563eb') : 'none',
+                              border: hasCustomBg ? '1px solid ' + (displayMessage.nameColor || displayMessage.color || '#2563eb') : 'none',
+                              minWidth: 0,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => openUserProfile(displayMessage)}
+                          >
+                            <span style={styleProps}>{displayMessage.user}</span>
+                          </span>
+                          <span style={{ color: '#8b95a1', fontSize: '11px' }}>({getRoleLabel(displayMessage).replace(/^\S+\s+(?=\S)/, '')})</span>
+                          <span style={{ color: '#2196d3', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <VideoIcon type="join" size={15} />
+                            <span>انضم للغرفة</span>
+                          </span>
+                        </div>
                         {isOwner && (
                           <button
                             onClick={async () => { try { await deleteDoc(doc(db, 'rooms', selectedRoom.id, 'messages', m.id)); } catch (e) { console.error(e); } }}
-                            style={{ background: 'transparent', border: 'none', color: '#8b95a1', fontSize: '13px', cursor: 'pointer', padding: '0 2px' }}
+                            style={{ background: 'transparent', border: 'none', color: '#64748b', fontSize: '13px', cursor: 'pointer', fontWeight: '500', padding: '0 2px', marginRight: '3px', alignSelf: 'center', borderRadius: '4px' }}
                             title="حذف الكلام"
-                          >✕</button>
+                          >
+                            ✕
+                          </button>
                         )}
                       </div>
                     );
