@@ -205,6 +205,25 @@ const THEME_3D_CSS = `
 @keyframes pop3d{from{opacity:0;transform:perspective(900px) rotateX(-14deg) translateY(24px) scale(.94)}to{opacity:1;transform:perspective(900px) rotateX(0) translateY(0) scale(1)}}
 .video-rooms-panel,.video-profile-backdrop>div{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
 @media(prefers-reduced-motion:reduce){.auth-screen *,.auth-bg *,.video-room-card,.video-theme [style*="position: fixed"]>div{animation:none!important;transition:none!important}}
+
+/* ===== Chat: white & sugar-cream light theme ===== */
+.video-theme{background:linear-gradient(160deg,#ffffff,#fff6e4 60%,#fdecc8)!important;color:#2d2418!important}
+.video-topbar{background:linear-gradient(110deg,#ffffff 0%,#fff4dc 60%,#fbe7bd 100%)!important;border-bottom:1px solid rgba(201,160,90,.45)!important;box-shadow:0 8px 22px rgba(160,120,50,.18),inset 0 -1px rgba(255,255,255,.9)!important}
+.video-topbar::after{background:linear-gradient(180deg,rgba(255,255,255,.75),transparent 60%)}
+.video-topbar .brand-logo{color:#b45309!important;text-shadow:0 2px 0 rgba(255,255,255,.95),0 6px 12px rgba(180,120,40,.3)!important}
+.video-topbar button,.video-topbar div[style*="cursor: pointer"]{color:#6b4a22!important}
+.video-chat-scroll{background:linear-gradient(180deg,#ffffff,#fff9ec)!important;color:#2d2418!important}
+.video-chat-scroll>div:not(:last-child){border:1px solid rgba(214,180,120,.3)!important;border-radius:16px!important;margin:5px 8px!important;box-shadow:0 6px 14px rgba(160,120,50,.13),inset 0 1px 0 #fff!important;color:#2d2418!important}
+.video-chat-scroll>div:nth-child(odd){background:linear-gradient(110deg,#ffffff,#fffaf0)!important}
+.video-chat-scroll>div:nth-child(even){background:linear-gradient(110deg,#fff6e3,#fdecc9)!important}
+.video-chat-scroll>div button[style*="transparent"]{color:#a8825a!important}
+.video-composer{background:linear-gradient(110deg,#ffffff,#fff4dc)!important;border:1px solid rgba(201,160,90,.5)!important;border-radius:20px!important;box-shadow:0 8px 20px rgba(160,120,50,.2),inset 0 1px 0 #fff!important}
+.video-composer>div{background:#fffaf0!important;border:1px solid rgba(201,160,90,.45)!important;box-shadow:inset 0 2px 5px rgba(160,120,50,.12)}
+.video-composer input,.video-composer textarea{background:transparent!important;color:#3b2f20!important;border:none!important;border-radius:0!important}
+.video-composer input::placeholder{color:#a8906e}
+.video-composer button[type="submit"]{background:linear-gradient(135deg,#fbbf24,#d97706)!important;color:#fff!important}
+.video-bottom-nav{background:linear-gradient(100deg,#ffffff,#fff4dc 55%,#fbe7bd)!important;border-top:1px solid rgba(201,160,90,.45)!important;box-shadow:0 -8px 22px rgba(160,120,50,.16)!important}
+.video-theme .video-bottom-nav>div,.video-theme .video-bottom-nav>div div,.video-bottom-nav *{color:#6b4a22!important}
 `;
 
 const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: number; stroke?: number }) => {
