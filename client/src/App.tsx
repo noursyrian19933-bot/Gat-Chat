@@ -3224,7 +3224,7 @@ export default function App() {
                   const joinMatch = isJoinMsg ? m.text.match(/^(.*?)\s*تم الانضمام\s*(?:\((.*?)\))?\s*$/) : null;
                   const joinName = joinMatch ? String(joinMatch[1] || '').trim() : '';
                   const joinRoleRaw = joinMatch ? joinMatch[2] : '';
-                  const joinUid = isJoinMsg ? (m.joinedUserId || Object.keys(liveUserProfiles).find(k => { const jp = liveUserProfiles[k] || {}; const jn = jp.displayName || jp.userName || jp.name; return jn && String(jn).trim() === joinName; })) : undefined;
+                  const joinUid = isJoinMsg ? (m.joinedUserId || Object.keys(liveUserProfiles).find(k => { const jp = liveUserProfiles[k] || {}; const jn = jp.displayName || jp.userName || jp.name; return jn && String(jn).trim() === joinName; }) || (normalizeRole(joinRoleRaw) === 'Site Owner' ? Object.keys(liveUserProfiles).find(k => String((liveUserProfiles[k] || {}).email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) : undefined)) : undefined;
                   const liveProfile = (isJoinMsg && joinUid && liveUserProfiles[joinUid]) || liveUserProfiles[m.userId] || liveUserProfiles[m.uid] || liveUserProfiles[m.senderId] || liveUserProfiles[m.authorId] || liveUserProfiles[m.senderUid] || {};
                   const displayMessage = { ...m, ...liveProfile, userId: (isJoinMsg && joinUid) ? joinUid : (m.userId || m.uid || m.senderId || m.authorId || m.senderUid), name: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), user: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), role: normalizeRole(liveProfile.role || (isJoinMsg ? joinRoleRaw : m.role)), color: liveProfile.nameColor || (isJoinMsg ? undefined : m.color), nameColor: liveProfile.nameColor || m.nameColor, nameStyle: liveProfile.nameStyle || m.nameStyle || 'normal', profileBgColor: liveProfile.profileBgColor || m.profileBgColor, avatarUrl: liveProfile.avatarUrl || m.avatarUrl };
                   const mCanCustomize = canDisplayProfileCustomization(displayMessage);
@@ -3259,11 +3259,6 @@ export default function App() {
                           )}
                         </div>
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px', minWidth: 0 }}>
-                          {getRoleTag(displayMessage) && (
-                            <span style={{ flexShrink: 0, fontWeight: 'bold', lineHeight: 1 }} aria-label={getRoleLabel(displayMessage)}>
-                              {getRoleTag(displayMessage)}
-                            </span>
-                          )}
                           <span className="chat-name"
                             style={{
                               fontSize: '12px',
@@ -3283,7 +3278,6 @@ export default function App() {
                           >
                             <span style={styleProps}>{displayMessage.user}</span>
                           </span>
-                          <span style={{ color: '#8b95a1', fontSize: '11px' }}>({getRoleLabel(displayMessage).replace(/^\S+\s+(?=\S)/, '')})</span>
                           <span style={{ color: '#2196d3', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             <VideoIcon type="join" size={15} />
                             <span>انضم للغرفة</span>
