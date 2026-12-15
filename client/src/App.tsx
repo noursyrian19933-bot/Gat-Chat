@@ -3400,8 +3400,7 @@ export default function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <button type="button" aria-label="إغلاق" onClick={closeAll} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
               <button type="button" aria-label="بحث" onClick={() => { setPostSearchOpen(v => !v); setPostSearchText(''); }} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
-              {cfg.showRefresh && <button type="button" aria-label="تحديث الصفحة" onClick={() => window.location.reload()} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoRefreshD}</button>}
-            </div>
+                          </div>
             <span style={{ fontSize: 17, fontWeight: 700, color: '#111827' }}>{cfg.title}</span>
           </div>
           {postSearchOpen && (
@@ -3423,6 +3422,7 @@ export default function App() {
   return (
     <div className="video-theme" style={{ height: '100dvh', width: '100vw', display: 'flex', flexDirection: 'column', backgroundColor: '#003d43', overflow: 'hidden', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, boxSizing: 'border-box' }}>
       <style>{`
+        html, body { overscroll-behavior-y: none !important; overscroll-behavior-x: none; }
         @keyframes rankGold { 0%{background-position:0% 50%;filter:drop-shadow(0 0 2px rgba(250,204,21,.45))} 50%{background-position:100% 50%;filter:drop-shadow(0 0 7px rgba(250,204,21,.95))} 100%{background-position:0% 50%;filter:drop-shadow(0 0 2px rgba(250,204,21,.45))} }
         @keyframes rankIce { 0%,100%{background-position:0% 50%;opacity:.72;filter:drop-shadow(0 0 2px rgba(56,189,248,.45))} 50%{background-position:100% 50%;opacity:1;filter:drop-shadow(0 0 8px rgba(186,230,253,1))} }
         @keyframes rankFire { 0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 2px #ef4444)} 50%{background-position:100% 50%;filter:drop-shadow(0 0 7px #f97316)} }
