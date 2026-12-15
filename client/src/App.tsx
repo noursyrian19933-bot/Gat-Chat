@@ -209,6 +209,15 @@ const THEME_3D_CSS = `
 .video-composer input{font-size:14px!important}
 .video-composer button{min-width:0!important}
 
+/* ===== Names, animated emoji ===== */
+.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name{font-size:12px!important;padding:1px 6px!important;line-height:1.3!important}
+.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name *{font-size:12px!important;letter-spacing:0!important}
+@keyframes aeBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes aeWiggle{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+@keyframes aePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+@keyframes aeFlip{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+.ae0{animation:aeBounce .9s ease-in-out infinite}.ae1{animation:aeWiggle .8s ease-in-out infinite}.ae2{animation:aePulse 1s ease-in-out infinite}.ae3{animation:aeFlip 1.6s linear infinite}
+
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
 .video-room-list form,.video-room-card{background:#ffffff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 1px 4px rgba(15,23,42,.08)!important}
@@ -270,6 +279,37 @@ const FILLED_ICON_PATHS: Record<string, string> = {
   smile: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
 };
 
+const ANIMATED_EMOJI_LIST = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😉','😊','😇','🥰','😍','🤩','😘','😋','😜','🤪','🤗','🤔','😎','🥳','😭','😢','😡','🤬','😱','🥵','🥶','😴','🤮','🤡','👻','💀','👽','🤖','💩','🔥','❤️','💔','💕','💯','👍','👏','🙏','💪','🎉','🎂','⭐','✨','🌹','👑','💋','👀','🙈'];
+
+// Animated Noto emoji (GIF). If an image can't load, the plain emoji is shown with a CSS animation instead.
+const animatedEmojiUrl = (ch: string) => 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + Array.from(ch).map(c => (c.codePointAt(0) as number).toString(16)).join('_') + '/512.gif';
+
+const AnimatedEmoji = ({ char }: { char: string }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="animated-emoji" style={{ display: 'inline-block', fontSize: '20px', lineHeight: 1, verticalAlign: 'middle' }}>{char}</span>;
+  return <img src={animatedEmojiUrl(char)} alt={char} loading="lazy" onError={() => setFailed(true)} style={{ width: '22px', height: '22px', verticalAlign: 'middle', display: 'inline-block' }} />;
+};
+
+// Turns ":😂:" tokens into animated emoji and highlights @mentions inside message text.
+const renderRichText = (nodes: (string | React.ReactNode)[]): React.ReactNode[] => {
+  const out: React.ReactNode[] = [];
+  const re = /:((?:[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50]\uFE0F?)):|@[^\s@:،,.!؟?]+/gu;
+  nodes.forEach((part, pi) => {
+    if (typeof part !== 'string') { out.push(part); return; }
+    let last = 0;
+    let m: RegExpExecArray | null;
+    re.lastIndex = 0;
+    while ((m = re.exec(part)) !== null) {
+      if (m.index > last) out.push(part.slice(last, m.index));
+      if (m[1]) out.push(<AnimatedEmoji key={'ae-' + pi + '-' + m.index} char={m[1]} />);
+      else out.push(<span key={'mn-' + pi + '-' + m.index} style={{ color: '#1a6fc4', fontWeight: 700 }}>{m[0]}</span>);
+      last = re.lastIndex;
+    }
+    if (last < part.length) out.push(part.slice(last));
+  });
+  return out;
+};
+
 const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: number; stroke?: number }) => {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
   const filledPath = FILLED_ICON_PATHS[type];
@@ -291,6 +331,13 @@ const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: num
 export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const mentionUser = (name: string) => {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    setInputText(prev => (prev && !prev.endsWith(' ') ? prev + ' ' : prev) + '@' + clean + ' ');
+    setTimeout(() => chatInputRef.current?.focus(), 0);
+  };
   const radioRef = useRef<HTMLAudioElement | null>(null);
   const [radioPlaying, setRadioPlaying] = useState(false);
   const toggleRadio = () => {
@@ -2600,7 +2647,7 @@ export default function App() {
     if (lastIndex < text.length) {
       parts.push(text.substring(lastIndex));
     }
-    return parts.length > 0 ? parts : text;
+    return renderRichText(parts.length > 0 ? parts : [text]);
   };
 
   const hasSavedRoomOrSession = Boolean(
@@ -3108,7 +3155,7 @@ export default function App() {
                               {getRoleTag(displayMessage)}
                             </span>
                           )}
-                          <span
+                          <span className="chat-name"
                             style={{
                               fontSize: '12px',
                               fontWeight: 'bold',
@@ -3123,7 +3170,7 @@ export default function App() {
                               alignItems: 'center',
                               cursor: 'pointer'
                             }}
-                            onClick={() => openUserProfile(displayMessage)}
+                            onClick={() => mentionUser(displayMessage.user)}
                           >
                             <span style={styleProps}>{displayMessage.user}</span>
                           </span>
@@ -3178,7 +3225,7 @@ export default function App() {
                             {getRoleTag(displayMessage)}
                           </span>
                         )}
-                        <span
+                        <span className="chat-name"
                           style={{
                             // Match the online-list name wrapper exactly; decoration stays on the inner name only.
                             fontSize: '12px',
@@ -3200,7 +3247,7 @@ export default function App() {
                             transition: 'color 0.2s ease',
                             cursor: 'pointer'
                           }}
-                          onClick={() => openUserProfile(displayMessage)}
+                          onClick={() => mentionUser(displayMessage.user)}
                         >
                           <span style={styleProps}>{displayMessage.user}</span>
                         </span>
@@ -3267,6 +3314,11 @@ export default function App() {
             {showEmojiPicker && (
               <div className="emoji-panel" style={{ backgroundColor:'#f8fafc', borderTop:'1px solid #cbd5e1', padding:'5px', display:'grid', gridTemplateColumns:'repeat(9,1fr)', gap:'2px', maxHeight:'160px', overflowY:'auto', flexShrink:0, position:'relative' }}>
                 <button type="button" onClick={()=>setShowEmojiPicker(false)} aria-label="إغلاق السمايلات" style={{position:'absolute',top:'3px',left:'5px',width:'22px',height:'22px',border:'1px solid #cbd5e1',borderRadius:'50%',background:'#fff',color:'#334155',fontSize:'15px',lineHeight:'18px',cursor:'pointer',zIndex:2}}>×</button>
+                <div style={{gridColumn:'1 / -1',fontSize:'11px',color:'#64748b',fontWeight:700,padding:'2px 4px'}}>سمايلات متحركة</div>
+                {ANIMATED_EMOJI_LIST.map((emoji, aIdx) => (
+                  <button key={'anim-' + aIdx} type="button" onClick={() => setInputText(prev => prev + ':' + emoji + ':')} className={'ae' + (aIdx % 4)} style={{background:'transparent',border:'none',fontSize:'20px',cursor:'pointer',padding:'3px',lineHeight:1}}>{emoji}</button>
+                ))}
+                <div style={{gridColumn:'1 / -1',fontSize:'11px',color:'#64748b',fontWeight:700,padding:'2px 4px'}}>السمايلات</div>
                 {EMOJIS_LIST.map((emoji, idx) => (
                   <button key={idx} onClick={() => setInputText(prev => prev + emoji)} className={idx % 17 === 0 ? 'animated-emoji' : ''} style={{background:'transparent',border:'none',fontSize:'20px',cursor:'pointer',padding:'3px',lineHeight:1}}>{emoji}</button>
                 ))}
@@ -3290,7 +3342,7 @@ export default function App() {
               <button type="submit" aria-label="إرسال" style={{ background: '#0b2a3a', color: '#fff', border: 'none', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><VideoIcon type="send" size={20} /></button>
               <div style={{ flex: 1, minWidth: 0, backgroundColor: '#eeeeee', borderRadius: '24px', display: 'flex', alignItems: 'center', padding: '0 10px', border: 'none', height: '38px', gap: '6px' }}>
                 <button type="button" aria-label="الإيموجي" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',cursor:'pointer',padding:0,flexShrink:0,display:'flex',alignItems:'center',color:'#7b8794'}}><VideoIcon type="smile" size={24} /></button>
-                <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا أو ألصق رابط يوتيوب..." style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
+                <input ref={chatInputRef} type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
               </div>
               <button type="button" aria-label="تسجيل صوتي" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',cursor:'pointer',color:isRecording?'#dc2626':'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="mic" size={26} /></button>
               <button type="button" aria-label="إرفاق صورة" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',cursor:'pointer',color:'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="add" size={26} /></button>
