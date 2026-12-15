@@ -158,6 +158,43 @@ const PrivateTicks = ({ state, idle, read, size = 16 }: { state: 'sent' | 'deliv
   );
 };
 
+// ===== المنشورات: التفاعلات والوقت =====
+const REACTIONS = [
+  { key: 'love', emoji: '❤️', label: 'أحببته', color: '#e11d48' },
+  { key: 'like', emoji: '👍', label: 'أعجبني', color: '#1877f2' },
+  { key: 'care', emoji: '🥰', label: 'أدعمه', color: '#d97706' },
+  { key: 'haha', emoji: '😂', label: 'أضحكني', color: '#d97706' },
+  { key: 'wow', emoji: '😮', label: 'أدهشني', color: '#d97706' },
+  { key: 'sad', emoji: '😢', label: 'أحزنني', color: '#d97706' },
+  { key: 'angry', emoji: '😡', label: 'أغضبني', color: '#ea580c' },
+];
+// يدمج حقل likes القديم (👍) مع حقل reactions الجديد.
+const getPostReactions = (post: any): Record<string, string> => {
+  const out: Record<string, string> = {};
+  (Array.isArray(post?.likes) ? post.likes : []).forEach((u: string) => { out[u] = 'like'; });
+  const r = post?.reactions && typeof post.reactions === 'object' ? post.reactions : {};
+  Object.keys(r).forEach(u => { if (r[u]) out[u] = r[u]; });
+  return out;
+};
+const nextReactionsMap = (post: any, uid: string, key: string): Record<string, string> => {
+  const cur = getPostReactions(post);
+  if (cur[uid] === key) delete cur[uid]; else cur[uid] = key;
+  return cur;
+};
+const fmtPostTime = (ts: any): string => {
+  if (!ts) return 'الآن';
+  const d: Date = ts?.toDate ? ts.toDate() : (ts?.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
+  if (isNaN(d.getTime())) return '';
+  const min = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return 'الآن';
+  if (min < 60) return `${min} د`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr} س`;
+  const days = Math.floor(hr / 24);
+  if (days < 7) return `${days} ي`;
+  return `${fmtClock(d)} ${d.getDate()}/${d.getMonth() + 1}`;
+};
+
 const getNameStyleProps = (style: string, color: string) => {
   const chosen = color || '#2563eb';
   switch (style) {
@@ -594,6 +631,17 @@ export default function App() {
   const [newsInput, setNewsInput] = useState('');
   const [newsCommentInputs, setNewsCommentInputs] = useState<Record<string,string>>({});
   const [newsImage, setNewsImage] = useState('');
+  const [wallImage, setWallImage] = useState('');
+  const [composeCommentsClosed, setComposeCommentsClosed] = useState(false);
+  const [composeOptionsOpen, setComposeOptionsOpen] = useState(false);
+  const [reactPickerFor, setReactPickerFor] = useState<string | null>(null);
+  const [reactorsFor, setReactorsFor] = useState<string | null>(null);
+  const [postMenuFor, setPostMenuFor] = useState<string | null>(null);
+  const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
+  const [postSearchOpen, setPostSearchOpen] = useState(false);
+  const [postSearchText, setPostSearchText] = useState('');
+  const newsImageInputRef = useRef<HTMLInputElement | null>(null);
+  const wallImageInputRef = useRef<HTMLInputElement | null>(null);
   const [rankedUsers, setRankedUsers] = useState<any[]>([]);
   const [pendingChatImage, setPendingChatImage] = useState<string | null>(null);
   const [pendingChatImageName, setPendingChatImageName] = useState('image.jpg');
@@ -776,6 +824,13 @@ export default function App() {
     user &&
     !user.isAnonymous &&
     normalizedCurrentRole === 'Super Admin'
+  );
+
+  // نشر الأخبار: صاحب الموقع وAdmin وSuper Admin فقط.
+  const canPostNews = Boolean(
+    user &&
+    !user.isAnonymous &&
+    (isOwner || normalizedCurrentRole === 'Admin' || normalizedCurrentRole === 'Super Admin')
   );
 
   const hasRankForCustomization = Boolean(
@@ -2043,10 +2098,10 @@ export default function App() {
   };
 
   const addWallPost = async () => {
-    if (!user || !wallInput.trim()) return;
+    if (!user || (!wallInput.trim() && !wallImage)) return;
     const { senderName } = getSenderInfo();
-    await addDoc(collection(db, 'users', user.uid, 'wall_posts'), { userId: user.uid, userName: senderName, text: wallInput.trim(), likes: [], comments: [], createdAt: serverTimestamp() });
-    setWallInput('');
+    await addDoc(collection(db, 'users', user.uid, 'wall_posts'), { userId: user.uid, userName: senderName, text: wallInput.trim(), image: wallImage || '', likes: [], reactions: {}, comments: [], commentsClosed: composeCommentsClosed, createdAt: serverTimestamp() });
+    setWallInput(''); setWallImage(''); setComposeCommentsClosed(false); setComposeOptionsOpen(false);
   };
   const toggleWallLike = async (post:any) => {
     if (!user) return;
@@ -2056,6 +2111,7 @@ export default function App() {
   };
   const addWallComment = async (post:any) => {
     if (!user) return;
+    if (post.commentsClosed) return;
     const text = (wallCommentInputs[post.id] || '').trim(); if (!text) return;
     const { senderName } = getSenderInfo();
     const comments = Array.isArray(post.comments) ? post.comments : [];
@@ -2063,23 +2119,39 @@ export default function App() {
     setWallCommentInputs(v => ({...v, [post.id]: ''}));
   };
   const deleteWallPost = async (postId:string) => { if (isOwner || (user && wallPosts.find(p=>p.id===postId)?.userId===user.uid)) await deleteDoc(doc(db, 'users', user!.uid, 'wall_posts', postId)); };
+  const reactWall = async (post:any, key:string) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { reactions: nextReactionsMap(post, user.uid, key), likes: [] });
+  };
+  const toggleWallComments = async (post:any) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { commentsClosed: !post.commentsClosed });
+  };
 
   const addNewsPost = async () => {
-    if (!user || (!isOwner && !isSuperAdmin) || !newsInput.trim()) return;
+    if (!user || !canPostNews || (!newsInput.trim() && !newsImage)) return;
     const { senderName } = getSenderInfo();
     await addDoc(collection(db,'news'), {
       text:newsInput.trim(), image:newsImage, authorId:user.uid, authorName:senderName,
       authorRole:isOwner?'Owner':normalizeRole(currentUserRole), authorAvatar:profileAvatar || '',
-      authorNameColor:nameColor || '#2563eb', likes:[], comments:[], pinned:false, createdAt:serverTimestamp()
+      authorNameColor:nameColor || '#2563eb', likes:[], reactions:{}, comments:[], commentsClosed:composeCommentsClosed, pinned:false, createdAt:serverTimestamp()
     });
-    setNewsInput(''); setNewsImage('');
+    setNewsInput(''); setNewsImage(''); setComposeCommentsClosed(false); setComposeOptionsOpen(false);
   };
-  const deleteNewsPost = async (id:string) => { if (isOwner) await deleteDoc(doc(db,'news',id)); };
+  const deleteNewsPost = async (item:any) => { if (user && (isOwner || item.authorId === user.uid)) await deleteDoc(doc(db,'news',item.id)); };
   const toggleNewsPin = async (item:any) => { if (isOwner) await updateDoc(doc(db,'news',item.id), { pinned: !item.pinned }); };
   const canInteractWithNews = (item:any) => {
     if (!user) return false;
     if (item.authorId === user.uid) return true;
     return friendsList.some((f:any) => (f.id || f.userId || f.uid) === item.authorId);
+  };
+  const reactNews = async (item:any, key:string) => {
+    if (!user || !canInteractWithNews(item)) return;
+    await updateDoc(doc(db,'news',item.id), { reactions: nextReactionsMap(item, user.uid, key), likes: [] });
+  };
+  const toggleNewsComments = async (item:any) => {
+    if (!user || !(canPostNews || item.authorId === user.uid)) return;
+    await updateDoc(doc(db,'news',item.id), { commentsClosed: !item.commentsClosed });
   };
   const toggleNewsLike = async (item:any) => {
     if (!canInteractWithNews(item)) return;
@@ -2088,7 +2160,7 @@ export default function App() {
     await updateDoc(doc(db,'news',item.id), {likes:next});
   };
   const addNewsComment = async (item:any) => {
-    if (!canInteractWithNews(item) || !newsCommentInputs[item.id]?.trim()) return;
+    if (!canInteractWithNews(item) || item.commentsClosed || !newsCommentInputs[item.id]?.trim()) return;
     const comments = Array.isArray(item.comments) ? item.comments : [];
     const {senderName} = getSenderInfo();
     await updateDoc(doc(db,'news',item.id), {comments:[...comments,{uid:user!.uid,name:senderName,text:newsCommentInputs[item.id].trim(),createdAt:new Date().toISOString()}]});
@@ -3129,17 +3201,224 @@ export default function App() {
     const sp: any = styled ? getNameStyleProps(prof.nameStyle || 'normal', prof.nameColor || '#2563eb') : { color: plainColor };
     return <span style={{ fontSize: size, fontWeight: 700, display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', ...sp }}>{shownName}</span>;
   };
-  const renderPrivateAvatar = (peerId: string, size: number) => {
+  const renderPrivateAvatar = (peerId: string, size: number, fallbackUrl?: string) => {
     const prof: any = liveUserProfiles[peerId] || {};
     return (
       <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: '#dfe3e8', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {prof.avatarUrl
-          ? <img src={prof.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        {(prof.avatarUrl || fallbackUrl)
+          ? <img src={prof.avatarUrl || fallbackUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c0-4.6 3.8-7.5 8.5-7.5s8.5 2.9 8.5 7.5z" /></svg>}
       </div>
     );
   };
   const PRIVATE_CHAT_BG = "#f4f5f7 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23dcdfe3' stroke-width='2'%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3Cpath d='M70 15l4 8 9 1-6 6 2 9-9-5-8 5 2-9-7-6 9-1z'/%3E%3Cpath d='M95 70h14M102 63v14'/%3E%3Crect x='20' y='75' width='18' height='14' rx='3'/%3E%3Cpath d='M60 95q8-10 16 0t16 0'/%3E%3C/g%3E%3C/svg%3E\")";
+
+  // ===== المنشورات (الأخبار + حائط الأصدقاء) بتصميم موحد =====
+  const G = '#6b7280';
+  const svgI = (children: React.ReactNode, size = 24, stroke = G, fill = 'none', sw = 1.9) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
+  );
+  const icoSmileG = svgI(<><circle cx="12" cy="12" r="9" /><path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2" /><circle cx="9.2" cy="10" r=".7" fill={G} /><circle cx="14.8" cy="10" r=".7" fill={G} /></>, 26, G, 'none', 1.8);
+  const icoCommentG = svgI(<path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" />, 26, G, 'none', 1.8);
+  const icoCommentOffG = svgI(<><path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" /><path d="M3 3l18 18" /></>, 26, '#9ca3af', 'none', 1.8);
+  const icoPeopleG = svgI(<><circle cx="9" cy="8" r="3.2" /><path d="M2.5 19c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5z" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 13.6c3 .1 5.3 1.7 5.3 4.9h-4.4c0-1.9-.3-3.5-.9-4.9z" /></>, 26, G, G, 0);
+  const icoDotsG = svgI(<><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></>, 26, G, G, 0);
+  const icoSearchC = svgI(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>, 26, '#13acd0', 'none', 2.4);
+  const icoCloseD = svgI(<path d="M5 5l14 14M19 5L5 19" />, 26, '#111827', 'none', 2.4);
+  const icoRefreshD = svgI(<><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v5h-5" /></>, 22, '#111827', 'none', 2.2);
+  const icoImageG = svgI(<><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M4 18l5-5 4 4 3-3 4 4" /></>, 28, G, 'none', 1.9);
+  const icoSlidersG = svgI(<><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h10M20 17h0" /><circle cx="16" cy="7" r="2.2" /><circle cx="10" cy="12" r="2.2" /><circle cx="17" cy="17" r="2.2" /></>, 28, G, 'none', 1.9);
+  const icoPlaneW = svgI(<><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>, 22, '#ffffff', 'none', 2);
+  const renderReactionIcon = (key: string, size = 26) => {
+    if (key === 'like') return <span style={{ width: size, height: size, borderRadius: '50%', background: '#1877f2', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#fff"><path d="M2 10h4v11H2zM8 21V10l4.5-8c1.4 0 2.5 1.1 2.5 2.5V9h5.2c1.2 0 2.1 1.1 1.9 2.3l-1.4 8c-.2 1-1 1.7-2 1.7H8z" /></svg></span>;
+    if (key === 'love') return <span style={{ width: size, height: size, borderRadius: '50%', background: '#e11d48', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.2-9.3-10C1.8 7.5 4 4.5 7 4.5c2 0 3.6 1 5 3 1.4-2 3-3 5-3 3 0 5.2 3 4.3 6.5C20 15.8 12 21 12 21z" /></svg></span>;
+    const r = REACTIONS.find(x => x.key === key);
+    return <span style={{ fontSize: size * 0.95, lineHeight: 1, flexShrink: 0 }}>{r ? r.emoji : '👍'}</span>;
+  };
+
+  const renderPostCard = (o: any) => {
+    const rx = getPostReactions(o.post);
+    const myKey = user ? rx[user.uid] : undefined;
+    const counts: Record<string, number> = {};
+    Object.values(rx).forEach(k => { counts[k] = (counts[k] || 0) + 1; });
+    const chips = REACTIONS.filter(r => counts[r.key]).sort((a, b) => counts[b.key] - counts[a.key]);
+    const total = Object.keys(rx).length;
+    const comments: any[] = o.comments || [];
+    const closed = !!o.post.commentsClosed;
+    const expanded = !!expandedComments[o.id];
+    const myReaction = myKey ? REACTIONS.find(r => r.key === myKey) : null;
+    const menuItems: { label: string; onClick: () => void; danger?: boolean }[] = [];
+    if (o.canManage && o.onToggleComments) menuItems.push({ label: closed ? '💬 فتح التعليقات' : '🔒 إغلاق التعليقات', onClick: o.onToggleComments });
+    if (o.onPin) menuItems.push({ label: o.pinned ? '📌 إلغاء التثبيت' : '📌 تثبيت المنشور', onClick: o.onPin });
+    if (o.onDelete) menuItems.push({ label: '🗑 حذف المنشور', onClick: o.onDelete, danger: true });
+    const canViewComments = !closed || comments.length > 0;
+    return (
+      <article key={o.id} style={{ padding: '14px 14px 4px', borderBottom: '1px solid #e5e7eb', background: '#fff', position: 'relative' }}>
+        {o.pinned && <div style={{ fontSize: 12, color: '#92400e', marginBottom: 6 }}>📌 منشور مثبت</div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {renderPrivateAvatar(o.authorId, 46, o.authorAvatar)}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(o.authorId, o.authorName, 17, '#111827')}</div>
+            <div style={{ fontSize: 13, color: '#8b95a1' }}>{fmtPostTime(o.createdAt)}</div>
+          </div>
+          {menuItems.length > 0 && (
+            <div style={{ position: 'relative' }}>
+              <button type="button" aria-label="خيارات المنشور" onClick={() => { setReactPickerFor(null); setPostMenuFor(postMenuFor === o.id ? null : o.id); }} style={{ background: 'transparent', border: 0, padding: 6, cursor: 'pointer', display: 'flex' }}>{icoDotsG}</button>
+              {postMenuFor === o.id && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 8, minWidth: 190, background: '#fff', borderRadius: 10, boxShadow: '0 6px 22px rgba(0,0,0,0.25)', overflow: 'hidden' }}>
+                  {menuItems.map((mi, i) => (
+                    <button key={i} type="button" onClick={() => { setPostMenuFor(null); mi.onClick(); }} style={{ width: '100%', padding: '13px 14px', border: 0, borderBottom: i < menuItems.length - 1 ? '1px solid #eee' : 0, background: '#fff', textAlign: 'right', fontSize: 15, cursor: 'pointer', color: mi.danger ? '#dc2626' : '#374151' }}>{mi.label}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {o.text ? <div style={{ fontSize: 17, lineHeight: 1.75, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: '12px 0 8px', color: '#111827' }}>{o.text}</div> : <div style={{ height: 8 }} />}
+        {o.image && <img src={o.image} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 460, borderRadius: 18, margin: '4px 0 10px', objectFit: 'cover' }} />}
+
+        {total > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '6px 0 4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {chips.map(r => (
+                <span key={r.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: '1px solid #d1d5db', borderRadius: 999, padding: '3px 12px 3px 7px', fontSize: 17, fontWeight: 700, color: '#111827', background: '#fff' }}>
+                  {renderReactionIcon(r.key, 28)}
+                  <span>{counts[r.key]}</span>
+                </span>
+              ))}
+            </div>
+            <button type="button" aria-label="من تفاعل" onClick={() => setReactorsFor(reactorsFor === o.id ? null : o.id)} style={{ background: 'transparent', border: 0, padding: 6, cursor: 'pointer', display: 'flex' }}>{icoPeopleG}</button>
+          </div>
+        )}
+        {reactorsFor === o.id && total > 0 && (
+          <div style={{ maxHeight: 170, overflowY: 'auto', background: '#f8fafc', borderRadius: 12, padding: '6px 10px', margin: '4px 0 6px' }}>
+            {Object.keys(rx).map(uid => (
+              <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0' }}>
+                {renderPrivateAvatar(uid, 30)}
+                <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(uid, 'مستخدم', 14, '#111827')}</div>
+                {renderReactionIcon(rx[uid], 22)}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'stretch', position: 'relative', marginTop: 2 }}>
+          <div style={{ flex: 1, position: 'relative', display: 'flex', justifyContent: 'center' }}>
+            <button type="button" disabled={!o.canInteract} onClick={() => { setPostMenuFor(null); setReactPickerFor(reactPickerFor === o.id ? null : o.id); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, padding: '12px 10px', fontSize: 18, fontWeight: 700, color: myReaction ? myReaction.color : (o.canInteract ? '#1f2937' : '#cbd5e1'), cursor: o.canInteract ? 'pointer' : 'default' }}>
+              <span>{myReaction ? myReaction.label : 'تفاعل'}</span>
+              {myKey ? renderReactionIcon(myKey, 26) : icoSmileG}
+            </button>
+            {reactPickerFor === o.id && (
+              <div style={{ position: 'absolute', bottom: '100%', right: 6, zIndex: 8, display: 'flex', gap: 4, background: '#fff', borderRadius: 999, padding: '6px 10px', boxShadow: '0 6px 22px rgba(0,0,0,0.28)' }}>
+                {REACTIONS.map(r => (
+                  <button key={r.key} type="button" aria-label={r.label} onClick={() => { setReactPickerFor(null); o.onReact(r.key); }} style={{ background: myKey === r.key ? '#e0f2fe' : 'transparent', border: 0, borderRadius: '50%', width: 40, height: 40, fontSize: 25, cursor: 'pointer', lineHeight: 1 }}>{r.emoji}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+            <button type="button" disabled={!canViewComments} onClick={() => setExpandedComments(v => ({ ...v, [o.id]: !v[o.id] }))} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, padding: '12px 10px', fontSize: 18, fontWeight: 700, color: closed ? '#9ca3af' : '#1f2937', cursor: canViewComments ? 'pointer' : 'default' }}>
+              <span>{closed ? 'التعليقات مغلقة' : `تعليق ${comments.length}`}</span>
+              {closed ? icoCommentOffG : icoCommentG}
+            </button>
+          </div>
+        </div>
+
+        {expanded && (
+          <div style={{ borderTop: '1px solid #f1f5f9', padding: '8px 0 10px' }}>
+            {comments.map((c: any, i: number) => (
+              <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8 }}>
+                {renderPrivateAvatar(c.uid, 32)}
+                <div style={{ background: '#f1f3f5', borderRadius: 14, padding: '6px 12px', minWidth: 0, maxWidth: '85%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(c.uid, c.name, 14, '#111827')}</div>
+                    <span style={{ fontSize: 11, color: '#9aa5ad' }}>{fmtPostTime(c.createdAt)}</span>
+                  </div>
+                  <div style={{ fontSize: 15, lineHeight: 1.55, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{c.text}</div>
+                </div>
+              </div>
+            ))}
+            {!closed && o.canInteract && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input value={o.commentInput} onChange={e => o.setCommentInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') o.onSendComment(); }} placeholder="اكتب تعليقاً..." style={{ flex: 1, minWidth: 0, border: 0, background: '#f1f3f5', borderRadius: 22, padding: '11px 16px', fontSize: 15, outline: 'none', direction: 'rtl' }} />
+                <button type="button" onClick={o.onSendComment} style={{ border: 0, background: '#13acd0', color: '#fff', borderRadius: 22, padding: '10px 18px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>إرسال</button>
+              </div>
+            )}
+            {closed && <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>التعليقات مغلقة على هذا المنشور</div>}
+          </div>
+        )}
+      </article>
+    );
+  };
+
+  const renderPostComposer = (c: any) => {
+    const canPublish = !!(String(c.value || '').trim() || c.image);
+    const rows = Math.min(8, Math.max(1, String(c.value || '').split('\n').length + Math.floor(String(c.value || '').length / 38)));
+    return (
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid #e5e7eb', background: '#fff' }}>
+        <input type="file" ref={c.fileRef} accept="image/*" style={{ display: 'none' }} onChange={c.onFile} />
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          {user && renderPrivateAvatar(user.uid, 46, profileAvatar)}
+          <textarea value={c.value} rows={rows} onChange={e => c.setValue(e.target.value)} placeholder={c.placeholder} style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', background: '#f1f3f5', border: '1px solid #d1d5db', borderRadius: 24, padding: '12px 18px', fontSize: 17, outline: 'none', resize: 'none', direction: 'rtl', fontFamily: 'inherit', minHeight: 46 }} />
+        </div>
+        {c.image && (
+          <div style={{ position: 'relative', margin: '10px 0 0 0', display: 'inline-block' }}>
+            <img src={c.image} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 200, borderRadius: 14 }} />
+            <button type="button" aria-label="إزالة الصورة" onClick={c.onClearImage} style={{ position: 'absolute', top: 6, left: 6, width: 30, height: 30, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          </div>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22, paddingRight: 8 }}>
+            <button type="button" aria-label="إضافة صورة" onClick={() => c.fileRef.current?.click()} style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', display: 'flex' }}>{icoImageG}</button>
+            <button type="button" aria-label="خيارات المنشور" onClick={() => setComposeOptionsOpen(v => !v)} style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', display: 'flex' }}>{icoSlidersG}</button>
+            {c.closedComments && <span style={{ fontSize: 12, color: '#9ca3af' }}>🔒 التعليقات مغلقة</span>}
+          </div>
+          <button type="button" disabled={!canPublish} onClick={c.onPublish} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, border: 0, borderRadius: 12, padding: '11px 24px', fontSize: 17, fontWeight: 700, color: '#fff', background: canPublish ? '#13acd0' : '#8fd8ee', cursor: canPublish ? 'pointer' : 'default' }}>
+            <span>نشر</span>{icoPlaneW}
+          </button>
+        </div>
+        {composeOptionsOpen && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '10px 12px', background: '#f8fafc', borderRadius: 12, fontSize: 15, color: '#374151', cursor: 'pointer' }}>
+            <input type="checkbox" checked={c.closedComments} onChange={e => c.setClosedComments(e.target.checked)} style={{ width: 20, height: 20 }} />
+            <span>إغلاق التعليقات على هذا المنشور</span>
+          </label>
+        )}
+      </div>
+    );
+  };
+
+  const renderSocialPage = (cfg: any) => {
+    const q = postSearchText.trim().toLowerCase();
+    const list = q ? cfg.items.filter((it: any) => cfg.searchMatch(it, q)) : cfg.items;
+    const closeAll = () => { setPostSearchOpen(false); setPostSearchText(''); setPostMenuFor(null); setReactPickerFor(null); setReactorsFor(null); setComposeOptionsOpen(false); cfg.onClose(); };
+    return (
+      <div style={{ position: 'fixed', left: 0, right: 0, top: 0, bottom: currentView === 'chat' ? '42px' : 0, zIndex: cfg.zIndex, background: '#ffffff', display: 'flex', flexDirection: 'column', direction: 'rtl' }}>
+        {(postMenuFor || reactPickerFor) && <div onClick={() => { setPostMenuFor(null); setReactPickerFor(null); }} style={{ position: 'absolute', inset: 0, zIndex: 5 }} />}
+        <div style={{ flexShrink: 0, background: '#ffffff', borderBottom: '1px solid #e5e7eb', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 58, padding: '0 14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+              <button type="button" aria-label="إغلاق" onClick={closeAll} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
+              <button type="button" aria-label="بحث" onClick={() => { setPostSearchOpen(v => !v); setPostSearchText(''); }} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
+              {cfg.showRefresh && <button type="button" aria-label="تحديث الصفحة" onClick={() => window.location.reload()} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoRefreshD}</button>}
+            </div>
+            <span style={{ fontSize: 20, fontWeight: 700, color: '#111827' }}>{cfg.title}</span>
+          </div>
+          {postSearchOpen && (
+            <div style={{ padding: '0 14px 10px' }}>
+              <input autoFocus value={postSearchText} onChange={e => setPostSearchText(e.target.value)} placeholder="بحث في المنشورات" style={{ width: '100%', boxSizing: 'border-box', border: 0, background: '#f1f3f5', borderRadius: 22, padding: '11px 16px', fontSize: 15, outline: 'none', direction: 'rtl' }} />
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          {cfg.composer}
+          {list.length === 0
+            ? <div style={{ textAlign: 'center', padding: '40px 14px', color: '#9aa5ad', fontSize: 15 }}>{q ? 'لا توجد نتائج.' : cfg.emptyText}</div>
+            : <>{list.map((it: any) => cfg.renderItem(it))}<div style={{ textAlign: 'center', color: '#9aa5ad', padding: '18px 0 26px', fontSize: 15 }}>لا توجد منشورات أخرى</div></>}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="video-theme" style={{ height: '100dvh', width: '100vw', display: 'flex', flexDirection: 'column', backgroundColor: '#003d43', overflow: 'hidden', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, boxSizing: 'border-box' }}>
@@ -3906,56 +4185,48 @@ export default function App() {
       )}
 
 
-      {showWallModal && user && (
-        <div style={{position:'fixed',inset:0,zIndex:280,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'flex-start',direction:'rtl'}} onClick={()=>setShowWallModal(false)}>
-          <div onClick={e=>e.stopPropagation()} style={{width:'86%',maxWidth:'430px',height:'100%',background:'#fff',display:'flex',flexDirection:'column',boxShadow:'-8px 0 25px rgba(0,0,0,.2)'}}>
-            <div style={{height:'50px',background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px'}}><b style={{fontSize:'14px'}}>حائط الأصدقاء</b><button onClick={()=>setShowWallModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'28px'}}>×</button></div>
-            <div style={{padding:'10px',borderBottom:'1px solid #ddd'}}><textarea value={wallInput} onChange={e=>setWallInput(e.target.value)} placeholder='اكتب منشوراً على حائطك...' style={{width:'100%',minHeight:'70px',resize:'none',border:'1px solid #ddd',borderRadius:'9px',padding:'8px',fontSize:'12px',outline:'none',direction:'rtl'}}/><button onClick={addWallPost} style={{marginTop:'6px',background:'#16a34a',color:'#fff',border:0,borderRadius:'7px',padding:'7px 14px',fontSize:'11px'}}>نشر</button></div>
-            <div style={{flex:1,overflowY:'auto',padding:'8px'}}>{wallPosts.map(p=><div key={p.id} style={{border:'1px solid #e2e8f0',borderRadius:'9px',padding:'9px',marginBottom:'8px',background:'#fff'}}><div style={{display:'flex',justifyContent:'space-between',fontSize:'11px',fontWeight:'bold'}}><span>{p.userName}</span>{(isOwner || p.userId===user.uid)&&<button onClick={()=>deleteWallPost(p.id)} style={{border:0,background:'none',color:'#dc2626',fontSize:'12px'}}>حذف</button>}</div><div style={{fontSize:'12px',margin:'7px 0',lineHeight:1.6}}>{p.text}</div><div style={{display:'flex',gap:'6px',alignItems:'center',borderTop:'1px solid #f1f5f9',paddingTop:'6px'}}><button onClick={()=>toggleWallLike(p)} style={{border:0,background:'none',fontSize:'11px',color:(p.likes||[]).includes(user.uid)?'#2563eb':'#64748b'}}>👍 {(p.likes||[]).length}</button><span style={{fontSize:'10px',color:'#64748b'}}>💬 {(p.comments||[]).length}</span></div>{(p.comments||[]).map((c:any,i:number)=><div key={i} style={{fontSize:'10px',background:'#f8fafc',padding:'5px',borderRadius:'5px',marginTop:'4px'}}><b>{c.name}:</b> {c.text}</div>)}<div style={{display:'flex',gap:'5px',marginTop:'6px'}}><input value={wallCommentInputs[p.id]||''} onChange={e=>setWallCommentInputs(v=>({...v,[p.id]:e.target.value}))} placeholder='اكتب تعليقاً...' style={{flex:1,border:'1px solid #ddd',borderRadius:'6px',padding:'5px',fontSize:'10px',outline:'none'}}/><button onClick={()=>addWallComment(p)} style={{border:0,background:'#0284c7',color:'#fff',borderRadius:'6px',padding:'4px 8px',fontSize:'10px'}}>تعليق</button></div></div>)}</div>
-          </div>
-        </div>
-      )}
+      {showWallModal && user && renderSocialPage({
+        title: 'حائط الأصدقاء', zIndex: 280, showRefresh: false, onClose: () => setShowWallModal(false),
+        items: wallPosts, emptyText: 'لا توجد منشورات بعد. اكتب أول منشور!',
+        searchMatch: (p: any, q: string) => String(p.text || '').toLowerCase().includes(q) || String(p.userName || '').toLowerCase().includes(q),
+        composer: renderPostComposer({
+          value: wallInput, setValue: setWallInput, placeholder: 'كتابة منشور جديد', image: wallImage, fileRef: wallImageInputRef,
+          onFile: (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) compressAndUploadImage(f, 900, 900, (b64) => setWallImage(b64)); e.target.value = ''; },
+          onClearImage: () => setWallImage(''), closedComments: composeCommentsClosed, setClosedComments: setComposeCommentsClosed, onPublish: addWallPost
+        }),
+        renderItem: (p: any) => renderPostCard({
+          id: p.id, post: p, authorId: p.userId, authorName: p.userName, authorAvatar: '', createdAt: p.createdAt, text: p.text, image: p.image,
+          canInteract: true, canManage: true,
+          onReact: (k: string) => reactWall(p, k), onToggleComments: () => toggleWallComments(p),
+          onDelete: (isOwner || p.userId === user.uid) ? () => deleteWallPost(p.id) : undefined,
+          comments: Array.isArray(p.comments) ? p.comments : [],
+          commentInput: wallCommentInputs[p.id] || '', setCommentInput: (v: string) => setWallCommentInputs(s => ({ ...s, [p.id]: v })), onSendComment: () => addWallComment(p)
+        })
+      })}
 
-      {showNewsModal && (
-        <div style={{position:'fixed',inset:0,zIndex:281,background:'#f8fafc',display:'flex',flexDirection:'column',direction:'rtl'}}><button type="button" onClick={()=>window.location.reload()} style={{margin:'6px 8px',alignSelf:'flex-start',border:0,borderRadius:'7px',background:'#e2e8f0',color:'#334155',padding:'5px 10px',fontSize:'10px',cursor:'pointer'}}>⟳ تحديث الصفحة</button>
-          <div style={{height:'52px',flexShrink:0,background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px'}}>
-            <b style={{fontSize:'15px'}}>الأخبار</b>
-            <button onClick={()=>setShowNewsModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'27px',cursor:'pointer'}}>×</button>
-          </div>
-          {(isOwner || isSuperAdmin) && <div style={{background:'#fff',padding:'8px',borderBottom:'1px solid #e2e8f0'}}>
-            <textarea value={newsInput} onChange={e=>setNewsInput(e.target.value)} placeholder='اكتب خبراً...' style={{width:'100%',minHeight:'55px',boxSizing:'border-box',border:'1px solid #cbd5e1',borderRadius:'8px',padding:'7px',fontSize:'11px',resize:'none',outline:'none'}}/>
-            <button onClick={addNewsPost} style={{marginTop:'5px',background:'#16a34a',color:'#fff',border:0,borderRadius:'7px',padding:'6px 14px',fontSize:'10px',cursor:'pointer'}}>نشر الخبر</button>
-          </div>}
-          <div style={{flex:1,overflowY:'auto',padding:'10px'}}>
-            {newsItems.length===0 ? <div style={{textAlign:'center',padding:'40px',color:'#64748b',fontSize:'12px'}}>لا توجد أخبار حالياً.</div> : newsItems.map(n=>{
-              const likes=Array.isArray(n.likes)?n.likes:[]; const comments=Array.isArray(n.comments)?n.comments:[]; const interact=canInteractWithNews(n);
-              const liveNewsAuthor = liveUserProfiles[n.authorId] || {};
-              const newsAuthorName = liveNewsAuthor.displayName || liveNewsAuthor.userName || liveNewsAuthor.name || n.authorName || 'الإدارة';
-              const newsAuthorRole = normalizeRole(liveNewsAuthor.role || n.authorRole || 'Member');
-              const roleLabel = newsAuthorRole === 'Site Owner' ? 'صاحب الموقع' : newsAuthorRole === 'Owner' ? 'Owner' : newsAuthorRole === 'Super Admin' ? 'سوبر أدمن' : newsAuthorRole === 'Admin' ? 'أدمن' : newsAuthorRole === 'Premium' ? 'مميز' : (newsAuthorRole || 'عضو');
-              const newsAuthorColor = liveNewsAuthor.nameColor || liveNewsAuthor.color || n.authorNameColor || '#2563eb';
-              const newsAuthorStyle = getNameStyleProps(liveNewsAuthor.nameStyle || 'normal', newsAuthorColor);
-              const newsAuthorRank = liveNewsAuthor.rankName || liveNewsAuthor.customRank || liveNewsAuthor.rank || liveNewsAuthor.badge || roleLabel;
-              return <article key={n.id} style={{background:'#fff',border:'1px solid #e2e8f0',borderRadius:'10px',padding:'10px',marginBottom:'9px',boxShadow:'0 1px 3px rgba(0,0,0,.05)',borderRight:n.pinned?'3px solid #eab308':'1px solid #e2e8f0'}}>
-                {n.pinned&&<div style={{fontSize:'10px',color:'#92400e',marginBottom:'5px'}}>📌 منشور مثبت</div>}
-                <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
-                  <div style={{width:'40px',height:'40px',borderRadius:'50%',overflow:'hidden',background:'#e2e8f0',flexShrink:0}}>{n.authorAvatar?<img src={n.authorAvatar} alt='' style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',fontSize:'18px'}}>👤</span>}</div>
-                  <div style={{minWidth:0,display:'flex',flexDirection:'column',alignItems:'flex-start',gap:'2px'}}><div style={{fontSize:'12px',fontWeight:'800',color:newsAuthorColor,display:'inline-flex',alignItems:'center',flexWrap:'wrap',gap:'4px'}}><span style={newsAuthorStyle}>{newsAuthorName}</span></div><div style={{fontSize:'9px',color:'#64748b',display:'flex',alignItems:'center',gap:'4px'}}><span>{newsAuthorRank}</span>{liveNewsAuthor.flag||liveNewsAuthor.countryFlag ? <span>{liveNewsAuthor.flag||liveNewsAuthor.countryFlag}</span> : null}</div></div>
-                </div>
-                {n.image&&<img src={n.image} alt='' style={{width:'100%',maxHeight:'280px',objectFit:'cover',borderRadius:'7px',marginBottom:'7px'}}/>}
-                <div style={{fontSize:'12px',lineHeight:1.7,whiteSpace:'pre-wrap'}}>{n.text}</div>
-                <div style={{display:'flex',alignItems:'center',gap:'12px',borderTop:'1px solid #f1f5f9',marginTop:'8px',paddingTop:'7px'}}>
-                  <button onClick={()=>toggleNewsLike(n)} disabled={!interact} style={{border:0,background:'none',fontSize:'11px',color:likes.includes(user?.uid)?'#2563eb':interact?'#475569':'#cbd5e1',cursor:interact?'pointer':'default'}}>👍 {likes.length}</button>
-                  <span style={{fontSize:'10px',color:'#64748b'}}>💬 {comments.length}</span>
-                  {isOwner&&<><button onClick={()=>toggleNewsPin(n)} style={{marginRight:'auto',border:0,background:'#fef3c7',color:'#92400e',borderRadius:'5px',padding:'4px 7px',fontSize:'9px'}}>{n.pinned?'إلغاء التثبيت':'تثبيت'}</button><button onClick={()=>deleteNewsPost(n.id)} style={{border:0,background:'#fee2e2',color:'#b91c1c',borderRadius:'5px',padding:'4px 7px',fontSize:'9px'}}>حذف</button></>}
-                </div>
-                {comments.map((c:any,i:number)=><div key={i} style={{fontSize:'10px',background:'#f8fafc',padding:'5px 7px',borderRadius:'5px',marginTop:'5px'}}><b>{c.name}:</b> {c.text}</div>)}
-                {interact&&<div style={{display:'flex',gap:'5px',marginTop:'6px'}}><input value={newsCommentInputs[n.id]||''} onChange={e=>setNewsCommentInputs(v=>({...v,[n.id]:e.target.value}))} placeholder='اكتب تعليقاً...' style={{flex:1,border:'1px solid #ddd',borderRadius:'6px',padding:'6px',fontSize:'10px',outline:'none'}}/><button onClick={()=>addNewsComment(n)} style={{border:0,background:'#0284c7',color:'#fff',borderRadius:'6px',padding:'4px 9px',fontSize:'10px'}}>تعليق</button></div>}
-              </article>
-            })}
-          </div>
-        </div>
-      )}
+      {showNewsModal && renderSocialPage({
+        title: 'الأخبار', zIndex: 281, showRefresh: true, onClose: () => setShowNewsModal(false),
+        items: newsItems, emptyText: 'لا توجد أخبار حالياً.',
+        searchMatch: (n: any, q: string) => String(n.text || '').toLowerCase().includes(q) || String(n.authorName || '').toLowerCase().includes(q),
+        composer: canPostNews ? renderPostComposer({
+          value: newsInput, setValue: setNewsInput, placeholder: 'كتابة منشور جديد', image: newsImage, fileRef: newsImageInputRef,
+          onFile: (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) compressAndUploadImage(f, 900, 900, (b64) => setNewsImage(b64)); e.target.value = ''; },
+          onClearImage: () => setNewsImage(''), closedComments: composeCommentsClosed, setClosedComments: setComposeCommentsClosed, onPublish: addNewsPost
+        }) : null,
+        renderItem: (n: any) => {
+          const live: any = liveUserProfiles[n.authorId] || {};
+          const mine = Boolean(user && (isOwner || n.authorId === user.uid));
+          return renderPostCard({
+            id: n.id, post: n, authorId: n.authorId, authorName: live.displayName || live.userName || live.name || n.authorName || 'الإدارة', authorAvatar: n.authorAvatar, createdAt: n.createdAt, text: n.text, image: n.image, pinned: n.pinned,
+            canInteract: canInteractWithNews(n), canManage: mine || canPostNews,
+            onReact: (k: string) => reactNews(n, k), onToggleComments: () => toggleNewsComments(n),
+            onDelete: mine ? () => deleteNewsPost(n) : undefined,
+            onPin: isOwner ? () => toggleNewsPin(n) : undefined,
+            comments: Array.isArray(n.comments) ? n.comments : [],
+            commentInput: newsCommentInputs[n.id] || '', setCommentInput: (v: string) => setNewsCommentInputs(s => ({ ...s, [n.id]: v })), onSendComment: () => addNewsComment(n)
+          });
+        }
+      })}
 
       {showVipModal && (
         <div style={{position:'fixed',inset:0,zIndex:282,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'center',direction:'rtl',padding:'10px'}} onClick={()=>setShowVipModal(false)}>
