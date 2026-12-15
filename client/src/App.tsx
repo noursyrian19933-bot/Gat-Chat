@@ -127,6 +127,37 @@ const getContrastTextColor = (hex: string) => {
 };
 
 
+// ===== الرسائل الخاصة: مساعدات الوقت وعلامات الصح =====
+const toDateSafe = (ts: any): Date => (ts && ts.toDate ? ts.toDate() : (ts && ts.seconds ? new Date(ts.seconds * 1000) : new Date()));
+const fmtClock = (d: Date) => {
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const ap = h >= 12 ? 'م' : 'ص';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ap}`;
+};
+const fmtMsgTime = (ts: any) => fmtClock(toDateSafe(ts));
+const fmtListTime = (ts: any) => {
+  if (!ts) return '';
+  const d = toDateSafe(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return fmtClock(d);
+  const diffDays = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+  if (diffDays === 1) return 'أمس';
+  if (diffDays > 1 && diffDays < 7) return ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+};
+// صح واحدة = أُرسلت (الطرف الآخر خارج الشات) | صحّان عاديتان = وصلت (الطرف الآخر متصل) | صحّان زرقاوان = قُرئت
+const PrivateTicks = ({ state, idle, read, size = 16 }: { state: 'sent' | 'delivered' | 'read'; idle: string; read: string; size?: number }) => {
+  const color = state === 'read' ? read : idle;
+  const label = state === 'read' ? 'تمت القراءة' : state === 'delivered' ? 'تم الاستلام' : 'تم الإرسال';
+  return (
+    <svg role="img" aria-label={label} width={size} height={Math.round(size * 0.67)} viewBox="0 0 18 12" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      {state === 'sent' ? <path d="M3 6.5l3.5 3.5L15 1.8" /> : <><path d="M1.5 6.5L5 10l8-8.2" /><path d="M7 8.8l1.2 1.2L16.5 1.8" /></>}
+    </svg>
+  );
+};
+
 const getNameStyleProps = (style: string, color: string) => {
   const chosen = color || '#2563eb';
   switch (style) {
@@ -536,6 +567,9 @@ export default function App() {
 
   const [activePrivateChat, setActivePrivateChat] = useState<{ peerId: string; peerName: string; accessMode?: string } | null>(null);
   const [showPrivateChatMenu, setShowPrivateChatMenu] = useState(false);
+  const [privateFullScreen, setPrivateFullScreen] = useState(false);
+  const [showPrivateListMenu, setShowPrivateListMenu] = useState(false);
+  const privateDeliveredKeysRef = useRef<Set<string>>(new Set());
   const [privateMessages, setPrivateMessages] = useState<Array<any>>([]);
   const privateOlderMessagesRef = useRef<Record<string, any[]>>({});
   const privateFirstDocRef = useRef<Record<string, any>>({});
@@ -964,8 +998,38 @@ export default function App() {
       privateConversationsCursorRef.current = snapshot.docs.length ? snapshot.docs[snapshot.docs.length - 1] : null;
       setHasMorePrivateConversations(snapshot.docs.length === 20);
       setPrivateConversations(snapshot.docs.map(docSnap => ({ id: docSnap.id, ...(docSnap.data() as any) })));
+      // وصول الرسائل: بمجرد أن يكون المستقبل متصلاً بالموقع تُعلَّم رسائله الجديدة كـ "تم الاستلام" (صحّان عاديتان عند المرسل).
+      snapshot.docChanges().forEach(ch => {
+        if (ch.type === 'removed') return;
+        const d: any = ch.doc.data();
+        const unread = Number(d.unreadCount || 0);
+        if (unread <= 0) return;
+        const key = `${ch.doc.id}_${d.lastMessageTime?.seconds || 0}_${unread}`;
+        if (privateDeliveredKeysRef.current.has(key)) return;
+        privateDeliveredKeysRef.current.add(key);
+        void markPrivateDelivered(ch.doc.id, unread);
+      });
     });
   }, [user]);
+
+  const markPrivateDelivered = async (peerId: string, unread: number) => {
+    if (!user || !peerId) return;
+    try {
+      const chatId = [user.uid, peerId].sort().join('_');
+      const snap = await getDocs(query(collection(db, 'private_messages', chatId, 'messages'), orderBy('createdAt', 'asc'), limitToLast(Math.min(20, unread + 2))));
+      let marked = 0;
+      await Promise.all(snap.docs.map(async (m) => {
+        const data: any = m.data();
+        if (data.senderId === peerId && !data.deliveredToUid && !data.readByUid) {
+          marked++;
+          await updateDoc(m.ref, { deliveredToUid: user.uid }).catch(() => {});
+        }
+      }));
+      if (marked > 0) {
+        await updateDoc(doc(db, 'users', peerId, 'private_chats', user.uid), { lastStatus: 'delivered' }).catch(() => {});
+      }
+    } catch (e) { console.warn('markPrivateDelivered', e); }
+  };
 
   const loadMorePrivateConversations = async () => {
     if (!user || !privateConversationsCursorRef.current || !hasMorePrivateConversations || loadingMorePrivateConversations) return;
@@ -987,11 +1051,16 @@ export default function App() {
       setHasMorePrivateMessages(snapshot.docs.length === 20);
       const latest = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
       // Mark messages from the other member as read while this private chat is open.
+      let markedRead = 0;
       latest.forEach((m: any) => {
         if (m.senderId && m.senderId !== user.uid && m.readByUid !== user.uid) {
-          updateDoc(doc(db, 'private_messages', chatId, 'messages', m.id), { readByUid: user.uid }).catch(() => {});
+          markedRead++;
+          updateDoc(doc(db, 'private_messages', chatId, 'messages', m.id), { readByUid: user.uid, deliveredToUid: user.uid }).catch(() => {});
         }
       });
+      if (markedRead > 0) {
+        updateDoc(doc(db, 'users', activePrivateChat.peerId, 'private_chats', user.uid), { lastStatus: 'read' }).catch(() => {});
+      }
       const older = privateOlderMessagesRef.current[chatId] || [];
       const map = new Map<string, any>();
       older.forEach(m => map.set(m.id, m)); latest.forEach(m => map.set(m.id, m));
@@ -2045,6 +2114,8 @@ export default function App() {
         peerId: activePrivateChat.peerId,
         peerName: activePrivateChat.peerName,
         lastMessage: textMsg,
+        lastSenderId: user.uid,
+        lastStatus: 'sent',
         lastMessageTime: serverTimestamp(),
         unreadCount: 0
       }, { merge: true });
@@ -2060,6 +2131,7 @@ export default function App() {
         peerId: user.uid,
         peerName: senderName,
         lastMessage: textMsg,
+        lastSenderId: user.uid,
         lastMessageTime: serverTimestamp(),
         unreadCount: currentUnread + 1
       }, { merge: true });
@@ -2081,10 +2153,10 @@ export default function App() {
         createdAt: serverTimestamp()
       });
       const ownRef = doc(db, 'users', user.uid, 'private_chats', activePrivateChat.peerId);
-      await setDoc(ownRef, { peerId: activePrivateChat.peerId, peerName: activePrivateChat.peerName, lastMessage: preview, lastMessageTime: serverTimestamp(), unreadCount: 0 }, { merge: true });
+      await setDoc(ownRef, { peerId: activePrivateChat.peerId, peerName: activePrivateChat.peerName, lastMessage: preview, lastSenderId: user.uid, lastStatus: 'sent', lastMessageTime: serverTimestamp(), unreadCount: 0 }, { merge: true });
       const peerRef = doc(db, 'users', activePrivateChat.peerId, 'private_chats', user.uid);
       const peerSnap = await getDoc(peerRef);
-      await setDoc(peerRef, { peerId: user.uid, peerName: senderName, lastMessage: preview, lastMessageTime: serverTimestamp(), unreadCount: (peerSnap.exists() ? Number(peerSnap.data().unreadCount || 0) : 0) + 1 }, { merge: true });
+      await setDoc(peerRef, { peerId: user.uid, peerName: senderName, lastMessage: preview, lastSenderId: user.uid, lastMessageTime: serverTimestamp(), unreadCount: (peerSnap.exists() ? Number(peerSnap.data().unreadCount || 0) : 0) + 1 }, { merge: true });
       setPrivateRecordingData(null);
     } catch (err) {
       console.error('sendPrivateMedia error:', err);
@@ -2996,6 +3068,39 @@ export default function App() {
   const isViewerOwner = user && (user.email || '').trim().toLowerCase() === ownerEmailClean;
   const canModifyTargetName = isSuperAdmin && (!isTargetProfileOwner || isViewerOwner);
 
+  // ===== الرسائل الخاصة: واجهة النصف شاشة / الشاشة الكاملة =====
+  const privateSheetPos: React.CSSProperties = privateFullScreen ? { top: 0, bottom: 0 } : { top: '50%', bottom: 0 };
+  const icoX = (<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>);
+  const icoDots = (<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>);
+  const icoMax = (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>);
+  const icoMin = (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>);
+  const icoBack = (<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16M14 6l6 6-6 6" /></svg>);
+  const privateIconBtn: React.CSSProperties = { background: 'transparent', border: 0, padding: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  const privateHeaderActions = (onDots: () => void) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <button type="button" aria-label={privateFullScreen ? 'تصغير إلى نصف الشاشة' : 'تكبير إلى شاشة كاملة'} onClick={() => setPrivateFullScreen(v => !v)} style={privateIconBtn}>{privateFullScreen ? icoMin : icoMax}</button>
+      <button type="button" aria-label="المزيد" onClick={onDots} style={privateIconBtn}>{icoDots}</button>
+    </div>
+  );
+  const renderPrivateName = (peerId: string, fallback: string, size: number, plainColor: string) => {
+    const prof: any = liveUserProfiles[peerId] || {};
+    const shownName = prof.displayName || prof.userName || prof.name || fallback || 'مستخدم';
+    const styled = canDisplayProfileCustomization(prof);
+    const sp: any = styled ? getNameStyleProps(prof.nameStyle || 'normal', prof.nameColor || '#2563eb') : { color: plainColor };
+    return <span style={{ fontSize: size, fontWeight: 700, display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', ...sp }}>{shownName}</span>;
+  };
+  const renderPrivateAvatar = (peerId: string, size: number) => {
+    const prof: any = liveUserProfiles[peerId] || {};
+    return (
+      <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: '#dfe3e8', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {prof.avatarUrl
+          ? <img src={prof.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          : <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c0-4.6 3.8-7.5 8.5-7.5s8.5 2.9 8.5 7.5z" /></svg>}
+      </div>
+    );
+  };
+  const PRIVATE_CHAT_BG = "#f4f5f7 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23dcdfe3' stroke-width='2'%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3Cpath d='M70 15l4 8 9 1-6 6 2 9-9-5-8 5 2-9-7-6 9-1z'/%3E%3Cpath d='M95 70h14M102 63v14'/%3E%3Crect x='20' y='75' width='18' height='14' rx='3'/%3E%3Cpath d='M60 95q8-10 16 0t16 0'/%3E%3C/g%3E%3C/svg%3E\")";
+
   return (
     <div className="video-theme" style={{ height: '100dvh', width: '100vw', display: 'flex', flexDirection: 'column', backgroundColor: '#003d43', overflow: 'hidden', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, boxSizing: 'border-box' }}>
       <style>{`
@@ -3141,7 +3246,7 @@ export default function App() {
                   position: 'absolute',
                   top: `${videoPos.y}px`,
                   left: `${videoPos.x}px`,
-                  zIndex: 100,
+                  zIndex: 140,
                   backgroundColor: '#0f172a',
                   borderRadius: '10px',
                   boxShadow: '0 8px 25px rgba(0,0,0,0.5)',
@@ -3472,38 +3577,75 @@ export default function App() {
       </div>
 
       {activePrivateChat && (
-        <div style={{ position: 'fixed', top: '50%', bottom: '60px', left: 0, right: 0, backgroundColor: '#ffffff', zIndex: 130, display: 'flex', flexDirection: 'column', boxShadow: '0 -10px 25px rgba(0,0,0,0.3)', borderTop: '2px solid #0b141a', overflow: 'hidden', direction: 'rtl' }}>
-          
-          <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-            <span style={{ fontWeight: 'bold', fontSize: '14px' }}>{activePrivateChat.peerName}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <button type="button" onClick={() => setShowPrivateChatMenu(v => !v)} style={{fontSize:'16px',cursor:'pointer',background:'transparent',border:0,color:'#fff'}}>⚙</button>
-              <button onClick={() => setActivePrivateChat(null)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+        <div style={{ position: 'fixed', left: 0, right: 0, ...privateSheetPos, zIndex: 130, background: '#f4f5f7', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(0,0,0,0.35)', overflow: 'hidden', direction: 'rtl' }}>
+
+          <div style={{ background: '#04252e', color: '#ffffff', padding: '0 10px', paddingTop: privateFullScreen ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                <button type="button" aria-label="رجوع" onClick={() => { setActivePrivateChat(null); setShowPrivateChatMenu(false); setShowMessagesModal(true); }} style={privateIconBtn}>{icoBack}</button>
+                {renderPrivateAvatar(activePrivateChat.peerId, 40)}
+                <div style={{ minWidth: 0, overflow: 'hidden', padding: '2px 3px' }}>{renderPrivateName(activePrivateChat.peerId, activePrivateChat.peerName, 18, '#ffffff')}</div>
+              </div>
+              {privateHeaderActions(() => setShowPrivateChatMenu(v => !v))}
             </div>
           </div>
 
-          {showPrivateChatMenu && <div style={{position:'absolute',top:48,left:70,zIndex:5,width:220,background:'#fff',borderRadius:8,boxShadow:'0 4px 16px #0003',color:'#555',overflow:'hidden'}}>
-            <button type="button" onClick={closeMyPrivateMessages} style={{width:'100%',padding:14,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',fontSize:14,cursor:'pointer'}}>🔕 غلق الخاص</button>
-            <button type="button" onClick={deleteActivePrivateConversation} style={{width:'100%',padding:14,border:0,background:'#fff',textAlign:'right',fontSize:14,cursor:'pointer'}}>🗑 حذف المحادثة</button>
+          {showPrivateChatMenu && <div style={{ position: 'absolute', top: privateFullScreen ? 'calc(56px + env(safe-area-inset-top, 0px))' : 56, left: 10, zIndex: 5, width: 220, background: '#fff', borderRadius: 8, boxShadow: '0 4px 16px #0003', color: '#555', overflow: 'hidden' }}>
+            <button type="button" onClick={closeMyPrivateMessages} style={{ width: '100%', padding: 14, border: 0, borderBottom: '1px solid #eee', background: '#fff', textAlign: 'right', fontSize: 14, cursor: 'pointer' }}>🔕 غلق الخاص</button>
+            <button type="button" onClick={deleteActivePrivateConversation} style={{ width: '100%', padding: 14, border: 0, background: '#fff', textAlign: 'right', fontSize: 14, cursor: 'pointer' }}>🗑 حذف المحادثة</button>
           </div>}
-          <div style={{ flex: 1, backgroundColor: '#f1f5f9', padding: '12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {activePrivateChat.accessMode === 'مغلق' ? <div style={{margin:'auto',textAlign:'center',background:'#fff',padding:20,borderRadius:10,color:'#b91c1c',maxWidth:320,fontWeight:700,lineHeight:1.8}}>عفواً، هذا العضو قامَ بإغلاق الرسائل الخاصة ولا يستطيع أي أحد محادثته.</div> : activePrivateChat.accessMode === 'بطلب' || activePrivateChat.accessMode === 'طلب_مرسل' ? <div style={{margin:'auto',textAlign:'center',background:'#fff',padding:18,borderRadius:10,color:'#475569',maxWidth:280}}>{activePrivateChat.accessMode === 'طلب_مرسل' ? 'تم إرسال طلب المحادثة، بانتظار قبول الطرف الآخر.' : <><div style={{marginBottom:12}}>هذا العضو يستقبل المحادثات بطلب. اضغط هنا لإرسال طلب محادثة خاصة.</div><button type="button" onClick={sendPrivateChatRequest} style={{border:0,borderRadius:8,padding:'10px 18px',background:'#13acd0',color:'#fff',fontWeight:700,cursor:'pointer'}}>اضغط هنا لطلب المحادثة</button></>}</div> : <>
 
-            {hasMorePrivateMessages && <button type="button" onClick={loadMorePrivateMessages} disabled={loadingMorePrivateMessages} style={{alignSelf:'center',border:0,borderRadius:'8px',padding:'6px 12px',fontSize:'10px',background:'#e2e8f0',color:'#0f172a'}}>{loadingMorePrivateMessages?'جاري التحميل...':'تحميل المزيد'}</button>}
+          <div style={{ flex: 1, background: PRIVATE_CHAT_BG, padding: '12px 10px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {activePrivateChat.accessMode === 'مغلق' ? <div style={{ margin: 'auto', textAlign: 'center', background: '#fff', padding: 20, borderRadius: 10, color: '#b91c1c', maxWidth: 320, fontWeight: 700, lineHeight: 1.8 }}>عفواً، هذا العضو قامَ بإغلاق الرسائل الخاصة ولا يستطيع أي أحد محادثته.</div> : activePrivateChat.accessMode === 'بطلب' || activePrivateChat.accessMode === 'طلب_مرسل' ? <div style={{ margin: 'auto', textAlign: 'center', background: '#fff', padding: 18, borderRadius: 10, color: '#475569', maxWidth: 280 }}>{activePrivateChat.accessMode === 'طلب_مرسل' ? 'تم إرسال طلب المحادثة، بانتظار قبول الطرف الآخر.' : <><div style={{ marginBottom: 12 }}>هذا العضو يستقبل المحادثات بطلب. اضغط هنا لإرسال طلب محادثة خاصة.</div><button type="button" onClick={sendPrivateChatRequest} style={{ border: 0, borderRadius: 8, padding: '10px 18px', background: '#13acd0', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>اضغط هنا لطلب المحادثة</button></>}</div> : <>
+
+            {hasMorePrivateMessages && <button type="button" onClick={loadMorePrivateMessages} disabled={loadingMorePrivateMessages} style={{ alignSelf: 'center', border: 0, borderRadius: '8px', padding: '6px 12px', fontSize: '11px', background: '#e2e8f0', color: '#0f172a' }}>{loadingMorePrivateMessages ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
             {privateMessages.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#64748b', fontSize: '12px', marginTop: '20px' }}>
+              <div style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', marginTop: '20px' }}>
                 ابدأ محادثتك الخاصة الآن مع {activePrivateChat.peerName} 💬
               </div>
             ) : (
               privateMessages.map((msg, idx) => {
                 const isMe = msg.senderId === user?.uid;
+                const peerId = activePrivateChat.peerId;
+                const tickState: 'sent' | 'delivered' | 'read' = msg.readByUid === peerId ? 'read' : (msg.deliveredToUid === peerId ? 'delivered' : 'sent');
+                const ytEmbed = msg.text ? extractYouTubeEmbedUrl(String(msg.text)) : null;
+                const ytId = ytEmbed ? ytEmbed.split('/embed/')[1] : '';
+                const extraText = ytEmbed ? String(msg.text).replace(/https?:\/\/\S+/g, '').trim() : '';
+                const timeStr = fmtMsgTime(msg.createdAt);
+                const isMedia = (msg.mediaType === 'image' || msg.mediaType === 'voice') && !!msg.mediaData;
+                const bubbleBg = isMe ? '#10a8d8' : '#ffffff';
+                const metaColor = isMe ? 'rgba(255,255,255,0.92)' : '#6b7280';
+                const meta = (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: metaColor, flexShrink: 0, lineHeight: 1 }}>
+                    <span>{timeStr}</span>
+                    {isMe && <PrivateTicks state={tickState} idle="#e3f6fc" read="#0b3fcf" size={16} />}
+                  </span>
+                );
                 return (
-                  <div key={msg.id || idx} style={{ display: 'flex', justifyContent: isMe ? 'flex-start' : 'flex-end' }}>
-                    <div style={{ maxWidth: '75%', backgroundColor: isMe ? '#dcfce7' : '#ffffff', color: '#1e293b', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)', border: '1px solid #cbd5e1' }}>
-                      <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '2px', fontWeight: 'bold' }}>{msg.senderName}</div>
-                      {msg.mediaType === 'image' && msg.mediaData ? <div style={{display:'flex',flexDirection:'column',gap:4}}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} style={{display:'block',maxWidth:220,maxHeight:220,borderRadius:8,objectFit:'contain'}} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{fontSize:10,color:'#0284c7'}}>تنزيل الصورة</a></div> : msg.mediaType === 'voice' && msg.mediaData ? <audio controls preload="metadata" src={msg.mediaData} style={{width:220,maxWidth:'100%',height:38}} /> : <div>{msg.text}</div>}
-                      {isMe && <div aria-label={msg.readByUid === activePrivateChat.peerId ? 'تمت القراءة' : 'تم الإرسال'} style={{display:'flex',justifyContent:'flex-end',gap:1,marginTop:3,fontSize:12,lineHeight:1,color:msg.readByUid === activePrivateChat.peerId ? '#16a34a' : '#94a3b8'}}><span>✓</span><span>✓</span></div>}
-                    </div>
+                  <div key={msg.id || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', gap: 3 }}>
+                    {ytEmbed ? (
+                      <div onClick={() => setActiveVideoUrl(ytEmbed)} style={{ position: 'relative', width: 'min(78%, 320px)', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', cursor: 'pointer', border: '3px solid ' + bubbleBg, background: '#111', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
+                        <img src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`} alt="YouTube" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 62, height: 44, borderRadius: 12, background: '#e00', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+                        </div>
+                        <div style={{ position: 'absolute', left: 8, bottom: 8, background: 'rgba(0,0,0,0.55)', color: '#fff', borderRadius: 14, padding: '4px 9px', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, direction: 'rtl' }}>
+                          <span>{timeStr}</span>
+                          {isMe && <PrivateTicks state={tickState} idle="#ffffff" read="#4fc3f7" size={15} />}
+                        </div>
+                        <div style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(0,0,0,0.55)', color: '#fff', borderRadius: 14, padding: '4px 9px', fontSize: 12, direction: 'ltr' }}>▶ YouTube</div>
+                      </div>
+                    ) : (
+                      <div style={{ maxWidth: '80%', background: bubbleBg, color: isMe ? '#ffffff' : '#1f2937', borderRadius: 18, padding: isMedia ? '5px' : '7px 14px', boxShadow: '0 1px 1px rgba(0,0,0,0.12)', display: 'flex', flexDirection: isMedia ? 'column' : 'row', alignItems: isMedia ? 'flex-start' : 'flex-end', gap: isMedia ? 4 : 12 }}>
+                        {msg.mediaType === 'image' && msg.mediaData
+                          ? <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} style={{ display: 'block', maxWidth: 220, maxHeight: 220, borderRadius: 14, objectFit: 'contain' }} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{ fontSize: 11, color: isMe ? '#e3f6fc' : '#0284c7', padding: '0 6px' }}>تنزيل الصورة</a></div>
+                          : msg.mediaType === 'voice' && msg.mediaData
+                            ? <audio controls preload="metadata" src={msg.mediaData} style={{ width: 220, maxWidth: '100%', height: 38 }} />
+                            : <div style={{ fontSize: 15, lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap', textAlign: 'right' }}>{msg.text}</div>}
+                        <div style={isMedia ? { alignSelf: 'flex-start', padding: '0 8px 3px' } : undefined}>{meta}</div>
+                      </div>
+                    )}
+                    {extraText && <div style={{ maxWidth: '80%', fontSize: 13, color: '#334155', background: '#ffffffcc', borderRadius: 10, padding: '3px 9px' }}>{extraText}</div>}
                   </div>
                 );
               })
@@ -3513,65 +3655,76 @@ export default function App() {
           </div>
 
           {activePrivateChat.accessMode !== 'مغلق' && activePrivateChat.accessMode !== 'بطلب' && activePrivateChat.accessMode !== 'طلب_مرسل' && <>
-          <input type="file" ref={privateImageInputRef} accept="image/*" style={{display:'none'}} onChange={handlePrivateImageSelect} />
-          {privateRecording && <div style={{padding:'5px 10px',background:'#fff1f2',color:'#dc2626',fontSize:12,textAlign:'center'}}>● جاري تسجيل الرسالة الصوتية {privateRecordingSeconds} ثانية <button type="button" onClick={stopPrivateVoiceRecording} style={{marginRight:8,border:0,borderRadius:5,padding:'4px 9px',background:'#dc2626',color:'#fff'}}>إيقاف وإرسال</button></div>}
-          <form onSubmit={handleSendPrivateMessage} style={{ backgroundColor: '#f1f5f9', padding: '8px', borderTop: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' }}>
-            <button type="submit" style={{ backgroundColor: '#0b141a', color: '#fff', border: 'none', borderRadius: '50%', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '15px' }}>➤</button>
-            <div style={{ flex: 1, backgroundColor: '#fff', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '0 12px', border: '1px solid #cbd5e1', height: '40px' }}>
-              <input 
-                type="text" 
-                value={privateInputText} 
-                onChange={(e) => setPrivateInputText(e.target.value)} 
-                placeholder="اكتب هنا..." 
-                style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '13px' }}
+          <input type="file" ref={privateImageInputRef} accept="image/*" style={{ display: 'none' }} onChange={handlePrivateImageSelect} />
+          {privateRecording && <div style={{ padding: '5px 10px', background: '#fff1f2', color: '#dc2626', fontSize: 12, textAlign: 'center' }}>● جاري تسجيل الرسالة الصوتية {privateRecordingSeconds} ثانية <button type="button" onClick={stopPrivateVoiceRecording} style={{ marginRight: 8, border: 0, borderRadius: 5, padding: '4px 9px', background: '#dc2626', color: '#fff' }}>إيقاف وإرسال</button></div>}
+          <form onSubmit={handleSendPrivateMessage} style={{ backgroundColor: '#ffffff', padding: '8px', paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))', borderTop: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button type="submit" aria-label="إرسال" style={{ backgroundColor: '#0b2a3a', color: '#fff', border: 'none', borderRadius: '50%', width: '46px', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'scaleX(-1)' }}><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></svg>
+            </button>
+            <div style={{ flex: 1, backgroundColor: '#f1f3f5', borderRadius: '24px', display: 'flex', alignItems: 'center', padding: '0 14px', height: '44px' }}>
+              <input
+                type="text"
+                value={privateInputText}
+                onChange={(e) => setPrivateInputText(e.target.value)}
+                placeholder="اكتب هنا..."
+                style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '15px', minWidth: 0 }}
               />
             </div>
-            <button type="button" onClick={() => privateImageInputRef.current?.click()} title="إرسال صورة من الاستوديو" style={{ background: 'transparent', border: 'none', fontSize: '19px', cursor: 'pointer', color: '#64748b' }}>📎</button>
-            <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '19px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
+            <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
+            <button type="button" onClick={() => privateImageInputRef.current?.click()} title="إرسال صورة من الاستوديو" style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: '#64748b' }}>📎</button>
           </form></>}
 
         </div>
       )}
 
       {showMessagesModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}>
-          <div style={{ width: '100%', maxWidth: '360px', backgroundColor: '#ffffff', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 10px 25px rgba(0,0,0,0.3)' }}>
-            
-            <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 'bold', fontSize: '14px' }}>قائمة الرسائل الخاصة ✉</span>
-              <button onClick={() => setShowMessagesModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
-            </div>
+        <div style={{ position: 'fixed', left: 0, right: 0, ...privateSheetPos, zIndex: 110, background: '#ffffff', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(0,0,0,0.35)', direction: 'rtl' }}>
 
-            <div style={{ padding: '12px', maxHeight: '350px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {hasMorePrivateConversations && <button type="button" onClick={loadMorePrivateConversations} disabled={loadingMorePrivateConversations} style={{border:0,borderRadius:'8px',padding:'6px 10px',fontSize:'10px',background:'#e2e8f0'}}>{loadingMorePrivateConversations?'جاري التحميل...':'تحميل المزيد'}</button>}
-              {privateConversations.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', padding: '20px 0' }}>
-                  لا توجد محادثات خاصة مسجلة حالياً.
-                </div>
-              ) : (
-                privateConversations.map((conv) => (
-                  <div 
-                    key={conv.peerId} 
-                    onClick={() => openPrivateChatWithUser(conv.peerId, conv.peerName)}
-                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '16px' }}>👤</div>
-                      <div>
-                        <div style={{ fontWeight: 'bold', fontSize: '13px', color: '#1e293b' }}>{conv.peerName}</div>
-                        <div style={{ fontSize: '11px', color: '#64748b', maxWidth: '180px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{conv.lastMessage}</div>
+          <div style={{ background: '#04252e', color: '#ffffff', padding: '0 10px', paddingTop: privateFullScreen ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button type="button" aria-label="إغلاق" onClick={() => { setShowMessagesModal(false); setShowPrivateListMenu(false); setPrivateFullScreen(false); }} style={privateIconBtn}>{icoX}</button>
+                <span style={{ fontWeight: 700, fontSize: 19 }}>الرسائل الخاصة</span>
+              </div>
+              {privateHeaderActions(() => setShowPrivateListMenu(v => !v))}
+            </div>
+          </div>
+
+          {showPrivateListMenu && <div style={{ position: 'absolute', top: privateFullScreen ? 'calc(56px + env(safe-area-inset-top, 0px))' : 56, left: 10, zIndex: 5, width: 200, background: '#fff', borderRadius: 8, boxShadow: '0 4px 16px #0003', color: '#555', overflow: 'hidden' }}>
+            <button type="button" onClick={() => { setShowPrivateListMenu(false); void closeMyPrivateMessages(); }} style={{ width: '100%', padding: 14, border: 0, background: '#fff', textAlign: 'right', fontSize: 14, cursor: 'pointer' }}>🔕 غلق الخاص</button>
+          </div>}
+
+          <div style={{ flex: 1, overflowY: 'auto', background: '#ffffff' }}>
+            {hasMorePrivateConversations && <button type="button" onClick={loadMorePrivateConversations} disabled={loadingMorePrivateConversations} style={{ display: 'block', margin: '8px auto', border: 0, borderRadius: '8px', padding: '6px 12px', fontSize: '11px', background: '#e2e8f0' }}>{loadingMorePrivateConversations ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
+            {privateConversations.length === 0 ? (
+              <div style={{ textAlign: 'center', color: '#64748b', fontSize: '14px', padding: '30px 0' }}>
+                لا توجد محادثات خاصة مسجلة حالياً.
+              </div>
+            ) : (
+              privateConversations.map((conv) => {
+                const mine = conv.lastSenderId === user?.uid;
+                const yt = extractYouTubeEmbedUrl(String(conv.lastMessage || ''));
+                const convState: 'sent' | 'delivered' | 'read' = conv.lastStatus === 'read' ? 'read' : (conv.lastStatus === 'delivered' ? 'delivered' : 'sent');
+                return (
+                  <div key={conv.peerId} onClick={() => openPrivateChatWithUser(conv.peerId, conv.peerName)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: 'pointer' }}>
+                    {renderPrivateAvatar(conv.peerId, 54)}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ overflow: 'hidden', padding: '2px 3px' }}>{renderPrivateName(conv.peerId, conv.peerName, 17, '#111827')}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 14, marginTop: 2, minWidth: 0 }}>
+                        {mine && <PrivateTicks state={convState} idle="#9aa5ad" read="#1e88e5" size={16} />}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{yt ? '▶ يوتيوب' : conv.lastMessage}</span>
                       </div>
                     </div>
-                    {conv.unreadCount > 0 && (
-                      <span style={{ backgroundColor: '#2563eb', color: '#fff', fontSize: '10px', fontWeight: 'bold', padding: '2px 8px', borderRadius: '12px' }}>
-                        {conv.unreadCount}
-                      </span>
-                    )}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, flexShrink: 0 }}>
+                      <span style={{ color: '#8b95a1', fontSize: 13 }}>{fmtListTime(conv.lastMessageTime)}</span>
+                      {conv.unreadCount > 0 && (
+                        <span style={{ backgroundColor: '#2563eb', color: '#fff', fontSize: '11px', fontWeight: 'bold', padding: '2px 8px', borderRadius: '12px' }}>{conv.unreadCount}</span>
+                      )}
+                    </div>
                   </div>
-                ))
-              )}
-            </div>
-
+                );
+              })
+            )}
           </div>
         </div>
       )}
