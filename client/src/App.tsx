@@ -213,6 +213,21 @@ const getNameStyleProps = (style: string, color: string) => {
     case 'jade': return { color: '#34d399', textShadow: '0 0 4px #10b981, 0 1px 0 #064e3b', animation: 'nameGlowPulse 2.2s ease-in-out infinite' };
     case 'amethyst': return { background: 'linear-gradient(90deg,#581c87,#a855f7,#e9d5ff,#a855f7,#581c87)', backgroundSize: '240% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(168,85,247,.7))', animation: 'nameShine 3s linear infinite' };
     case 'laser': return { color: '#fb7185', textShadow: '0 0 3px #ffffff, 0 0 8px #f43f5e, 0 0 16px #e11d48, 0 0 28px #be123c', animation: 'nameFlicker 4s linear infinite' };
+    case 'neonsign': return { color: '#ffffff', textShadow: `0 0 2px #fff, 0 0 6px ${chosen}, 0 0 12px ${chosen}, 0 0 24px ${chosen}, 0 0 38px ${chosen}`, animation: 'nameFlicker 5s linear infinite' };
+    case 'outlineglow': return { color: 'transparent', WebkitTextFillColor: 'transparent', WebkitTextStroke: `1px ${chosen}`, filter: `drop-shadow(0 0 3px ${chosen})`, animation: 'nameGlowPulse 2s ease-in-out infinite' };
+    case 'luxe': return { color: chosen, fontWeight: 800, letterSpacing: '1.6px', textShadow: '0 1px 0 rgba(255,255,255,.7), 0 2px 4px rgba(15,23,42,.28)' };
+    case 'arcade': return { color: '#ffe600', fontWeight: 900, letterSpacing: '1px', textShadow: '2px 2px 0 #ff0055, 4px 4px 0 #00e5ff' };
+    case 'matrix': return { color: '#00ff41', fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontWeight: 800, letterSpacing: '.8px', textShadow: '0 0 4px #00ff41, 0 0 10px #008f11', animation: 'nameFlicker 4.5s linear infinite' };
+    case 'split': return { background: `linear-gradient(180deg, ${chosen} 0%, ${chosen} 50%, #111827 50%, #111827 100%)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontWeight: 900 };
+    case 'pearl': return { background: 'linear-gradient(110deg,#fdf2f8,#e0e7ff,#fef9c3,#fce7f3,#dbeafe,#fdf2f8)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 1px 1px rgba(100,116,139,.65)) drop-shadow(0 0 3px rgba(199,210,254,.9))', animation: 'nameFlow 4.5s linear infinite' };
+    case 'prism': return { color: chosen, fontWeight: 800, animation: 'namePrism 2.2s ease-in-out infinite' };
+    case 'breathe': return { color: chosen, display: 'inline-block', animation: 'nameBreathe 2.6s ease-in-out infinite' };
+    case 'wavyline': return { color: chosen, fontWeight: 700, textDecorationLine: 'underline', textDecorationStyle: 'wavy', textDecorationColor: chosen, textUnderlineOffset: '4px', textDecorationThickness: '1.5px' };
+    case 'twinkle': return { background: 'linear-gradient(90deg,#e0f2fe,#ffffff,#bfdbfe,#ffffff,#e0f2fe)', backgroundSize: '250% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px #60a5fa)', animation: 'nameTwinkle 1.8s ease-in-out infinite, nameFlow 6s linear infinite' };
+    case 'oilslick': return { background: 'linear-gradient(120deg,#0f766e,#7c3aed,#db2777,#f59e0b,#0f766e)', backgroundSize: '320% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 1px 1px rgba(15,23,42,.45))', animation: 'nameFlow 5s linear infinite' };
+    case 'dragon': return { background: 'linear-gradient(90deg,#064e3b,#10b981,#fbbf24,#fde68a,#10b981,#064e3b)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(16,185,129,.8))', animation: 'nameFlow 3.2s linear infinite' };
+    case 'blackgold': return { background: 'linear-gradient(110deg,#0a0a0a,#3b2a05,#d4a017,#fff3b0,#d4a017,#0a0a0a)', backgroundSize: '260% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', WebkitTextStroke: '0.4px #b8860b', fontWeight: 900, animation: 'nameShine 3.6s linear infinite' };
+    case 'flip': return { color: chosen, fontWeight: 800, display: 'inline-block', animation: 'nameFlipY 5s linear infinite' };
     default: return { color: chosen };
   }
 };
@@ -299,6 +314,10 @@ const THEME_3D_CSS = `
 @keyframes nameFade{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes nameStorm{0%,86%,100%{filter:brightness(1)}88%{filter:brightness(2.2)}90%{filter:brightness(1)}92%{filter:brightness(2.6)}}
 @keyframes nameGlowPulse{0%,100%{filter:drop-shadow(0 0 1px currentColor)}50%{filter:drop-shadow(0 0 6px currentColor)}}
+@keyframes namePrism{0%,100%{text-shadow:-1.6px 0 #ff0040,1.6px 0 #00e5ff}50%{text-shadow:1.6px 0 #ff0040,-1.6px 0 #00e5ff}}
+@keyframes nameBreathe{0%,100%{letter-spacing:0}50%{letter-spacing:1.8px}}
+@keyframes nameTwinkle{0%,100%{filter:brightness(1) drop-shadow(0 0 3px #60a5fa)}50%{filter:brightness(1.5) drop-shadow(0 0 7px #ffffff)}}
+@keyframes nameFlipY{0%,82%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
 
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
@@ -376,6 +395,10 @@ const NAME_DECORATIONS: { key: string; label: string }[] = [
   { key: 'sakura', label: 'ساكورا 🌸' }, { key: 'midnight', label: 'منتصف الليل 🌙' }, { key: 'solar', label: 'شمسي ☀️' }, { key: 'rosegold', label: 'روز جولد 🌹' },
   { key: 'titanium', label: 'تيتانيوم 🔩' }, { key: 'vapor', label: 'فيبورويف 🌴' }, { key: 'jade', label: 'يشم 🟢' }, { key: 'amethyst', label: 'جمشت 🔮' },
   { key: 'laser', label: 'ليزر 🔴' },
+  { key: 'neonsign', label: 'لافتة نيون 🪧' }, { key: 'outlineglow', label: 'إطار مضيء 💠' }, { key: 'luxe', label: 'فاخر متباعد 🥂' }, { key: 'arcade', label: 'أركيد 🎮' },
+  { key: 'matrix', label: 'ماتريكس 🟩' }, { key: 'split', label: 'نصفين 🌓' }, { key: 'pearl', label: 'لؤلؤ 🦪' }, { key: 'prism', label: 'منشور ضوئي 🔺' },
+  { key: 'breathe', label: 'يتنفس 🫧' }, { key: 'wavyline', label: 'خط متموج 〰️' }, { key: 'twinkle', label: 'نجم يتلألأ ⭐' }, { key: 'oilslick', label: 'زيت قزحي 🛢️' },
+  { key: 'dragon', label: 'تنين 🐉' }, { key: 'blackgold', label: 'أسود وذهبي 🖤' }, { key: 'flip', label: 'يدور 🔄' },
 ];
 
 const hslToHex = (h: number, sat: number, light: number) => {
@@ -4099,8 +4122,8 @@ export default function App() {
                     key={u.id} 
                     onClick={() => openUserProfile(liveU)}
                     style={{ 
-                      padding: '8px 12px', 
-                      borderRadius: '8px', 
+                      padding: '9px 12px', 
+                      borderRadius: '10px', 
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
@@ -4113,13 +4136,13 @@ export default function App() {
                     }}
                   >
                     <div style={{ width:'100%', display:'flex', alignItems:'center', gap:'8px', direction:'rtl', minWidth:0 }}>
-                      <div style={{ width:'32px', height:'32px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'14px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
+                      <div style={{ width:'42px', height:'42px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'18px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
                         {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : '👤'}
                       </div>
                       {(() => { const parts = getOnlineNameParts(liveU); return (
                         <>
                           <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
-                            <span style={{ fontSize:'12px', fontWeight:uCanCustomize ? 'bold' : 'normal', backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:0, borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
+                            <span style={{ fontSize:'17px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.2px', lineHeight:1.35, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
                               <span style={uStyleProps}>{parts.name}</span>
                             </span>
                           </div>
