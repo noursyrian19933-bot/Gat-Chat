@@ -110,12 +110,22 @@ const COUNTRIES_LIST = [
 const EMOJIS_LIST = `😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫡 🤭 🤫 🤥 😶 🫠 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💫 💥 💦 💨 🕳️ 💯 💢 💬 🗨️ 🗯️ 💭 💤 👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ ✍️ 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 👩‍🦱 👩‍🦳 👩‍🦲 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 👷 💂 🕵️ 👩‍⚕️ 👨‍⚕️ 👩‍🎓 👨‍🎓 👩‍🏫 👨‍🏫 👩‍💻 👨‍💻 👩‍🍳 👨‍🍳 👩‍🚀 👨‍🚀 👩‍🚒 👨‍🚒 🧙 🧚 🧛 🧜 🧝 🧞 🧟 💃 🕺 🕴️ 👯 🚶 🏃 🧘 🛀 🛌 ❤️‍🔥 ❤️‍🩹 🩷 🩵 🩶 🫶 🫂 🤍‍🔥 ⭐ 🌟 ✨ ⚡ 🔥 🎉 🎊 🎁 🎈 💎 👑 🏆 🥇 🥈 🥉 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🪀 🪁 🎮 🎯 🎲 🎸 🎹 🎺 🎻 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 🎥 📺 ☎️ 📞 💡 🔔 🔕 📌 📍 ✏️ 📝 📚 📖 🔑 🔒 🔓 ⚙️ 🛠️ 🔧 🔨 🧰 💰 💵 💳 📦 🚗 🚕 🚌 🚓 🚑 ✈️ 🚀 🚲 🏠 🏡 🏢 🌍 🌎 🌏 ☀️ 🌙 ⭐ 🌈 ☁️ ❄️ ☔ 🌧️ 🌊 🌴 🌹 🌷 🌺 🌸 🌼 🌻 🍎 🍓 🍉 🍌 🍇 🍒 🍑 🍍 🥝 🍕 🍔 🍟 🌭 🌮 🍿 🍩 🍪 ☕ 🥤 🍺 🍰 🎂 🍫 🍭 🧃`.split(' ').filter(Boolean);
 
 const getContrastTextColor = (hex: string) => {
-  const clean = String(hex || '#ffffff').replace('#','');
-  if (clean.length !== 6) return '#111827';
-  const r = parseInt(clean.slice(0,2),16), g = parseInt(clean.slice(2,4),16), b = parseInt(clean.slice(4,6),16);
-  const luminance = (0.299*r + 0.587*g + 0.114*b) / 255;
-  return luminance < 0.58 ? '#ffffff' : '#111827';
+  const text = String(hex || '#ffffff');
+  // يدعم الألوان المتدرجة: نحسب متوسط سطوع كل الألوان الموجودة في التدرج.
+  const found = text.match(/#[0-9a-fA-F]{6}/g);
+  const colors = found && found.length ? found : [text];
+  let total = 0, count = 0;
+  for (const c of colors) {
+    const clean = String(c).replace('#','');
+    if (clean.length !== 6) continue;
+    const r = parseInt(clean.slice(0,2),16), g = parseInt(clean.slice(2,4),16), b = parseInt(clean.slice(4,6),16);
+    total += (0.299*r + 0.587*g + 0.114*b) / 255;
+    count++;
+  }
+  if (!count) return '#111827';
+  return (total / count) < 0.58 ? '#ffffff' : '#111827';
 };
+
 
 const getNameStyleProps = (style: string, color: string) => {
   const chosen = color || '#2563eb';
@@ -423,6 +433,8 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const applyNameColor = (hex: string) => { setNameColor(hex); void saveSettingToFirebase('nameColor', hex); };
+  const applyProfileBg = (value: string) => { setProfileBgColor(value); void saveSettingToFirebase('profileBgColor', value); };
+  const buildGradient = (c1: string, c2: string, angle: string | number) => `linear-gradient(${angle}deg, ${c1}, ${c2})`;
   const mentionUser = (name: string) => {
     const clean = String(name || '').trim();
     if (!clean) return;
@@ -594,6 +606,9 @@ export default function App() {
   const [nameColor, setNameColor] = useState('#2563eb');
   const [nameStyle, setNameStyle] = useState('normal'); 
   const [profileBgColor, setProfileBgColor] = useState('#ffffff'); 
+  const [bgGradA, setBgGradA] = useState('#8e2de2');
+  const [bgGradB, setBgGradB] = useState('#4a00e0');
+  const [bgGradAngle, setBgGradAngle] = useState('135');
   const [currentUserRole, setCurrentUserRole] = useState<string>('Member');
   const [userJoinedDate, setUserJoinedDate] = useState<string>('');
 
@@ -3263,7 +3278,7 @@ export default function App() {
                             style={{
                               fontSize: '12px',
                               fontWeight: 'bold',
-                              backgroundColor: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
+                              background: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
                               color: mCanCustomize ? effectiveNameColor : '#111827',
                               padding: hasCustomBg ? '3px 8px' : 0,
                               borderRadius: hasCustomBg ? '4px' : 0,
@@ -3334,7 +3349,7 @@ export default function App() {
                             fontSize: '12px',
                             fontWeight: 'bold',
                             // Show the selected profile background as a box around the name in public chat.
-                            backgroundColor: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
+                            background: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
                             color: mCanCustomize ? effectiveNameColor : '#111827',
                             padding: hasCustomBg ? '3px 8px' : 0,
                             borderRadius: hasCustomBg ? '4px' : 0,
@@ -3911,7 +3926,7 @@ export default function App() {
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
                       cursor: 'pointer', 
-                      backgroundColor: uCanCustomize ? (liveU.profileBgColor || '#ffffff') : '#ffffff', 
+                      background: uCanCustomize ? (liveU.profileBgColor || '#ffffff') : '#ffffff', 
                       border: '1px solid rgba(0,0,0,0.1)',
                       boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
                       transition: 'background-color 0.3s ease',
@@ -4064,7 +4079,45 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <label style={{color:'#159db9',fontWeight:700}}>لون خلفية الملف<input type="color" value={profileBgColor} onChange={(e)=>{const value=e.target.value;setProfileBgColor(value);void saveSettingToFirebase('profileBgColor',value)}} style={{display:'block',width:'100%',height:34,marginTop:5}}/></label>
+                  <div style={{color:'#159db9',fontWeight:700}}>
+                    لون خلفية الملف
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
+                      <div style={{width:34,height:34,borderRadius:8,background:profileBgColor || '#ffffff',border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <input type="color" aria-label="اختيار أي لون للخلفية" value={/^#[0-9a-f]{6}$/i.test(profileBgColor) ? profileBgColor : '#ffffff'} onChange={(e)=>applyProfileBg(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>اختر أي لون من القائمة أو من العجلة الكاملة</span>
+                    </div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
+                      {NAME_COLOR_PALETTE.map(c => (
+                        <button key={'bg'+c} type="button" aria-label={'خلفية '+c} onClick={()=>applyProfileBg(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:String(profileBgColor).toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                      ))}
+                    </div>
+                    <div style={{marginTop:12}}>تدرج الألوان</div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:5,marginTop:6}}>
+                      {[
+                        ['#ff512f','#dd2476'],['#f7971e','#ffd200'],['#11998e','#38ef7d'],['#00c6ff','#0072ff'],['#8e2de2','#4a00e0'],['#f953c6','#b91d73'],
+                        ['#1a2980','#26d0ce'],['#434343','#000000'],['#c33764','#1d2671'],['#ff9966','#ff5e62'],['#fc00ff','#00dbde'],['#ffffff','#94a3b8']
+                      ].map(([c1,c2]) => {
+                        const g = buildGradient(c1, c2, 135);
+                        return <button key={g} type="button" aria-label={'تدرج '+c1+' '+c2} onClick={()=>applyProfileBg(g)} style={{height:34,padding:0,borderRadius:6,background:g,border:profileBgColor===g?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />;
+                      })}
+                      {(() => { const rg = 'linear-gradient(90deg, #ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7)'; return <button key="rainbow-bg" type="button" aria-label="تدرج قوس قزح" onClick={()=>applyProfileBg(rg)} style={{height:34,padding:0,borderRadius:6,background:rg,border:profileBgColor===rg?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer',gridColumn:'span 6'}} />; })()}
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:10,flexWrap:'wrap'}}>
+                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>تدرج مخصص</span>
+                      <input type="color" aria-label="اللون الأول" value={bgGradA} onChange={(e)=>setBgGradA(e.target.value)} style={{width:44,height:32,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <input type="color" aria-label="اللون الثاني" value={bgGradB} onChange={(e)=>setBgGradB(e.target.value)} style={{width:44,height:32,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <select value={bgGradAngle} onChange={(e)=>setBgGradAngle(e.target.value)} aria-label="اتجاه التدرج" style={{height:32,borderRadius:6,border:'1px solid #cbd5e1',fontSize:12}}>
+                        <option value="90">← أفقي</option>
+                        <option value="180">↓ عمودي</option>
+                        <option value="135">↘ قطري</option>
+                        <option value="45">↗ قطري معكوس</option>
+                      </select>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:8}}>
+                      <div style={{flex:1,height:34,borderRadius:8,background:buildGradient(bgGradA,bgGradB,bgGradAngle),border:'1px solid #cbd5e1'}} />
+                      <button type="button" onClick={()=>applyProfileBg(buildGradient(bgGradA,bgGradB,bgGradAngle))} style={{padding:'8px 14px',border:0,borderRadius:6,background:'#159db9',color:'#fff',cursor:'pointer',fontWeight:700}}>تطبيق التدرج</button>
+                    </div>
+                  </div>
                   <div style={{color:'#159db9',fontWeight:700}}>
                     زخرفة الاسم ({NAME_DECORATIONS.length - 1} زخرفة)
                     <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:6,marginTop:6,maxHeight:280,overflowY:'auto',padding:2}}>
