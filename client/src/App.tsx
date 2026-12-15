@@ -4592,27 +4592,27 @@ export default function App() {
                     key={u.id} 
                     onClick={() => openUserProfile(liveU)}
                     style={{ 
-                      padding: '5px 10px', 
-                      borderRadius: '9px', 
+                      padding: uCanCustomize ? '8px 12px' : '7px 12px', 
+                      borderRadius: uCanCustomize ? '14px' : '10px', 
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
                       cursor: 'pointer', 
-                      background: uCanCustomize ? (liveU.profileBgColor || '#ffffff') : '#ffffff', 
-                      border: '1px solid rgba(0,0,0,0.1)',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                      background: uCanCustomize ? `linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,.2) 100%), ${liveU.profileBgColor || '#ffffff'}` : '#ffffff', 
+                      border: uCanCustomize ? '1px solid rgba(255,255,255,.4)' : '1px solid rgba(0,0,0,0.1)',
+                      boxShadow: uCanCustomize ? '0 7px 14px rgba(0,0,0,.32), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 0 rgba(0,0,0,.28) inset' : '0 1px 2px rgba(0,0,0,0.04)',
                       transition: 'background-color 0.3s ease',
                       position: 'relative'
                     }}
                   >
                     <div style={{ width:'100%', display:'flex', alignItems:'center', gap:'8px', direction:'rtl', minWidth:0 }}>
-                      <div style={{ width:'32px', height:'32px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'15px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
+                      <div style={{ width:'38px', height:'38px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'17px', fontWeight:'bold', overflow:'hidden', flexShrink:0, border: uCanCustomize ? '2px solid rgba(255,255,255,.9)' : 'none', boxShadow: uCanCustomize ? '0 3px 7px rgba(0,0,0,.45)' : 'none', boxSizing:'border-box' }}>
                         {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : '👤'}
                       </div>
                       {(() => { const parts = getOnlineNameParts(liveU); return (
                         <>
                           <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
-                            <span style={{ fontSize:'14.5px', fontWeight:uCanCustomize ? 700 : 600, letterSpacing:'.1px', lineHeight:1.3, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
+                            <span style={{ fontSize:'16px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.15px', lineHeight:1.3, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
                               <span style={uStyleProps}>{parts.name}</span>
                             </span>
                           </div>
