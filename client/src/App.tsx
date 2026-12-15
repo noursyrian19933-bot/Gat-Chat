@@ -3218,17 +3218,17 @@ export default function App() {
   const svgI = (children: React.ReactNode, size = 24, stroke = G, fill = 'none', sw = 1.9) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
   );
-  const icoSmileG = svgI(<><circle cx="12" cy="12" r="9" /><path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2" /><circle cx="9.2" cy="10" r=".7" fill={G} /><circle cx="14.8" cy="10" r=".7" fill={G} /></>, 26, G, 'none', 1.8);
-  const icoCommentG = svgI(<path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" />, 26, G, 'none', 1.8);
-  const icoCommentOffG = svgI(<><path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" /><path d="M3 3l18 18" /></>, 26, '#9ca3af', 'none', 1.8);
-  const icoPeopleG = svgI(<><circle cx="9" cy="8" r="3.2" /><path d="M2.5 19c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5z" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 13.6c3 .1 5.3 1.7 5.3 4.9h-4.4c0-1.9-.3-3.5-.9-4.9z" /></>, 26, G, G, 0);
-  const icoDotsG = svgI(<><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></>, 26, G, G, 0);
-  const icoSearchC = svgI(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>, 26, '#13acd0', 'none', 2.4);
-  const icoCloseD = svgI(<path d="M5 5l14 14M19 5L5 19" />, 26, '#111827', 'none', 2.4);
-  const icoRefreshD = svgI(<><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v5h-5" /></>, 22, '#111827', 'none', 2.2);
-  const icoImageG = svgI(<><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M4 18l5-5 4 4 3-3 4 4" /></>, 28, G, 'none', 1.9);
-  const icoSlidersG = svgI(<><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h10M20 17h0" /><circle cx="16" cy="7" r="2.2" /><circle cx="10" cy="12" r="2.2" /><circle cx="17" cy="17" r="2.2" /></>, 28, G, 'none', 1.9);
-  const icoPlaneW = svgI(<><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>, 22, '#ffffff', 'none', 2);
+  const icoSmileG = svgI(<><circle cx="12" cy="12" r="9" /><path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2" /><circle cx="9.2" cy="10" r=".7" fill={G} /><circle cx="14.8" cy="10" r=".7" fill={G} /></>, 20, G, 'none', 1.8);
+  const icoCommentG = svgI(<path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" />, 20, G, 'none', 1.8);
+  const icoCommentOffG = svgI(<><path d="M21 12a8.5 8.5 0 0 1-12.2 7.6L3.5 21l1.4-4.9A8.5 8.5 0 1 1 21 12z" /><path d="M3 3l18 18" /></>, 20, '#9ca3af', 'none', 1.8);
+  const icoPeopleG = svgI(<><circle cx="9" cy="8" r="3.2" /><path d="M2.5 19c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5z" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 13.6c3 .1 5.3 1.7 5.3 4.9h-4.4c0-1.9-.3-3.5-.9-4.9z" /></>, 20, G, G, 0);
+  const icoDotsG = svgI(<><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></>, 20, G, G, 0);
+  const icoSearchC = svgI(<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>, 21, '#13acd0', 'none', 2.4);
+  const icoCloseD = svgI(<path d="M5 5l14 14M19 5L5 19" />, 21, '#111827', 'none', 2.4);
+  const icoRefreshD = svgI(<><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v5h-5" /></>, 18, '#111827', 'none', 2.2);
+  const icoImageG = svgI(<><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M4 18l5-5 4 4 3-3 4 4" /></>, 22, G, 'none', 1.9);
+  const icoSlidersG = svgI(<><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h10M20 17h0" /><circle cx="16" cy="7" r="2.2" /><circle cx="10" cy="12" r="2.2" /><circle cx="17" cy="17" r="2.2" /></>, 22, G, 'none', 1.9);
+  const icoPlaneW = svgI(<><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>, 17, '#ffffff', 'none', 2);
   const renderReactionIcon = (key: string, size = 26) => {
     if (key === 'like') return <span style={{ width: size, height: size, borderRadius: '50%', background: '#1877f2', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#fff"><path d="M2 10h4v11H2zM8 21V10l4.5-8c1.4 0 2.5 1.1 2.5 2.5V9h5.2c1.2 0 2.1 1.1 1.9 2.3l-1.4 8c-.2 1-1 1.7-2 1.7H8z" /></svg></span>;
     if (key === 'love') return <span style={{ width: size, height: size, borderRadius: '50%', background: '#e11d48', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.2-9.3-10C1.8 7.5 4 4.5 7 4.5c2 0 3.6 1 5 3 1.4-2 3-3 5-3 3 0 5.2 3 4.3 6.5C20 15.8 12 21 12 21z" /></svg></span>;
@@ -3256,10 +3256,10 @@ export default function App() {
       <article key={o.id} style={{ padding: '14px 14px 4px', borderBottom: '1px solid #e5e7eb', background: '#fff', position: 'relative' }}>
         {o.pinned && <div style={{ fontSize: 12, color: '#92400e', marginBottom: 6 }}>📌 منشور مثبت</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {renderPrivateAvatar(o.authorId, 46, o.authorAvatar)}
+          {renderPrivateAvatar(o.authorId, 38, o.authorAvatar)}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(o.authorId, o.authorName, 17, '#111827')}</div>
-            <div style={{ fontSize: 13, color: '#8b95a1' }}>{fmtPostTime(o.createdAt)}</div>
+            <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(o.authorId, o.authorName, 15, '#111827')}</div>
+            <div style={{ fontSize: 12, color: '#8b95a1' }}>{fmtPostTime(o.createdAt)}</div>
           </div>
           {menuItems.length > 0 && (
             <div style={{ position: 'relative' }}>
@@ -3267,7 +3267,7 @@ export default function App() {
               {postMenuFor === o.id && (
                 <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 8, minWidth: 190, background: '#fff', borderRadius: 10, boxShadow: '0 6px 22px rgba(0,0,0,0.25)', overflow: 'hidden' }}>
                   {menuItems.map((mi, i) => (
-                    <button key={i} type="button" onClick={() => { setPostMenuFor(null); mi.onClick(); }} style={{ width: '100%', padding: '13px 14px', border: 0, borderBottom: i < menuItems.length - 1 ? '1px solid #eee' : 0, background: '#fff', textAlign: 'right', fontSize: 15, cursor: 'pointer', color: mi.danger ? '#dc2626' : '#374151' }}>{mi.label}</button>
+                    <button key={i} type="button" onClick={() => { setPostMenuFor(null); mi.onClick(); }} style={{ width: '100%', padding: '11px 14px', border: 0, borderBottom: i < menuItems.length - 1 ? '1px solid #eee' : 0, background: '#fff', textAlign: 'right', fontSize: 14, cursor: 'pointer', color: mi.danger ? '#dc2626' : '#374151' }}>{mi.label}</button>
                   ))}
                 </div>
               )}
@@ -3275,15 +3275,15 @@ export default function App() {
           )}
         </div>
 
-        {o.text ? <div style={{ fontSize: 17, lineHeight: 1.75, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: '12px 0 8px', color: '#111827' }}>{o.text}</div> : <div style={{ height: 8 }} />}
-        {o.image && <img src={o.image} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 460, borderRadius: 18, margin: '4px 0 10px', objectFit: 'cover' }} />}
+        {o.text ? <div style={{ fontSize: 15, lineHeight: 1.65, whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: '10px 0 8px', color: '#111827' }}>{o.text}</div> : <div style={{ height: 8 }} />}
+        {o.image && <img src={o.image} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 380, borderRadius: 14, margin: '4px 0 10px', objectFit: 'cover' }} />}
 
         {total > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '6px 0 4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               {chips.map(r => (
-                <span key={r.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: '1px solid #d1d5db', borderRadius: 999, padding: '3px 12px 3px 7px', fontSize: 17, fontWeight: 700, color: '#111827', background: '#fff' }}>
-                  {renderReactionIcon(r.key, 28)}
+                <span key={r.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #d1d5db', borderRadius: 999, padding: '2px 10px 2px 6px', fontSize: 14, fontWeight: 700, color: '#111827', background: '#fff' }}>
+                  {renderReactionIcon(r.key, 20)}
                   <span>{counts[r.key]}</span>
                 </span>
               ))}
@@ -3297,7 +3297,7 @@ export default function App() {
               <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0' }}>
                 {renderPrivateAvatar(uid, 30)}
                 <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(uid, 'مستخدم', 14, '#111827')}</div>
-                {renderReactionIcon(rx[uid], 22)}
+                {renderReactionIcon(rx[uid], 18)}
               </div>
             ))}
           </div>
@@ -3305,20 +3305,20 @@ export default function App() {
 
         <div style={{ display: 'flex', alignItems: 'stretch', position: 'relative', marginTop: 2 }}>
           <div style={{ flex: 1, position: 'relative', display: 'flex', justifyContent: 'center' }}>
-            <button type="button" disabled={!o.canInteract} onClick={() => { setPostMenuFor(null); setReactPickerFor(reactPickerFor === o.id ? null : o.id); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, padding: '12px 10px', fontSize: 18, fontWeight: 700, color: myReaction ? myReaction.color : (o.canInteract ? '#1f2937' : '#cbd5e1'), cursor: o.canInteract ? 'pointer' : 'default' }}>
+            <button type="button" disabled={!o.canInteract} onClick={() => { setPostMenuFor(null); setReactPickerFor(reactPickerFor === o.id ? null : o.id); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: 0, padding: '9px 10px', fontSize: 14.5, fontWeight: 600, color: myReaction ? myReaction.color : (o.canInteract ? '#1f2937' : '#cbd5e1'), cursor: o.canInteract ? 'pointer' : 'default' }}>
               <span>{myReaction ? myReaction.label : 'تفاعل'}</span>
-              {myKey ? renderReactionIcon(myKey, 26) : icoSmileG}
+              {myKey ? renderReactionIcon(myKey, 20) : icoSmileG}
             </button>
             {reactPickerFor === o.id && (
               <div style={{ position: 'absolute', bottom: '100%', right: 6, zIndex: 8, display: 'flex', gap: 4, background: '#fff', borderRadius: 999, padding: '6px 10px', boxShadow: '0 6px 22px rgba(0,0,0,0.28)' }}>
                 {REACTIONS.map(r => (
-                  <button key={r.key} type="button" aria-label={r.label} onClick={() => { setReactPickerFor(null); o.onReact(r.key); }} style={{ background: myKey === r.key ? '#e0f2fe' : 'transparent', border: 0, borderRadius: '50%', width: 40, height: 40, fontSize: 25, cursor: 'pointer', lineHeight: 1 }}>{r.emoji}</button>
+                  <button key={r.key} type="button" aria-label={r.label} onClick={() => { setReactPickerFor(null); o.onReact(r.key); }} style={{ background: myKey === r.key ? '#e0f2fe' : 'transparent', border: 0, borderRadius: '50%', width: 36, height: 36, fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>{r.emoji}</button>
                 ))}
               </div>
             )}
           </div>
           <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-            <button type="button" disabled={!canViewComments} onClick={() => setExpandedComments(v => ({ ...v, [o.id]: !v[o.id] }))} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'transparent', border: 0, padding: '12px 10px', fontSize: 18, fontWeight: 700, color: closed ? '#9ca3af' : '#1f2937', cursor: canViewComments ? 'pointer' : 'default' }}>
+            <button type="button" disabled={!canViewComments} onClick={() => setExpandedComments(v => ({ ...v, [o.id]: !v[o.id] }))} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: 0, padding: '9px 10px', fontSize: 14.5, fontWeight: 600, color: closed ? '#9ca3af' : '#1f2937', cursor: canViewComments ? 'pointer' : 'default' }}>
               <span>{closed ? 'التعليقات مغلقة' : `تعليق ${comments.length}`}</span>
               {closed ? icoCommentOffG : icoCommentG}
             </button>
@@ -3332,17 +3332,17 @@ export default function App() {
                 {renderPrivateAvatar(c.uid, 32)}
                 <div style={{ background: '#f1f3f5', borderRadius: 14, padding: '6px 12px', minWidth: 0, maxWidth: '85%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(c.uid, c.name, 14, '#111827')}</div>
+                    <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(c.uid, c.name, 13, '#111827')}</div>
                     <span style={{ fontSize: 11, color: '#9aa5ad' }}>{fmtPostTime(c.createdAt)}</span>
                   </div>
-                  <div style={{ fontSize: 15, lineHeight: 1.55, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{c.text}</div>
+                  <div style={{ fontSize: 14, lineHeight: 1.55, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{c.text}</div>
                 </div>
               </div>
             ))}
             {!closed && o.canInteract && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input value={o.commentInput} onChange={e => o.setCommentInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') o.onSendComment(); }} placeholder="اكتب تعليقاً..." style={{ flex: 1, minWidth: 0, border: 0, background: '#f1f3f5', borderRadius: 22, padding: '11px 16px', fontSize: 15, outline: 'none', direction: 'rtl' }} />
-                <button type="button" onClick={o.onSendComment} style={{ border: 0, background: '#13acd0', color: '#fff', borderRadius: 22, padding: '10px 18px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>إرسال</button>
+                <input value={o.commentInput} onChange={e => o.setCommentInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') o.onSendComment(); }} placeholder="اكتب تعليقاً..." style={{ flex: 1, minWidth: 0, border: 0, background: '#f1f3f5', borderRadius: 20, padding: '9px 14px', fontSize: 14, outline: 'none', direction: 'rtl' }} />
+                <button type="button" onClick={o.onSendComment} style={{ border: 0, background: '#13acd0', color: '#fff', borderRadius: 20, padding: '8px 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>إرسال</button>
               </div>
             )}
             {closed && <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>التعليقات مغلقة على هذا المنشور</div>}
@@ -3359,8 +3359,8 @@ export default function App() {
       <div style={{ padding: '12px 14px', borderBottom: '1px solid #e5e7eb', background: '#fff' }}>
         <input type="file" ref={c.fileRef} accept="image/*" style={{ display: 'none' }} onChange={c.onFile} />
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-          {user && renderPrivateAvatar(user.uid, 46, profileAvatar)}
-          <textarea value={c.value} rows={rows} onChange={e => c.setValue(e.target.value)} placeholder={c.placeholder} style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', background: '#f1f3f5', border: '1px solid #d1d5db', borderRadius: 24, padding: '12px 18px', fontSize: 17, outline: 'none', resize: 'none', direction: 'rtl', fontFamily: 'inherit', minHeight: 46 }} />
+          {user && renderPrivateAvatar(user.uid, 38, profileAvatar)}
+          <textarea value={c.value} rows={rows} onChange={e => c.setValue(e.target.value)} placeholder={c.placeholder} style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', background: '#f1f3f5', border: '1px solid #d1d5db', borderRadius: 20, padding: '8px 14px', fontSize: 15, outline: 'none', resize: 'none', direction: 'rtl', fontFamily: 'inherit', minHeight: 38 }} />
         </div>
         {c.image && (
           <div style={{ position: 'relative', margin: '10px 0 0 0', display: 'inline-block' }}>
@@ -3368,19 +3368,19 @@ export default function App() {
             <button type="button" aria-label="إزالة الصورة" onClick={c.onClearImage} style={{ position: 'absolute', top: 6, left: 6, width: 30, height: 30, borderRadius: '50%', border: 0, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button>
           </div>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 22, paddingRight: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, paddingRight: 8 }}>
             <button type="button" aria-label="إضافة صورة" onClick={() => c.fileRef.current?.click()} style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', display: 'flex' }}>{icoImageG}</button>
             <button type="button" aria-label="خيارات المنشور" onClick={() => setComposeOptionsOpen(v => !v)} style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', display: 'flex' }}>{icoSlidersG}</button>
             {c.closedComments && <span style={{ fontSize: 12, color: '#9ca3af' }}>🔒 التعليقات مغلقة</span>}
           </div>
-          <button type="button" disabled={!canPublish} onClick={c.onPublish} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, border: 0, borderRadius: 12, padding: '11px 24px', fontSize: 17, fontWeight: 700, color: '#fff', background: canPublish ? '#13acd0' : '#8fd8ee', cursor: canPublish ? 'pointer' : 'default' }}>
+          <button type="button" disabled={!canPublish} onClick={c.onPublish} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, borderRadius: 10, padding: '7px 18px', fontSize: 14, fontWeight: 700, color: '#fff', background: canPublish ? '#13acd0' : '#8fd8ee', cursor: canPublish ? 'pointer' : 'default' }}>
             <span>نشر</span>{icoPlaneW}
           </button>
         </div>
         {composeOptionsOpen && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '10px 12px', background: '#f8fafc', borderRadius: 12, fontSize: 15, color: '#374151', cursor: 'pointer' }}>
-            <input type="checkbox" checked={c.closedComments} onChange={e => c.setClosedComments(e.target.checked)} style={{ width: 20, height: 20 }} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '10px 12px', background: '#f8fafc', borderRadius: 10, fontSize: 14, color: '#374151', cursor: 'pointer' }}>
+            <input type="checkbox" checked={c.closedComments} onChange={e => c.setClosedComments(e.target.checked)} style={{ width: 18, height: 18 }} />
             <span>إغلاق التعليقات على هذا المنشور</span>
           </label>
         )}
@@ -3396,25 +3396,25 @@ export default function App() {
       <div style={{ position: 'fixed', left: 0, right: 0, top: 0, bottom: currentView === 'chat' ? '42px' : 0, zIndex: cfg.zIndex, background: '#ffffff', display: 'flex', flexDirection: 'column', direction: 'rtl' }}>
         {(postMenuFor || reactPickerFor) && <div onClick={() => { setPostMenuFor(null); setReactPickerFor(null); }} style={{ position: 'absolute', inset: 0, zIndex: 5 }} />}
         <div style={{ flexShrink: 0, background: '#ffffff', borderBottom: '1px solid #e5e7eb', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 58, padding: '0 14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 50, padding: '0 14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <button type="button" aria-label="إغلاق" onClick={closeAll} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
               <button type="button" aria-label="بحث" onClick={() => { setPostSearchOpen(v => !v); setPostSearchText(''); }} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
               {cfg.showRefresh && <button type="button" aria-label="تحديث الصفحة" onClick={() => window.location.reload()} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoRefreshD}</button>}
             </div>
-            <span style={{ fontSize: 20, fontWeight: 700, color: '#111827' }}>{cfg.title}</span>
+            <span style={{ fontSize: 17, fontWeight: 700, color: '#111827' }}>{cfg.title}</span>
           </div>
           {postSearchOpen && (
             <div style={{ padding: '0 14px 10px' }}>
-              <input autoFocus value={postSearchText} onChange={e => setPostSearchText(e.target.value)} placeholder="بحث في المنشورات" style={{ width: '100%', boxSizing: 'border-box', border: 0, background: '#f1f3f5', borderRadius: 22, padding: '11px 16px', fontSize: 15, outline: 'none', direction: 'rtl' }} />
+              <input autoFocus value={postSearchText} onChange={e => setPostSearchText(e.target.value)} placeholder="بحث في المنشورات" style={{ width: '100%', boxSizing: 'border-box', border: 0, background: '#f1f3f5', borderRadius: 20, padding: '9px 14px', fontSize: 14, outline: 'none', direction: 'rtl' }} />
             </div>
           )}
         </div>
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {cfg.composer}
           {list.length === 0
-            ? <div style={{ textAlign: 'center', padding: '40px 14px', color: '#9aa5ad', fontSize: 15 }}>{q ? 'لا توجد نتائج.' : cfg.emptyText}</div>
-            : <>{list.map((it: any) => cfg.renderItem(it))}<div style={{ textAlign: 'center', color: '#9aa5ad', padding: '18px 0 26px', fontSize: 15 }}>لا توجد منشورات أخرى</div></>}
+            ? <div style={{ textAlign: 'center', padding: '40px 14px', color: '#9aa5ad', fontSize: 14 }}>{q ? 'لا توجد نتائج.' : cfg.emptyText}</div>
+            : <>{list.map((it: any) => cfg.renderItem(it))}<div style={{ textAlign: 'center', color: '#9aa5ad', padding: '16px 0 24px', fontSize: 13 }}>لا توجد منشورات أخرى</div></>}
         </div>
       </div>
     );
