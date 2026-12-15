@@ -624,6 +624,7 @@ export default function App() {
   const [showWallModal, setShowWallModal] = useState(false);
   const [showNewsModal, setShowNewsModal] = useState(false);
   const [showVipModal, setShowVipModal] = useState(false);
+  const [vipRevokeTarget, setVipRevokeTarget] = useState<any>(null);
   const [wallPosts, setWallPosts] = useState<any[]>([]);
   const [wallInput, setWallInput] = useState('');
   const [wallCommentInputs, setWallCommentInputs] = useState<Record<string,string>>({});
@@ -2580,8 +2581,6 @@ export default function App() {
         }
       }
 
-      if (!targetEmail) return;
-
       const targetUserName =
         targetUserData.displayName ||
         selectedProfileUser?.name ||
@@ -2590,9 +2589,9 @@ export default function App() {
       const oldRole = normalizeRole(targetUserData.role || 'Member');
       const previousRole = normalizeRole(targetUserData.previousRole || 'Member');
       const isRevoke = normalizedNewRole === 'Member' || normalizedNewRole === 'Guest';
-      // عند سحب الرتبة نعيد الرتبة الأصلية المحفوظة، وليس Member بشكل ثابت.
+      // سحب الرتبة يعيد الحساب إلى Member فعلياً (حتى لا تبقى نفس الرتبة بسبب previousRole).
       const roleToSave = isRevoke
-        ? (previousRole || 'Member')
+        ? 'Member'
         : normalizedNewRole;
       // لا تستبدل الرتبة الأصلية المحفوظة إذا كان المستخدم يملك رتبة مُهداة بالفعل.
       const roleToRestore = isRevoke
@@ -2603,23 +2602,25 @@ export default function App() {
 
       const permissions = rolePermissions[roleToSave] || [];
 
-      await setDoc(
-        doc(db, 'roles_by_email', targetEmail),
-        {
-          uid: targetUid,
-          email: targetEmail,
-          role: roleToSave,
-          permissions,
-          updatedAt: serverTimestamp(),
-          updatedBy: user.email || user.uid
-        },
-        { merge: true }
-      );
+      if (targetEmail) {
+        await setDoc(
+          doc(db, 'roles_by_email', targetEmail),
+          {
+            uid: targetUid,
+            email: targetEmail,
+            role: roleToSave,
+            permissions,
+            updatedAt: serverTimestamp(),
+            updatedBy: user.email || user.uid
+          },
+          { merge: true }
+        );
+      }
 
       await setDoc(
         targetUserRef,
         {
-          email: targetEmail,
+          ...(targetEmail ? { email: targetEmail } : {}),
           role: roleToSave,
           previousRole: roleToRestore,
           permissions,
@@ -2631,7 +2632,7 @@ export default function App() {
       await setDoc(
         doc(db, 'room_presence', targetUid),
         {
-          email: targetEmail,
+          ...(targetEmail ? { email: targetEmail } : {}),
           role: roleToSave,
           permissions
         },
@@ -2642,7 +2643,7 @@ export default function App() {
         await update(ref(rdb, `users/${targetUid}`), {
           role: roleToSave,
           permissions,
-          email: targetEmail
+          ...(targetEmail ? { email: targetEmail } : {})
         });
       } catch (rdbErr) {
         console.warn(rdbErr);
@@ -2683,7 +2684,7 @@ export default function App() {
       });
 
       // Apply the new rank locally immediately; the users onSnapshot then keeps every client in sync.
-      const rolePatch = { role: roleToSave, email: targetEmail, permissions };
+      const rolePatch = { role: roleToSave, ...(targetEmail ? { email: targetEmail } : {}), permissions };
       setLiveUserProfiles((prev: any) => ({
         ...prev,
         [targetUid]: { ...(prev[targetUid] || {}), userId: targetUid, ...rolePatch }
@@ -2704,6 +2705,7 @@ export default function App() {
       );
     } catch (e: any) {
       console.error(e);
+      setErrorMessage('تعذر تغيير الرتبة. تحقق من صلاحيات Firebase.');
     }
   };
 
@@ -4301,7 +4303,7 @@ export default function App() {
                   const rs = rowStyleFor(i);
                   const uid = liveU.id || liveU.userId || u.id;
                   return (
-                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile(liveU); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: rs.bg, border: rs.border, boxShadow: rs.glow, cursor: 'pointer', flexShrink: 0 }}>
+                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: rs.bg, border: rs.border, boxShadow: rs.glow, cursor: 'pointer', flexShrink: 0 }}>
                       <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: rs.dim ? '#8d8d8d' : '#ffffff' }}>{i + 1}</span>}
                       </div>
@@ -4317,11 +4319,26 @@ export default function App() {
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>
                         {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, '#ffffff')}
                       </div>
+                      {isOwner && !isSiteOwnerU(liveU) && uid !== user?.uid && (
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setVipRevokeTarget({ uid, name: liveU.displayName || liveU.userName || liveU.name || 'مستخدم' }); }} style={{ flexShrink: 0, border: '1px solid rgba(255,255,255,.55)', background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 10, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>↩️ سحب الرتبة</button>
+                      )}
                     </div>
                   );
                 })}
               </div>
             </div>
+            {vipRevokeTarget && (
+              <div onClick={(e) => { e.stopPropagation(); setVipRevokeTarget(null); }} style={{ position: 'fixed', inset: 0, zIndex: 320, background: 'rgba(0,0,0,.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, direction: 'rtl' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 330, background: '#fff', color: '#1f2937', borderRadius: 14, overflow: 'hidden', boxShadow: '0 12px 34px rgba(0,0,0,.4)' }}>
+                  <div style={{ padding: 16, fontWeight: 800, fontSize: 17, borderBottom: '1px solid #e5e7eb' }}>تأكيد سحب الرتبة</div>
+                  <div style={{ padding: 18, textAlign: 'center', lineHeight: 1.7 }}>هل أنت متأكد أنك تريد سحب الرتبة من <b>{vipRevokeTarget.name}</b>؟</div>
+                  <div style={{ display: 'flex', borderTop: '1px solid #e5e7eb' }}>
+                    <button type="button" onClick={() => { const t = vipRevokeTarget; setVipRevokeTarget(null); void handleUpdateUserRole(t.uid, 'Member'); }} style={{ flex: 1, padding: 13, border: 0, background: '#fff', cursor: 'pointer', color: '#dc2626', fontWeight: 700 }}>نعم</button>
+                    <button type="button" onClick={() => setVipRevokeTarget(null)} style={{ flex: 1, padding: 13, border: 0, borderRight: '1px solid #e5e7eb', background: '#f8fafc', cursor: 'pointer', fontWeight: 700 }}>لا</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         );
       })()}
@@ -4726,10 +4743,10 @@ export default function App() {
                   <button onClick={()=>{setShowKickDurationModal(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🚫 طرد...</button>
                 </>}
                 {isOwner && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner 🏆</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin 👑</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Super Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Super Admin 🛡️</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Premium');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Premium 💎</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner 🏆</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin 👑</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Super Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Super Admin 🛡️</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Premium');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Premium 💎</button>
                   <button onClick={()=>{setShowRevokeRoleConfirm(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>↩️ سحب الرتبة</button>
                 </>}
                 {!isOwner && !['Owner','Super Admin','Admin'].includes(normalizedCurrentRole) && <div style={{padding:13,fontSize:12,color:'#64748b'}}>لا تملك صلاحية إدارة الرتب أو الطرد.</div>}
@@ -4740,7 +4757,7 @@ export default function App() {
                   <div style={{padding:16,fontWeight:800,fontSize:17,borderBottom:'1px solid #e5e7eb'}}>تأكيد سحب الرتبة</div>
                   <div style={{padding:18,textAlign:'center'}}>هل أنت متأكد أنك تريد سحب الرتبة من هذا المستخدم؟</div>
                   <div style={{display:'flex',borderTop:'1px solid #e5e7eb'}}>
-                    <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId,'Member');setShowRevokeRoleConfirm(false)}} style={{flex:1,padding:13,border:0,background:'#fff',cursor:'pointer',color:'#dc2626',fontWeight:700}}>نعم، اسحب الرتبة</button>
+                    <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Member');setShowRevokeRoleConfirm(false)}} style={{flex:1,padding:13,border:0,background:'#fff',cursor:'pointer',color:'#dc2626',fontWeight:700}}>نعم، اسحب الرتبة</button>
                     <button onClick={()=>setShowRevokeRoleConfirm(false)} style={{flex:1,padding:13,border:0,borderRight:'1px solid #e5e7eb',background:'#f8fafc',cursor:'pointer',fontWeight:700}}>لا</button>
                   </div>
                 </div>
