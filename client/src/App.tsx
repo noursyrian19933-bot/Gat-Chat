@@ -4332,9 +4332,9 @@ export default function App() {
                   const rs = rowStyleFor(i);
                   const uid = liveU.id || liveU.userId || u.id;
                   return (
-                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: rs.bg, border: rs.border, boxShadow: rs.glow, cursor: 'pointer', flexShrink: 0 }}>
+                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: liveU.profileBgColor || rs.bg, border: liveU.profileBgColor ? '1px solid rgba(255,255,255,.25)' : rs.border, boxShadow: liveU.profileBgColor ? '0 0 12px rgba(255,255,255,.14)' : rs.glow, cursor: 'pointer', flexShrink: 0 }}>
                       <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: rs.dim ? '#8d8d8d' : '#ffffff' }}>{i + 1}</span>}
+                        {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: liveU.profileBgColor ? getContrastTextColor(liveU.profileBgColor) : (rs.dim ? '#8d8d8d' : '#ffffff') }}>{i + 1}</span>}
                       </div>
                       <div style={{ position: 'relative', width: 58, height: 58, flexShrink: 0 }}>
                         <div style={{ width: 58, height: 58, borderRadius: '50%', padding: 3, boxSizing: 'border-box', background: 'conic-gradient(#ffe27a,#f2a900,#fff1b0,#d98b00,#ffe27a)', boxShadow: '0 0 8px rgba(255,200,60,.65)' }}>
@@ -4346,9 +4346,7 @@ export default function App() {
                         <span style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(180deg,#fff0a8,#e0a000)', color: '#4a2f00', fontSize: 8.5, fontWeight: 900, lineHeight: 1, padding: '2px 6px', borderRadius: 8, border: '1px solid #8a5a00', letterSpacing: '.3px' }}>{roleBadge(u)}</span>
                       </div>
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>
-                        <span style={{ display: 'inline-block', maxWidth: '100%', background: liveU.profileBgColor || 'transparent', padding: liveU.profileBgColor ? '3px 8px' : 0, borderRadius: liveU.profileBgColor ? 4 : 0 }}>
-                          {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, '#ffffff')}
-                        </span>
+                        {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, liveU.profileBgColor ? getContrastTextColor(liveU.profileBgColor) : '#ffffff')}
                       </div>
                       {isOwner && !isSiteOwnerU(liveU) && uid !== user?.uid && (
                         <button type="button" onClick={(e) => { e.stopPropagation(); setVipRevokeTarget({ uid, name: liveU.displayName || liveU.userName || liveU.name || 'مستخدم' }); }} style={{ flexShrink: 0, border: '1px solid rgba(255,255,255,.55)', background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 10, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>↩️ سحب الرتبة</button>
