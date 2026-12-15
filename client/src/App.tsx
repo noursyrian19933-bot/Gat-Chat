@@ -4256,14 +4256,75 @@ export default function App() {
         }
       })}
 
-      {showVipModal && (
-        <div style={{position:'fixed',inset:0,zIndex:282,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'center',direction:'rtl',padding:'10px'}} onClick={()=>setShowVipModal(false)}>
-          <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:'370px',maxHeight:'82dvh',background:'#fff',borderRadius:'10px',overflow:'hidden',display:'flex',flexDirection:'column'}}>
-            <div style={{height:'48px',background:'#004247',color:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 12px'}}><b style={{fontSize:'14px'}}>كبار الشخصيات 💎</b><button onClick={()=>setShowVipModal(false)} style={{background:'none',border:0,color:'#fff',fontSize:'26px'}}>×</button></div>
-            <div style={{flex:1,overflowY:'auto',padding:'7px'}}>{rankedUsers.filter(u=>['Owner','Super Admin','Admin','Premium'].includes(normalizeRole(u.role)) || String(u.email||'').trim().toLowerCase()===ADMIN_EMAIL.trim().toLowerCase()).map((u:any,i:number)=>{const liveU={...u,...(liveUserProfiles[u.id]||liveUserProfiles[u.userId]||{})};const canStyle=canDisplayProfileCustomization(liveU);const bg=canStyle?(liveU.profileBgColor||'#ffffff'):'transparent';const styleColor=liveU.nameColor||liveU.color||'#2563eb';const styleKind=canStyle?(liveU.nameStyle||'normal'):'normal';const nameStyle=getNameStyleProps(styleKind,styleColor);return <div key={u.id} onClick={()=>{setShowVipModal(false);openUserProfile(liveU);}} style={{display:'flex',alignItems:'center',gap:'8px',padding:'8px',borderBottom:'1px solid #eee',cursor:'pointer'}}><b style={{width:'24px',fontSize:'12px',color:'#b45309'}}>{i+1}</b><div style={{width:'40px',height:'40px',borderRadius:'50%',overflow:'hidden',background:'#0284c7',display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid '+(liveU.nameColor||'#17a7d2')}}>{liveU.avatarUrl?<img src={liveU.avatarUrl} alt='' style={{width:'100%',height:'100%',objectFit:'cover'}}/>:'👤'}</div><div style={{minWidth:0}}><div style={{display:'inline-block',fontSize:'12px',fontWeight:'bold',background:canStyle?(liveU.profileBgColor||'#ffffff'):'transparent',color:canStyle?getContrastTextColor(liveU.profileBgColor||'#ffffff'):(liveU.nameColor||liveU.color||'#2563eb'),padding:canStyle?'3px 6px':0,borderRadius:canStyle?'4px':0}}><span style={nameStyle}>{liveU.displayName||liveU.userName||liveU.name||'مستخدم'}</span></div><div style={{fontSize:'10px',color:'#64748b'}}>{(String(liveU.email||'').trim().toLowerCase()===ADMIN_EMAIL.trim().toLowerCase()||normalizeRole(liveU.role)==='Owner')?'صاحب الموقع':normalizeRole(liveU.role)}</div><div style={{fontSize:'9px',color:'#94a3b8'}}>{liveU.country||''} {liveU.flag||''}</div></div></div>})}</div>
+      {showVipModal && (() => {
+        const isSiteOwnerU = (u: any) => String(u?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
+        const prio = (u: any) => (isSiteOwnerU(u) || normalizeRole(u.role) === 'Owner') ? 0 : normalizeRole(u.role) === 'Super Admin' ? 1 : normalizeRole(u.role) === 'Admin' ? 2 : 3;
+        const vipList = rankedUsers
+          .filter((u: any) => ['Owner', 'Super Admin', 'Admin', 'Premium'].includes(normalizeRole(u.role)) || isSiteOwnerU(u))
+          .map((u: any, idx: number) => ({ u, idx }))
+          .sort((a, b) => prio(a.u) - prio(b.u) || a.idx - b.idx)
+          .map(x => x.u);
+        const VIP_ROWS: { bg: string; border: string; glow: string; dim?: boolean }[] = [
+          { bg: 'linear-gradient(180deg,#780000 0%,#d41d1d 55%,#ff4a36 100%)', border: '1px solid rgba(255,120,100,.35)', glow: '0 0 10px rgba(255,60,40,.35)' },
+          { bg: 'linear-gradient(180deg,#050505,#000)', border: '1.5px solid #d9b83a', glow: '0 0 14px rgba(250,204,21,.5)' },
+          { bg: 'linear-gradient(180deg,#09257c 0%,#2a4de0 55%,#1634a8 100%)', border: '1px solid #8fb0ff', glow: '0 0 12px rgba(80,120,255,.45)' },
+          { bg: 'linear-gradient(180deg,#5b5b5b 0%,#1c1c1c 60%,#0a0a0a 100%)', border: '1.5px solid #6fdde8', glow: '0 0 14px rgba(111,221,232,.55)' },
+          { bg: 'linear-gradient(180deg,#ff9d1c 0%,#e2351a 55%,#33288a 100%)', border: '1px solid #ff9a52', glow: '0 0 14px rgba(255,140,40,.5)' },
+          { bg: '#000', border: '1.5px solid #e8e8e8', glow: '0 0 12px rgba(255,255,255,.35)', dim: true },
+          { bg: 'linear-gradient(180deg,#000,#050505)', border: '1px solid transparent', glow: 'none', dim: true },
+        ];
+        const rowStyleFor = (i: number) => i < 7 ? VIP_ROWS[i] : VIP_ROWS[4 + ((i - 7) % 3)];
+        const medal = (n: number) => {
+          const cols: Record<number, [string, string, string]> = { 1: ['#ffd24a', '#e58a00', '#ff5a5a'], 2: ['#e9e9f2', '#9a9ab5', '#a56bff'], 3: ['#ffb066', '#d9731a', '#3b5bff'] };
+          const [c1, c2, rb] = cols[n];
+          return (
+            <svg width="34" height="40" viewBox="0 0 34 40" style={{ flexShrink: 0 }}>
+              <path d="M10 22l-4 15 7-4 4 5 2-14z" fill={rb} /><path d="M24 22l4 15-7-4-4 5-2-14z" fill={rb} />
+              <circle cx="17" cy="15" r="12.5" fill={c1} stroke={c2} strokeWidth="2.5" /><circle cx="17" cy="15" r="9" fill="none" stroke={c2} strokeWidth="1" opacity=".6" />
+              <text x="17" y="20.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" stroke={c2} strokeWidth=".6">{n}</text>
+            </svg>
+          );
+        };
+        const roleBadge = (u: any) => (isSiteOwnerU(u) || normalizeRole(u.role) === 'Owner') ? 'TOP' : normalizeRole(u.role) === 'Super Admin' ? 'SVIP' : normalizeRole(u.role) === 'Admin' ? 'VIP' : 'PRO';
+        return (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 282, background: 'rgba(0,0,0,.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: 14 }} onClick={() => setShowVipModal(false)}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 440, maxHeight: '80dvh', background: '#000', borderRadius: 22, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 40px rgba(0,0,0,.6)' }}>
+              <div style={{ height: 46, background: '#04252e', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: '0 16px', flexShrink: 0, direction: 'ltr' }}>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowVipModal(false)} style={{ background: 'none', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
+                </button>
+              </div>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {vipList.length === 0 && <div style={{ textAlign: 'center', color: '#9ca3af', padding: 30, fontSize: 14 }}>لا يوجد كبار شخصيات حالياً.</div>}
+                {vipList.map((u: any, i: number) => {
+                  const liveU = { ...u, ...(liveUserProfiles[u.id] || liveUserProfiles[u.userId] || {}) };
+                  const rs = rowStyleFor(i);
+                  const uid = liveU.id || liveU.userId || u.id;
+                  return (
+                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile(liveU); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: rs.bg, border: rs.border, boxShadow: rs.glow, cursor: 'pointer', flexShrink: 0 }}>
+                      <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: rs.dim ? '#8d8d8d' : '#ffffff' }}>{i + 1}</span>}
+                      </div>
+                      <div style={{ position: 'relative', width: 58, height: 58, flexShrink: 0 }}>
+                        <div style={{ width: 58, height: 58, borderRadius: '50%', padding: 3, boxSizing: 'border-box', background: 'conic-gradient(#ffe27a,#f2a900,#fff1b0,#d98b00,#ffe27a)', boxShadow: '0 0 8px rgba(255,200,60,.65)' }}>
+                          <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid #3b2a00' }}>
+                            {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="#cbd5e1"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c0-4.6 3.8-7.5 8.5-7.5s8.5 2.9 8.5 7.5z" /></svg>}
+                          </div>
+                        </div>
+                        {i < 3 && <span style={{ position: 'absolute', top: -9, left: '50%', transform: 'translateX(-50%)', fontSize: 15, lineHeight: 1 }}>👑</span>}
+                        <span style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(180deg,#fff0a8,#e0a000)', color: '#4a2f00', fontSize: 8.5, fontWeight: 900, lineHeight: 1, padding: '2px 6px', borderRadius: 8, border: '1px solid #8a5a00', letterSpacing: '.3px' }}>{roleBadge(u)}</span>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>
+                        {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, '#ffffff')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showRequestsModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}>
