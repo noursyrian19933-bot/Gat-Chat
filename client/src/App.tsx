@@ -4071,16 +4071,44 @@ export default function App() {
         </nav>
       )}
 
-      {showMainMenu && (
-        <div className="video-drawer-overlay" onClick={()=>setShowMainMenu(false)} style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,.38)',zIndex:260,direction:'rtl'}}>
-          <div onClick={e=>e.stopPropagation()} style={{width:'44%',minWidth:'300px',maxWidth:'420px',height:'100%',background:'#fff',boxShadow:'8px 0 24px rgba(0,0,0,.2)',overflowY:'auto'}}>
-            <button onClick={()=>setShowMainMenu(false)} style={{width:'100%',height:'52px',background:'#fff',border:0,borderBottom:'1px solid #ddd',fontSize:'30px',textAlign:'left',padding:'0 18px',cursor:'pointer'}}>×</button>
-            {[
-              ['🟢','متصل',()=>setShowOnlineModal(true)],['📡','حائط الأصدقاء',()=>setShowWallModal(true)],['📰','الأخبار',()=>setShowNewsModal(true)],['✉','إتصل بنا',()=>setShowMessagesModal(true)],['🔍','بحث',()=>setShowTopSearch(true)],['💎','كبار الشخصيات',()=>setShowVipModal(true)],['➕','المزيد',()=>{}],['f','تابعنا على فيسبوك',()=>{}],['▶','قناتنا على يوتيوب',()=>{}],['🤖','تطبيق الأندرويد',()=>{}]
-            ].map(([icon,label,fn],i)=><button key={i} onClick={()=>{(fn as any)();setShowMainMenu(false)}} style={{width:'100%',height:'54px',background:'#fff',border:0,borderBottom:'1px solid #e5e5e5',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 18px',fontSize:'15px',color:'#444',cursor:'pointer'}}><span style={{fontSize:'20px'}}>{icon as any}</span><span>{label as any}</span></button>)}
+      {showMainMenu && (() => {
+        const MC = '#1aa7e0';
+        const mi = (children: React.ReactNode, size = 20, extra: any = {}) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill={MC} stroke="none" style={{ flexShrink: 0, ...extra }}>{children}</svg>
+        );
+        const ms = (children: React.ReactNode, size = 20, sw = 2.4) => (
+          <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={MC} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
+        );
+        const menuItems: [React.ReactNode, string, () => void][] = [
+          [<svg width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10" fill="#0f8a00" /></svg>, 'متصل', () => setShowOnlineModal(true)],
+          [ms(<><circle cx="5.5" cy="18.5" r="1.6" fill={MC} /><path d="M4 4a16 16 0 0 1 16 16" /><path d="M4 11a9 9 0 0 1 9 9" /></>, 20, 3), 'حائط الأصدقاء', () => setShowWallModal(true)],
+          [mi(<><path d="M3 4h14v13a3 3 0 0 0 3 3H6a3 3 0 0 1-3-3z" /><path d="M19.2 8.6H21V17a2 2 0 0 1-1.8 2" fill="none" stroke={MC} strokeWidth="1.8" strokeLinecap="round" /><rect x="5.5" y="7" width="5" height="4" fill="#fff" /><rect x="12" y="7" width="2.6" height="1.5" fill="#fff" /><rect x="12" y="10" width="2.6" height="1.5" fill="#fff" /><rect x="5.5" y="13" width="9" height="1.5" fill="#fff" /><rect x="5.5" y="16" width="9" height="1.5" fill="#fff" /></>), 'الأخبار', () => setShowNewsModal(true)],
+          [mi(<><rect x="2" y="4.5" width="20" height="15" rx="2.5" /><path d="M3.5 7.5l8.5 6 8.5-6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></>), 'إتصل بنا', () => setShowMessagesModal(true)],
+          [ms(<><circle cx="10.5" cy="10.5" r="6.5" /><path d="M16 16l5 5" /></>, 21, 2.6), 'بحث', () => setShowTopSearch(true)],
+          [mi(<><path d="M6.5 3h11l4.5 6-10 12L2 9z" /><path d="M2 9h20M9 9l3 12 3-12M9 9l-2.5-6M15 9l2.5-6" fill="none" stroke="#fff" strokeWidth="1.1" strokeLinejoin="round" /></>, 22), 'كبار الشخصيات', () => setShowVipModal(true)],
+          [mi(<><path d="M3 8l4.6 4.2L12 5l4.4 7.2L21 8l-2 10H5z" /><rect x="5" y="19.2" width="14" height="2" rx="1" /></>, 22), 'الأثرياء', () => {}],
+          [mi(<><circle cx="12" cy="12" r="10.5" /><path d="M12 6.5v11M6.5 12h11" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" fill="none" /></>, 20), 'المزيد', () => {}],
+          [mi(<path d="M14 8.2V6.6c0-.8.3-1.3 1.4-1.3H17.5V2h-2.9C11.6 2 10 3.7 10 6.3v1.9H7.5v3.4H10V22h4v-10.4h2.9l.5-3.4z" />, 20), 'تابعنا على فيسبوك', () => {}],
+          [mi(<><rect x="1.5" y="4.5" width="21" height="15" rx="4.2" /><path d="M10 9l5.5 3L10 15z" fill="#fff" /></>, 24), 'قناتنا على يوتيوب', () => {}],
+          [mi(<><path d="M4.2 15a7.8 7.8 0 0 1 15.6 0z" /><path d="M7.5 5.2l1.8 2.4M16.5 5.2l-1.8 2.4" stroke={MC} strokeWidth="1.6" strokeLinecap="round" fill="none" /><circle cx="9.3" cy="11.6" r=".95" fill="#fff" /><circle cx="14.7" cy="11.6" r=".95" fill="#fff" /><path d="M3 15.8h18l-1.2 4.4a1 1 0 0 1-1 .8H5.2a1 1 0 0 1-1-.8z" /></>, 24), 'تطبيق الأندرويد', () => {}],
+          [ms(<><path d="M20 12a8 8 0 1 1-2.7-6" /><path d="M20.5 3.5v5.2h-5.2" /></>, 26, 2.6), 'تحديث الصفحة', () => window.location.reload()],
+        ];
+        return (
+          <div className="video-drawer-overlay" onClick={() => setShowMainMenu(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,.08)', zIndex: 260, direction: 'ltr', display: 'flex', justifyContent: 'flex-start' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '44%', minWidth: 190, maxWidth: 420, height: '100%', background: '#fff', boxShadow: '4px 0 18px rgba(0,0,0,.18)', overflowY: 'auto', direction: 'rtl' }}>
+              <button type="button" aria-label="إغلاق القائمة" onClick={() => setShowMainMenu(false)} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: '0 18px', cursor: 'pointer', direction: 'ltr' }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#222" strokeWidth="2.4" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
+              </button>
+              {menuItems.map(([icon, label, fn], i) => (
+                <button key={i} type="button" onClick={() => { fn(); setShowMainMenu(false); }} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 14, padding: '0 12px', fontSize: 15, color: '#555', cursor: 'pointer', textAlign: 'right' }}>
+                  <span style={{ width: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showTopSearch && (
         <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'#fff',zIndex:270,direction:'rtl',display:'flex',flexDirection:'column'}}>
