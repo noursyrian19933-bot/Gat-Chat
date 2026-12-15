@@ -519,6 +519,23 @@ export default function App() {
   const [loadingMoreRooms, setLoadingMoreRooms] = useState(false);
   
   const [messages, setMessages] = useState<any[]>([]);
+  // إخفاء رسالة انضمام أصحاب الرتب بعد 30 ثانية
+  const JOIN_VISIBLE_MS = 30000;
+  const [joinTick, setJoinTick] = useState(0);
+  useEffect(() => {
+    const now = Date.now();
+    let next = Infinity;
+    messages.forEach((m: any) => {
+      if (m.userId === 'system' && typeof m.text === 'string' && m.text.includes('تم الانضمام')) {
+        const t = m.createdAt?.toMillis ? m.createdAt.toMillis() : now;
+        const left = t + JOIN_VISIBLE_MS - now;
+        if (left > 0) next = Math.min(next, left);
+      }
+    });
+    if (next === Infinity) return;
+    const id = window.setTimeout(() => setJoinTick(v => v + 1), next + 100);
+    return () => window.clearTimeout(id);
+  }, [messages, joinTick]);
   const roomOlderMessagesRef = useRef<Record<string, any[]>>({});
   const roomFirstDocRef = useRef<Record<string, any>>({});
   const [hasMoreRoomMessages, setHasMoreRoomMessages] = useState(false);
@@ -3356,6 +3373,11 @@ export default function App() {
                     : { color: '#111827', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
                   const hasCustomBg = mCanCustomize && !!displayMessage.profileBgColor;
 
+                  if (isJoinMsg && mCanCustomize) {
+                    const joinCreatedMs = m.createdAt?.toMillis ? m.createdAt.toMillis() : Date.now();
+                    if (Date.now() - joinCreatedMs >= JOIN_VISIBLE_MS) return null;
+                  }
+
                   if (m.isSystemSpecial) {
                     return (
                       <div key={m.id || idx} className="chat-special" style={{ padding: '6px 8px', display: 'flex', gap: '8px', alignItems: 'flex-start', direction: 'rtl' }}>
@@ -3379,6 +3401,11 @@ export default function App() {
                           )}
                         </div>
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px', minWidth: 0 }}>
+                          {getRoleTag(displayMessage) && (
+                            <span style={{ flexShrink: 0, fontWeight: 'bold', lineHeight: 1 }} aria-label={getRoleLabel(displayMessage)}>
+                              {getRoleTag(displayMessage)}
+                            </span>
+                          )}
                           <span className="chat-name"
                             style={{
                               fontSize: '12px',
