@@ -1929,12 +1929,40 @@ export default function App() {
     }
   };
 
+  // ===== قيود الأسماء: أقصى طول + منع التكرار =====
+  const MAX_NAME_LEN = 15;
+  const nameLen = (n: string) => Array.from(String(n || '')).length;
+  const clampName = (n: string) => Array.from(String(n || '')).slice(0, MAX_NAME_LEN).join('');
+  const normName = (n: string) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const isDisplayNameTaken = async (name: string, exceptUid?: string): Promise<boolean> => {
+    const target = normName(name);
+    if (!target) return false;
+    const local = Object.keys(liveUserProfiles || {}).some(uid => {
+      if (uid === exceptUid) return false;
+      const pr: any = (liveUserProfiles as any)[uid] || {};
+      return [pr.displayName, pr.userName, pr.name].some((v: any) => v && normName(v) === target);
+    });
+    if (local) return true;
+    try {
+      const snap = await getDocs(query(collection(db, 'users'), where('displayName', '==', String(name).trim()), limit(3)));
+      return snap.docs.some(d => d.id !== exceptUid);
+    } catch (e) { return false; }
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
+    const regName = String(displayName || '').trim();
+    if (nameLen(regName) > MAX_NAME_LEN) { setErrorMessage(`⚠️ أقصى طول للاسم ${MAX_NAME_LEN} حرفاً.`); return; }
+    if (await isDisplayNameTaken(regName)) { setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.'); return; }
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      if (await isDisplayNameTaken(regName, userCredential.user.uid)) {
+        try { await userCredential.user.delete(); } catch (delErr) { await signOut(auth); }
+        setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.');
+        return;
+      }
       await updateProfile(userCredential.user, { displayName: displayName });
       await sendEmailVerification(userCredential.user);
       
@@ -1959,10 +1987,18 @@ export default function App() {
     e.preventDefault();
     const cleanGuestName = guestName.trim();
     if (!cleanGuestName) return;
+    if (nameLen(cleanGuestName) > MAX_NAME_LEN) { setErrorMessage(`⚠️ أقصى طول للاسم ${MAX_NAME_LEN} حرفاً.`); return; }
+    const sameAsStoredGuest = normName(localStorage.getItem('gat_guest_name') || '') === normName(cleanGuestName);
 
     try {
-      localStorage.setItem('gat_guest_name', cleanGuestName);
+      if (!sameAsStoredGuest && await isDisplayNameTaken(cleanGuestName)) { setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.'); return; }
       const userCredential = await signInAnonymously(auth);
+      if (!sameAsStoredGuest && userCredential.user && await isDisplayNameTaken(cleanGuestName, userCredential.user.uid)) {
+        await signOut(auth);
+        setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.');
+        return;
+      }
+      localStorage.setItem('gat_guest_name', cleanGuestName);
       if (userCredential.user) {
         await updateProfile(userCredential.user, { displayName: cleanGuestName });
       }
@@ -2741,6 +2777,8 @@ export default function App() {
     if (!canRename) { alert('لا تملك صلاحية تغيير الأسماء'); return; }
     const cleanNewName = String(requestedName ?? editingUserName).trim();
     if (!cleanNewName) return;
+    if (nameLen(cleanNewName) > MAX_NAME_LEN) { alert(`أقصى طول للاسم ${MAX_NAME_LEN} حرفاً`); return; }
+    if (await isDisplayNameTaken(cleanNewName, targetUid)) { alert('الاسم مستخدم'); return; }
     
     const targetEmail = String(selectedProfileUser.email || '').trim().toLowerCase();
     const ownerEmail = ADMIN_EMAIL.trim().toLowerCase();
@@ -3047,7 +3085,7 @@ export default function App() {
             <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>الاسم المستعار</label>
-                <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required placeholder="اكتب اسمك..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+                <input type="text" value={displayName} onChange={(e) => setDisplayName(clampName(e.target.value))} required placeholder="اكتب اسمك..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
               
               <div>
@@ -3119,7 +3157,7 @@ export default function App() {
             <form onSubmit={handleGuestLogin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اسم الزائر</label>
-                <input type="text" value={guestName} onChange={(e) => setGuestName(e.target.value)} required placeholder="اكتب اسمك المستعار..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+                <input type="text" value={guestName} onChange={(e) => setGuestName(clampName(e.target.value))} required placeholder="اكتب اسمك المستعار..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
               </div>
               <button type="submit" style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>دخول زائر</button>
               <button type="button" onClick={() => setAuthMode('menu')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← رجوع للقائمة الرئيسية</button>
@@ -3283,8 +3321,8 @@ export default function App() {
       <article key={o.id} style={{ padding: '14px 14px 4px', borderBottom: '1px solid #e5e7eb', background: '#fff', position: 'relative' }}>
         {o.pinned && <div style={{ fontSize: 12, color: '#92400e', marginBottom: 6 }}>📌 منشور مثبت</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {renderPrivateAvatar(o.authorId, 38, o.authorAvatar)}
-          <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+          <div onClick={() => openUserProfile({ ...(liveUserProfiles[o.authorId] || {}), userId: o.authorId, id: o.authorId, name: o.authorName })} style={{ cursor: 'pointer', display: 'flex' }}>{renderPrivateAvatar(o.authorId, 38, o.authorAvatar)}</div>
+          <div onClick={() => openUserProfile({ ...(liveUserProfiles[o.authorId] || {}), userId: o.authorId, id: o.authorId, name: o.authorName })} style={{ flex: 1, minWidth: 0, textAlign: 'right', cursor: 'pointer' }}>
             <div style={{ overflow: 'hidden', padding: '1px 3px', textAlign: 'right' }}>{renderPrivateName(o.authorId, o.authorName, 15, '#111827')}</div>
             <div style={{ fontSize: 12, color: '#8b95a1' }}>{fmtPostTime(o.createdAt)}</div>
           </div>
@@ -3359,7 +3397,7 @@ export default function App() {
                 {renderPrivateAvatar(c.uid, 32)}
                 <div style={{ background: '#f1f3f5', borderRadius: 14, padding: '6px 12px', minWidth: 0, maxWidth: '85%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(c.uid, c.name, 13, '#111827')}</div>
+                    <div onClick={() => openUserProfile({ ...(liveUserProfiles[c.uid] || {}), userId: c.uid, id: c.uid, name: c.name })} style={{ overflow: 'hidden', padding: '1px 3px', cursor: 'pointer' }}>{renderPrivateName(c.uid, c.name, 13, '#111827')}</div>
                     <span style={{ fontSize: 11, color: '#9aa5ad' }}>{fmtPostTime(c.createdAt)}</span>
                   </div>
                   <div style={{ fontSize: 14, lineHeight: 1.55, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{c.text}</div>
@@ -4319,7 +4357,7 @@ export default function App() {
         const roleBadge = (u: any) => (isSiteOwnerU(u) || normalizeRole(u.role) === 'Owner') ? 'TOP' : normalizeRole(u.role) === 'Super Admin' ? 'SVIP' : normalizeRole(u.role) === 'Admin' ? 'VIP' : 'PRO';
         return (
           <div style={{ position: 'fixed', inset: 0, zIndex: 282, background: 'rgba(0,0,0,.4)', display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: 14 }} onClick={() => setShowVipModal(false)}>
-            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 440, maxHeight: '80dvh', background: '#000', borderRadius: 22, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 40px rgba(0,0,0,.6)' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 440, height: '76dvh', background: '#000', borderRadius: 22, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 40px rgba(0,0,0,.6)' }}>
               <div style={{ height: 46, background: '#04252e', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: '0 16px', flexShrink: 0, direction: 'ltr' }}>
                 <button type="button" aria-label="إغلاق" onClick={() => setShowVipModal(false)} style={{ background: 'none', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
@@ -4412,10 +4450,10 @@ export default function App() {
       {showNotificationsModal && (() => {
         const noteMeta = (note: any) => {
           const t = String(note.title || '');
-          if (note.type === 'private_chat_request') return { accent: '#13acd0', glow: 'rgba(19,172,208,.55)', icon: '💬' };
-          if (t.includes('رتب') || t.includes('هدايا')) return { accent: '#eab308', glow: 'rgba(234,179,8,.5)', icon: '🎁' };
-          if (t.includes('طرد') || t.includes('⚠')) return { accent: '#ef4444', glow: 'rgba(239,68,68,.5)', icon: '⚠️' };
-          return { accent: '#38bdf8', glow: 'rgba(56,189,248,.5)', icon: '🔔' };
+          if (note.type === 'private_chat_request') return { accent: '#13acd0', icon: '💬' };
+          if (t.includes('رتب') || t.includes('هدايا')) return { accent: '#eab308', icon: '🎁' };
+          if (t.includes('طرد') || t.includes('⚠')) return { accent: '#ef4444', icon: '⚠️' };
+          return { accent: '#2196d3', icon: '🔔' };
         };
         const noteTime = (value: any) => {
           let date: Date | null = null;
@@ -4426,41 +4464,38 @@ export default function App() {
           else if (value && typeof value.seconds === 'number') date = new Date(value.seconds * 1000);
           return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : (typeof value === 'string' ? value : '');
         };
-        const btn3d = (bg: string, shadow: string): React.CSSProperties => ({ border: 0, borderRadius: 12, padding: '8px 20px', background: bg, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', boxShadow: `0 4px 0 ${shadow}, 0 8px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35)` });
+        const btn3d = (bg: string, shadow: string): React.CSSProperties => ({ border: 0, borderRadius: 10, padding: '7px 20px', background: bg, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', boxShadow: `0 3px 0 ${shadow}, 0 6px 10px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35)` });
         return (
-          <div onClick={() => setShowNotificationsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(circle at 50% 30%, rgba(8,48,62,.78), rgba(1,8,12,.9))', backdropFilter: 'blur(3px)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: 14 }}>
-            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 380, background: 'linear-gradient(160deg,#0e3a47 0%,#07262f 55%,#031820 100%)', borderRadius: 24, overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 28px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(19,172,208,.18), inset 0 1px 0 rgba(255,255,255,.18)' }}>
+          <div onClick={() => setShowNotificationsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: 14 }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 380, background: '#ffffff', borderRadius: 20, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 44px rgba(0,0,0,.45)' }}>
 
-              <div style={{ background: 'linear-gradient(180deg,#0f4656,#082c37)', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,.1)', boxShadow: '0 6px 14px rgba(0,0,0,.35)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: 'radial-gradient(circle at 30% 25%,#fde68a,#d97706)', boxShadow: '0 4px 10px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.6)' }}>🔔</span>
-                  <span style={{ fontWeight: 800, fontSize: 17, color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,.5)' }}>التنبيهات والإشعارات</span>
-                </div>
-                <button type="button" aria-label="إغلاق" onClick={() => setShowNotificationsModal(false)} style={{ width: 36, height: 36, borderRadius: '50%', border: '1px solid rgba(255,255,255,.2)', background: 'linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04))', color: '#fff', fontSize: 16, cursor: 'pointer', fontWeight: 800, boxShadow: '0 3px 8px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25)' }}>✕</button>
+              <div style={{ background: '#0b2a3a', padding: '13px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 800, fontSize: 16, color: '#fff' }}>🔔 التنبيهات والإشعارات</span>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowNotificationsModal(false)} style={{ background: 'transparent', border: 0, color: '#fff', fontSize: 20, cursor: 'pointer', fontWeight: 800, lineHeight: 1 }}>✕</button>
               </div>
 
-              <div style={{ padding: 14, maxHeight: '62dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{ margin: '4px auto', border: '1px solid rgba(255,255,255,.18)', borderRadius: 12, padding: '7px 16px', fontSize: 12, background: 'rgba(255,255,255,.08)', color: '#cfe8ef', cursor: 'pointer' }}>{loadingMoreNotifications ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
+              <div style={{ padding: 12, maxHeight: '62dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 11, background: '#f2f2f2' }}>
+                {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{ margin: '4px auto', border: 0, borderRadius: 10, padding: '6px 14px', fontSize: 12, background: '#e2e8f0', color: '#0b2a3a', cursor: 'pointer' }}>{loadingMoreNotifications ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
                 {notificationsList.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: '#8fb4bf', fontSize: 14, padding: '34px 0' }}>
-                    <div style={{ fontSize: 34, marginBottom: 8 }}>🔕</div>
+                  <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 14, padding: '30px 0' }}>
+                    <div style={{ fontSize: 32, marginBottom: 6 }}>🔕</div>
                     لا توجد إشعارات أو تنبيهات جديدة.
                   </div>
                 ) : (
                   notificationsList.map((note) => {
                     const meta = noteMeta(note);
                     return (
-                      <div key={note.id} style={{ position: 'relative', display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px 12px 12px', borderRadius: 18, background: 'linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03))', border: '1px solid rgba(255,255,255,.13)', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 10px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.28)' }}>
-                        <span style={{ flexShrink: 0, width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, rgba(0,0,0,.55))`, boxShadow: `0 4px 12px ${meta.glow}, inset 0 2px 3px rgba(255,255,255,.45)` }}>{meta.icon}</span>
+                      <div key={note.id} style={{ display: 'flex', gap: 11, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 16, background: 'linear-gradient(180deg,#ffffff,#f1f5f9)', border: '1px solid #e2e8f0', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 6px 14px rgba(15,42,58,.14), 0 1px 0 #fff inset, 0 -2px 0 rgba(15,42,58,.06) inset' }}>
+                        <span style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, #0b2a3a)`, boxShadow: '0 4px 8px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.5)' }}>{meta.icon}</span>
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                            <span style={{ fontWeight: 800, fontSize: 14, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>{note.title}</span>
-                            <span style={{ fontSize: 10.5, color: '#7fa9b5', flexShrink: 0 }}>{noteTime(note.createdAt)}</span>
+                            <span style={{ fontWeight: 800, fontSize: 14, color: '#0b2a3a' }}>{note.title}</span>
+                            <span style={{ fontSize: 10.5, color: '#8b95a1', flexShrink: 0 }}>{noteTime(note.createdAt)}</span>
                           </div>
-                          <div style={{ fontSize: 13, color: '#c7dde4', marginTop: 4, lineHeight: 1.6 }}>{note.body}</div>
-                          {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{ display: 'flex', gap: 10, marginTop: 10 }}><button type="button" onClick={() => respondToPrivateChatRequest(note, true)} style={btn3d('linear-gradient(180deg,#34d399,#059669)', '#047857')}>قبول</button><button type="button" onClick={() => respondToPrivateChatRequest(note, false)} style={btn3d('linear-gradient(180deg,#f87171,#dc2626)', '#991b1b')}>رفض</button></div>}
-                          {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{ fontSize: 12.5, color: '#4ade80', marginTop: 8, fontWeight: 700 }}>✔ تم قبول الطلب</div>}
-                          {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{ fontSize: 12.5, color: '#f87171', marginTop: 8, fontWeight: 700 }}>✖ تم رفض الطلب</div>}
+                          <div style={{ fontSize: 13, color: '#475569', marginTop: 3, lineHeight: 1.6 }}>{note.body}</div>
+                          {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{ display: 'flex', gap: 10, marginTop: 9 }}><button type="button" onClick={() => respondToPrivateChatRequest(note, true)} style={btn3d('linear-gradient(180deg,#34d399,#059669)', '#047857')}>قبول</button><button type="button" onClick={() => respondToPrivateChatRequest(note, false)} style={btn3d('linear-gradient(180deg,#f87171,#dc2626)', '#991b1b')}>رفض</button></div>}
+                          {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{ fontSize: 12.5, color: '#15803d', marginTop: 7, fontWeight: 700 }}>✔ تم قبول الطلب</div>}
+                          {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{ fontSize: 12.5, color: '#b91c1c', marginTop: 7, fontWeight: 700 }}>✖ تم رفض الطلب</div>}
                         </div>
                       </div>
                     );
@@ -4557,8 +4592,8 @@ export default function App() {
                     key={u.id} 
                     onClick={() => openUserProfile(liveU)}
                     style={{ 
-                      padding: '9px 12px', 
-                      borderRadius: '10px', 
+                      padding: '5px 10px', 
+                      borderRadius: '9px', 
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
@@ -4571,13 +4606,13 @@ export default function App() {
                     }}
                   >
                     <div style={{ width:'100%', display:'flex', alignItems:'center', gap:'8px', direction:'rtl', minWidth:0 }}>
-                      <div style={{ width:'42px', height:'42px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'18px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
+                      <div style={{ width:'32px', height:'32px', borderRadius:'50%', backgroundColor:'#0284c7', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'15px', fontWeight:'bold', overflow:'hidden', flexShrink:0 }}>
                         {liveU.avatarUrl ? <img src={liveU.avatarUrl} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : '👤'}
                       </div>
                       {(() => { const parts = getOnlineNameParts(liveU); return (
                         <>
                           <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
-                            <span style={{ fontSize:'17px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.2px', lineHeight:1.35, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
+                            <span style={{ fontSize:'14.5px', fontWeight:uCanCustomize ? 700 : 600, letterSpacing:'.1px', lineHeight:1.3, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
                               <span style={uStyleProps}>{parts.name}</span>
                             </span>
                           </div>
@@ -4777,7 +4812,7 @@ export default function App() {
       )}
 
       {selectedProfileUser && (
-        <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:120,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
+        <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:290,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
           <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'auto',maxHeight:'92dvh',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
             <div style={{position:'relative',height:'300px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#003d43',color:'#fff',flexShrink:0,overflow:'hidden'}}>
               {canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.coverUrl && <img src={selectedProfileUser.coverUrl} alt="" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:.5}}/>}
