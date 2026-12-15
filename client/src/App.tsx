@@ -202,16 +202,16 @@ const THEME_3D_CSS = `
 .video-theme .video-bottom-nav>div.nav-radio{flex:1 1 auto!important;justify-content:flex-start!important}
 .video-theme .video-chat-scroll>div:not(:last-child){min-height:0!important;padding:3px 8px!important;gap:8px!important}
 .video-theme .video-chat-scroll>div>div:first-child{width:28px!important;height:28px!important;min-width:28px!important;font-size:12px!important}
-.video-theme .video-chat-scroll>div>div:nth-child(2){font-size:14px!important;line-height:1.25!important}
-.video-theme .video-chat-scroll>div.chat-join>div:nth-child(2){font-size:13px!important}
+.video-theme .video-chat-scroll>div>div:nth-child(2){font-size:15px!important;line-height:1.25!important}
+.video-theme .video-chat-scroll>div.chat-join>div:nth-child(2){font-size:14px!important}
 .video-composer{height:48px!important;min-height:48px!important;padding:4px 8px!important;gap:6px!important}
 .video-composer>div{height:40px!important}
 .video-composer input{font-size:14px!important}
 .video-composer button{min-width:0!important}
 
 /* ===== Names, animated emoji ===== */
-.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name{font-size:12px!important;padding:1px 6px!important;line-height:1.3!important}
-.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name *{font-size:12px!important;letter-spacing:0!important}
+.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name{font-size:13px!important;padding:1px 6px!important;line-height:1.3!important}
+.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name *{font-size:13px!important;letter-spacing:0!important}
 @keyframes aeBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes aeWiggle{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
 @keyframes aePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
@@ -290,20 +290,35 @@ const AnimatedEmoji = ({ char }: { char: string }) => {
   return <img src={animatedEmojiUrl(char)} alt={char} loading="lazy" onError={() => setFailed(true)} style={{ width: '22px', height: '22px', verticalAlign: 'middle', display: 'inline-block' }} />;
 };
 
-// Turns ":😂:" tokens into animated emoji and highlights @mentions inside message text.
-const renderRichText = (nodes: (string | React.ReactNode)[]): React.ReactNode[] => {
+// Turns ":😂:" tokens into animated emoji and shows @mentions as the person's name only, highlighted in yellow.
+const renderRichText = (nodes: (string | React.ReactNode)[], knownNames: string[] = []): React.ReactNode[] => {
   const out: React.ReactNode[] = [];
-  const re = /:((?:[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50]\uFE0F?)):|@[^\s@:،,.!؟?]+/gu;
+  const re = /:((?:[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50]\uFE0F?)):|@/gu;
+  const names = [...knownNames].filter(Boolean).sort((x, y) => y.length - x.length);
+  const isBoundary = (ch: string | undefined) => !ch || /[\s.,!؟?:،;]/.test(ch);
   nodes.forEach((part, pi) => {
     if (typeof part !== 'string') { out.push(part); return; }
     let last = 0;
     let m: RegExpExecArray | null;
     re.lastIndex = 0;
     while ((m = re.exec(part)) !== null) {
+      if (m[1]) {
+        if (m.index > last) out.push(part.slice(last, m.index));
+        out.push(<AnimatedEmoji key={'ae-' + pi + '-' + m.index} char={m[1]} />);
+        last = re.lastIndex;
+        continue;
+      }
+      const rest = part.slice(m.index + 1);
+      let mention = names.find(n => rest.startsWith(n) && isBoundary(rest[n.length]));
+      if (!mention) {
+        const tok = rest.match(/^[^\s@:،,.!؟?]+/);
+        mention = tok ? tok[0] : '';
+      }
+      if (!mention) continue;
       if (m.index > last) out.push(part.slice(last, m.index));
-      if (m[1]) out.push(<AnimatedEmoji key={'ae-' + pi + '-' + m.index} char={m[1]} />);
-      else out.push(<span key={'mn-' + pi + '-' + m.index} style={{ color: '#1a6fc4', fontWeight: 700 }}>{m[0]}</span>);
-      last = re.lastIndex;
+      out.push(<span key={'mn-' + pi + '-' + m.index} style={{ background: '#fde047', color: '#713f12', fontWeight: 700, padding: '0 5px', borderRadius: '4px', unicodeBidi: 'isolate' }}>{mention}</span>);
+      last = m.index + 1 + mention.length;
+      re.lastIndex = last;
     }
     if (last < part.length) out.push(part.slice(last));
   });
@@ -2647,7 +2662,8 @@ export default function App() {
     if (lastIndex < text.length) {
       parts.push(text.substring(lastIndex));
     }
-    return renderRichText(parts.length > 0 ? parts : [text]);
+    const mentionNames = Object.values(liveUserProfiles || {}).map((pr: any) => String((pr && (pr.displayName || pr.userName || pr.name)) || '').trim()).filter(Boolean);
+    return renderRichText(parts.length > 0 ? parts : [text], mentionNames);
   };
 
   const hasSavedRoomOrSession = Boolean(
