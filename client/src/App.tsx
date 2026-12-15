@@ -143,6 +143,35 @@ const getNameStyleProps = (style: string, color: string) => {
     case 'bold': return { color: chosen, fontWeight: 900, letterSpacing: '.3px', textShadow: '0 1px 0 rgba(0,0,0,.18)' };
     case 'outline': return { color: chosen, WebkitTextStroke: '0.5px rgba(15,23,42,.65)', paintOrder: 'stroke fill' };
     case 'soft': return { color: chosen, textShadow: `0 0 7px ${chosen}66` };
+    case 'sparkle': return { background: `linear-gradient(110deg, ${chosen} 30%, #ffffff 48%, ${chosen} 66%)`, backgroundSize: '260% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameShine 2.4s linear infinite' };
+    case 'lava': return { background: 'linear-gradient(90deg,#7f1d1d,#dc2626,#f97316,#fde047,#f97316,#dc2626,#7f1d1d)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(249,115,22,.75))', animation: 'nameFlow 3.2s linear infinite' };
+    case 'galaxy': return { background: 'linear-gradient(90deg,#312e81,#7c3aed,#ec4899,#38bdf8,#7c3aed,#312e81)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 4px rgba(167,139,250,.9))', animation: 'nameFlow 4s linear infinite' };
+    case 'sunset': return { background: 'linear-gradient(90deg,#f97316,#f43f5e,#a855f7,#f43f5e,#f97316)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameFlow 3.6s linear infinite' };
+    case 'cyber': return { color: '#e0f2fe', textShadow: '1.5px 0 #ff2bd6, -1.5px 0 #00e5ff, 0 0 6px rgba(0,229,255,.7)', animation: 'nameGlitch 2.6s steps(1) infinite' };
+    case 'hologram': return { background: 'linear-gradient(90deg,#67e8f9,#c4b5fd,#f9a8d4,#fef08a,#86efac,#67e8f9)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(165,243,252,.8))', animation: 'nameFlow 2.2s linear infinite' };
+    case 'chrome': return { background: 'linear-gradient(90deg,#6b7280,#f9fafb,#9ca3af,#ffffff,#4b5563,#e5e7eb,#6b7280)', backgroundSize: '220% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 1px 0 rgba(15,23,42,.55))', animation: 'nameShine 3s linear infinite' };
+    case 'candy': return { background: 'linear-gradient(90deg,#ff5fa2,#ffd93d,#5ce1e6,#ff5fa2)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameFlow 2.8s linear infinite' };
+    case 'toxic': return { color: '#a3ff12', textShadow: '0 0 4px #a3ff12, 0 0 12px #65a30d, 0 0 20px #3f6212', animation: 'nameFlicker 3s linear infinite' };
+    case 'ghost': return { color: '#f8fafc', WebkitTextStroke: '0.4px #94a3b8', textShadow: '0 0 6px rgba(255,255,255,.95), 0 0 14px rgba(148,163,184,.9)', animation: 'nameFade 2.4s ease-in-out infinite' };
+    case 'blood': return { color: '#b91c1c', textShadow: '0 1px 0 #450a0a, 0 3px 5px rgba(127,29,29,.65)' };
+    case 'royal': return { background: 'linear-gradient(90deg,#1e3a8a,#3b82f6,#fde68a,#f59e0b,#3b82f6,#1e3a8a)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(245,158,11,.7))', animation: 'nameFlow 4s linear infinite' };
+    case 'frost': return { color: '#e0f7ff', WebkitTextStroke: '0.6px #38bdf8', textShadow: '0 0 6px rgba(125,211,252,.9), 0 0 14px rgba(56,189,248,.6)', animation: 'nameGlowPulse 2s ease-in-out infinite' };
+    case 'storm': return { color: '#c4b5fd', textShadow: '0 0 6px #8b5cf6, 0 0 14px #6d28d9', animation: 'nameStorm 3.4s linear infinite' };
+    case 'ember': return { background: 'linear-gradient(90deg,#450a0a,#b91c1c,#f97316,#fbbf24,#f97316,#b91c1c)', backgroundSize: '260% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 -1px 3px rgba(251,146,60,.9))', animation: 'nameFlow 1.8s linear infinite' };
+    case 'retro': return { color: chosen, textShadow: '1px 1px 0 #ffffff, 2px 2px 0 rgba(15,23,42,.9), 3px 3px 0 rgba(15,23,42,.55)' };
+    case 'wave': return { color: chosen, display: 'inline-block', animation: 'nameBob 1.3s ease-in-out infinite' };
+    case 'bounce': return { color: chosen, display: 'inline-block', animation: 'nameBounce 1s ease-in-out infinite' };
+    case 'hue': return { color: chosen, animation: 'nameHue 4s linear infinite' };
+    case 'duo': return { background: `linear-gradient(90deg, ${chosen}, #111827, ${chosen}, #ffffff, ${chosen})`, backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameFlow 3s linear infinite' };
+    case 'sakura': return { background: 'linear-gradient(90deg,#fbcfe8,#f472b6,#ffffff,#f9a8d4,#fbcfe8)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(244,114,182,.85))', animation: 'nameFlow 3.4s linear infinite' };
+    case 'midnight': return { background: 'linear-gradient(90deg,#0f172a,#1d4ed8,#60a5fa,#1d4ed8,#0f172a)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(96,165,250,.8))', animation: 'nameFlow 3.4s linear infinite' };
+    case 'solar': return { color: '#fbbf24', textShadow: '0 0 5px #f59e0b, 0 0 12px #f97316, 0 0 22px #ea580c', animation: 'nameGlowPulse 1.6s ease-in-out infinite' };
+    case 'rosegold': return { background: 'linear-gradient(90deg,#b76e79,#f4c2c2,#fff1e6,#d4a5a5,#b76e79)', backgroundSize: '240% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 1px 1px rgba(120,53,15,.4))', animation: 'nameShine 3s linear infinite' };
+    case 'titanium': return { background: 'linear-gradient(90deg,#374151,#9ca3af,#e5e7eb,#6b7280,#374151)', backgroundSize: '240% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameShine 3.4s linear infinite' };
+    case 'vapor': return { background: 'linear-gradient(90deg,#ff71ce,#b967ff,#01cdfe,#05ffa1,#fffb96,#ff71ce)', backgroundSize: '300% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'nameFlow 3s linear infinite' };
+    case 'jade': return { color: '#34d399', textShadow: '0 0 4px #10b981, 0 1px 0 #064e3b', animation: 'nameGlowPulse 2.2s ease-in-out infinite' };
+    case 'amethyst': return { background: 'linear-gradient(90deg,#581c87,#a855f7,#e9d5ff,#a855f7,#581c87)', backgroundSize: '240% 100%', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', filter: 'drop-shadow(0 0 3px rgba(168,85,247,.7))', animation: 'nameShine 3s linear infinite' };
+    case 'laser': return { color: '#fb7185', textShadow: '0 0 3px #ffffff, 0 0 8px #f43f5e, 0 0 16px #e11d48, 0 0 28px #be123c', animation: 'nameFlicker 4s linear infinite' };
     default: return { color: chosen };
   }
 };
@@ -218,6 +247,18 @@ const THEME_3D_CSS = `
 @keyframes aeFlip{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
 .ae0{animation:aeBounce .9s ease-in-out infinite}.ae1{animation:aeWiggle .8s ease-in-out infinite}.ae2{animation:aePulse 1s ease-in-out infinite}.ae3{animation:aeFlip 1.6s linear infinite}
 
+/* ===== Name decoration animations ===== */
+@keyframes nameFlow{from{background-position:0% 50%}to{background-position:300% 50%}}
+@keyframes nameShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes nameFlicker{0%,19%,21%,23%,25%,54%,56%,100%{opacity:1}20%,22%,24%,55%{opacity:.35}}
+@keyframes nameGlitch{0%,90%,100%{transform:translate(0)}92%{transform:translate(-1.5px,1px)}94%{transform:translate(1.5px,-1px)}96%{transform:translate(-1px,0)}}
+@keyframes nameBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes nameBounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}50%{transform:translateY(0)}65%{transform:translateY(-1.5px)}}
+@keyframes nameHue{from{filter:hue-rotate(0)}to{filter:hue-rotate(360deg)}}
+@keyframes nameFade{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes nameStorm{0%,86%,100%{filter:brightness(1)}88%{filter:brightness(2.2)}90%{filter:brightness(1)}92%{filter:brightness(2.6)}}
+@keyframes nameGlowPulse{0%,100%{filter:drop-shadow(0 0 1px currentColor)}50%{filter:drop-shadow(0 0 6px currentColor)}}
+
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
 .video-room-list form,.video-room-card{background:#ffffff!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 1px 4px rgba(15,23,42,.08)!important}
@@ -278,6 +319,40 @@ const FILLED_ICON_PATHS: Record<string, string> = {
   add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
   smile: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
 };
+
+const NAME_DECORATIONS: { key: string; label: string }[] = [
+  { key: 'normal', label: 'عادي' }, { key: 'glowing', label: 'ذهبي متوهج 🌟' }, { key: 'gold', label: 'ذهبي ملكي 👑' }, { key: 'icy', label: 'جليدي يلمع 🧊' },
+  { key: 'silver', label: 'فضي متلألئ ✨' }, { key: 'neon', label: 'نيون أخضر 💚' }, { key: 'electric', label: 'كهربائي ⚡' }, { key: 'fire', label: 'ناري متحرك 🔥' },
+  { key: 'rainbow', label: 'قوس قزح 🌈' }, { key: 'aurora', label: 'الشفق القطبي 🌌' }, { key: 'plasma', label: 'بلازما 💜' }, { key: 'diamond', label: 'ألماس لامع 💎' },
+  { key: 'ocean', label: 'محيطي 🌊' }, { key: 'pink', label: 'وردي نابض 💗' }, { key: 'violet', label: 'بنفسجي متوهج 💜' }, { key: 'emerald', label: 'زمردي 💚' },
+  { key: 'mint', label: 'نعناعي 🍃' }, { key: 'copper', label: 'نحاسي 🟠' }, { key: 'pulse', label: 'نبض حسب اللون 💓' }, { key: 'shadow', label: 'ظل بارز 🌑' },
+  { key: 'bold', label: 'عريض قوي 💪' }, { key: 'outline', label: 'محدد الحواف ✍️' }, { key: 'soft', label: 'توهج ناعم ✨' }, { key: 'ruby', label: 'ياقوتي ❤️' },
+  { key: 'sparkle', label: 'لمعان متحرك ✨' }, { key: 'lava', label: 'حمم بركانية 🌋' }, { key: 'galaxy', label: 'مجرة 🌠' }, { key: 'sunset', label: 'غروب 🌇' },
+  { key: 'cyber', label: 'سايبر جليتش 🤖' }, { key: 'hologram', label: 'هولوجرام 🔮' }, { key: 'chrome', label: 'كروم معدني 🪞' }, { key: 'candy', label: 'حلوى 🍭' },
+  { key: 'toxic', label: 'سام متوهج ☢️' }, { key: 'ghost', label: 'شبح 👻' }, { key: 'blood', label: 'دموي 🩸' }, { key: 'royal', label: 'ملكي أزرق وذهبي 🏰' },
+  { key: 'frost', label: 'صقيع ❄️' }, { key: 'storm', label: 'عاصفة ⛈️' }, { key: 'ember', label: 'جمر مشتعل 🔥' }, { key: 'retro', label: 'ريترو 3D 🕹️' },
+  { key: 'wave', label: 'يتمايل 🎐' }, { key: 'bounce', label: 'يقفز 🏀' }, { key: 'hue', label: 'يغيّر ألوانه 🎨' }, { key: 'duo', label: 'ثنائي اللون 🖤' },
+  { key: 'sakura', label: 'ساكورا 🌸' }, { key: 'midnight', label: 'منتصف الليل 🌙' }, { key: 'solar', label: 'شمسي ☀️' }, { key: 'rosegold', label: 'روز جولد 🌹' },
+  { key: 'titanium', label: 'تيتانيوم 🔩' }, { key: 'vapor', label: 'فيبورويف 🌴' }, { key: 'jade', label: 'يشم 🟢' }, { key: 'amethyst', label: 'جمشت 🔮' },
+  { key: 'laser', label: 'ليزر 🔴' },
+];
+
+const hslToHex = (h: number, sat: number, light: number) => {
+  const sN = sat / 100, lN = light / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sN * Math.min(lN, 1 - lN);
+  const f = (n: number) => lN - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = (x: number) => Math.round(255 * x).toString(16).padStart(2, '0');
+  return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+};
+
+// Full palette: 24 hues x 5 lightness levels + greys/browns (any other colour is available from the free colour picker).
+const NAME_COLOR_PALETTE: string[] = (() => {
+  const list: string[] = [];
+  [22, 36, 50, 64, 80].forEach(l => { for (let h = 0; h < 360; h += 15) list.push(hslToHex(h, 88, l)); });
+  ['#000000', '#1f2937', '#374151', '#4b5563', '#6b7280', '#9ca3af', '#d1d5db', '#e5e7eb', '#f3f4f6', '#ffffff', '#7c2d12', '#78350f'].forEach(c => list.push(c));
+  return list;
+})();
 
 const ANIMATED_EMOJI_LIST = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😉','😊','😇','🥰','😍','🤩','😘','😋','😜','🤪','🤗','🤔','😎','🥳','😭','😢','😡','🤬','😱','🥵','🥶','😴','🤮','🤡','👻','💀','👽','🤖','💩','🔥','❤️','💔','💕','💯','👍','👏','🙏','💪','🎉','🎂','⭐','✨','🌹','👑','💋','👀','🙈'];
 
@@ -347,6 +422,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const applyNameColor = (hex: string) => { setNameColor(hex); void saveSettingToFirebase('nameColor', hex); };
   const mentionUser = (name: string) => {
     const clean = String(name || '').trim();
     if (!clean) return;
@@ -980,6 +1056,8 @@ export default function App() {
 
   const saveSettingToFirebase = async (field: string, value: any) => {
     if (!user) return;
+    // Name colour, name decoration and profile background are only for Site Owner, Super Admin, Admin and Premium.
+    if (['nameColor', 'nameStyle', 'profileBgColor'].includes(field) && !hasRankForCustomization) return;
     try {
       const userRef = doc(db, 'users', user.uid);
       const updateData: any = { [field]: value };
@@ -3964,10 +4042,31 @@ export default function App() {
                   </div>
                 </>}
                 {hasRankForCustomization && <>
+                  <div style={{color:'#159db9',fontWeight:700}}>
+                    لون الاسم
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
+                      <div style={{width:34,height:34,borderRadius:8,background:nameColor,border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <input type="color" aria-label="اختيار أي لون" value={/^#[0-9a-f]{6}$/i.test(nameColor) ? nameColor : '#2563eb'} onChange={(e)=>applyNameColor(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>اختر أي لون من القائمة أو من العجلة الكاملة</span>
+                    </div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
+                      {NAME_COLOR_PALETTE.map(c => (
+                        <button key={c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                      ))}
+                    </div>
+                  </div>
                   <label style={{color:'#159db9',fontWeight:700}}>لون خلفية الملف<input type="color" value={profileBgColor} onChange={(e)=>{const value=e.target.value;setProfileBgColor(value);void saveSettingToFirebase('profileBgColor',value)}} style={{display:'block',width:'100%',height:34,marginTop:5}}/></label>
-                  <label style={{color:'#159db9',fontWeight:700}}>زخرفة الاسم<select value={nameStyle} onChange={(e)=>{setNameStyle(e.target.value);void saveSettingToFirebase('nameStyle',e.target.value)}} style={{display:'block',width:'100%',height:38,marginTop:5,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,fontSize:12}}>
-                    <option value="normal">عادي</option><option value="glowing">ذهبي متوهج 🌟</option><option value="gold">ذهبي ملكي متحرك 👑</option><option value="icy">جليدي يلمع 🧊</option><option value="silver">فضي متلألئ ✨</option><option value="neon">نيون أخضر 💚</option><option value="electric">كهربائي ⚡</option><option value="fire">ناري متحرك 🔥</option><option value="rainbow">قوس قزح متحرك 🌈</option><option value="aurora">الشفق القطبي 🌌</option><option value="plasma">بلازما بنفسجية 💜</option><option value="diamond">ألماس لامع 💎</option><option value="ocean">محيطي متحرك 🌊</option><option value="pink">وردي نابض 💗</option><option value="violet">بنفسجي متوهج 💜</option><option value="emerald">زمردي متوهج 💚</option><option value="mint">نعناعي لامع 🍃</option><option value="copper">نحاسي متحرك 🟠</option><option value="pulse">نبض حسب اللون 💓</option><option value="shadow">ظل بارز 🌑</option><option value="bold">عريض قوي 💪</option><option value="outline">محدد الحواف ✍️</option><option value="soft">توهج ناعم ✨</option><option value="ruby">ياقوتي ❤️</option>
-                  </select></label>
+                  <div style={{color:'#159db9',fontWeight:700}}>
+                    زخرفة الاسم ({NAME_DECORATIONS.length - 1} زخرفة)
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:6,marginTop:6,maxHeight:280,overflowY:'auto',padding:2}}>
+                      {NAME_DECORATIONS.map(d => (
+                        <button key={d.key} type="button" onClick={()=>{setNameStyle(d.key);void saveSettingToFirebase('nameStyle',d.key)}} style={{background:'#1e293b',border:nameStyle===d.key?'2px solid #22d3ee':'2px solid transparent',borderRadius:8,padding:'6px 4px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,minWidth:0}}>
+                          <span style={{fontSize:14,fontWeight:700,display:'inline-block',maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',...getNameStyleProps(d.key, nameColor)}}>{user?.displayName || guestName || 'اسمك'}</span>
+                          <span style={{fontSize:10,color:'#cbd5e1',fontWeight:500}}>{d.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <label style={{color:'#159db9',fontWeight:700}}>النبذة الشخصية<textarea value={profileBio} onChange={(e)=>setProfileBio(e.target.value)} onBlur={()=>saveSettingToFirebase('bio',profileBio)} rows={3} style={{display:'block',width:'100%',marginTop:5,border:'1px solid #ddd',borderRadius:5,padding:6,boxSizing:'border-box'}}/></label>
                   <button onClick={()=>setSuccessMessage('إعدادات الملف محفوظة')} style={{padding:'8px 10px',border:0,borderRadius:5,background:'#13acd0',color:'#fff',fontWeight:700,cursor:'pointer'}}>حفظ التخصيصات 💾</button>
                 </>}
