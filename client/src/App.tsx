@@ -582,6 +582,31 @@ export default function App() {
   // إخفاء رسالة انضمام أصحاب الرتب بعد 30 ثانية
   const JOIN_VISIBLE_MS = 30000;
   const [joinTick, setJoinTick] = useState(0);
+  // الخروج من الموقع بزر الرجوع يحتاج ضغطتين متتاليتين
+  const [exitToast, setExitToast] = useState(false);
+  useEffect(() => {
+    let last = 0;
+    let leaving = false;
+    let timer: any = null;
+    try { window.history.pushState({ gatExitGuard: true }, '', window.location.href); } catch (e) { /* ignore */ }
+    const onPop = () => {
+      if (leaving) return;
+      const now = Date.now();
+      if (now - last < 2000) {
+        leaving = true;
+        window.removeEventListener('popstate', onPop);
+        window.history.back();
+        return;
+      }
+      last = now;
+      try { window.history.pushState({ gatExitGuard: true }, '', window.location.href); } catch (e) { /* ignore */ }
+      setExitToast(true);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setExitToast(false), 2000);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('popstate', onPop); if (timer) clearTimeout(timer); };
+  }, []);
   useEffect(() => {
     const now = Date.now();
     let next = Infinity;
@@ -3259,8 +3284,8 @@ export default function App() {
         {o.pinned && <div style={{ fontSize: 12, color: '#92400e', marginBottom: 6 }}>📌 منشور مثبت</div>}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {renderPrivateAvatar(o.authorId, 38, o.authorAvatar)}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ overflow: 'hidden', padding: '1px 3px' }}>{renderPrivateName(o.authorId, o.authorName, 15, '#111827')}</div>
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+            <div style={{ overflow: 'hidden', padding: '1px 3px', textAlign: 'right' }}>{renderPrivateName(o.authorId, o.authorName, 15, '#111827')}</div>
             <div style={{ fontSize: 12, color: '#8b95a1' }}>{fmtPostTime(o.createdAt)}</div>
           </div>
           {menuItems.length > 0 && (
@@ -3914,7 +3939,7 @@ export default function App() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                 <button type="button" aria-label="رجوع" onClick={() => { setActivePrivateChat(null); setShowPrivateChatMenu(false); setShowMessagesModal(true); }} style={privateIconBtn}>{icoBack}</button>
                 {renderPrivateAvatar(activePrivateChat.peerId, 40)}
-                <div style={{ minWidth: 0, overflow: 'hidden', padding: '2px 3px' }}>{renderPrivateName(activePrivateChat.peerId, activePrivateChat.peerName, 18, '#ffffff')}</div>
+                <div style={{ minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(activePrivateChat.peerId, activePrivateChat.peerName, 18, '#ffffff')}</div>
               </div>
               {privateHeaderActions(() => setShowPrivateChatMenu(v => !v))}
             </div>
@@ -4038,8 +4063,8 @@ export default function App() {
                 return (
                   <div key={conv.peerId} onClick={() => openPrivateChatWithUser(conv.peerId, conv.peerName)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: 'pointer' }}>
                     {renderPrivateAvatar(conv.peerId, 54)}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ overflow: 'hidden', padding: '2px 3px' }}>{renderPrivateName(conv.peerId, conv.peerName, 17, '#111827')}</div>
+                    <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                      <div style={{ overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(conv.peerId, conv.peerName, 17, '#111827')}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 14, marginTop: 2, minWidth: 0 }}>
                         {mine && <PrivateTicks state={convState} idle="#9aa5ad" read="#1e88e5" size={16} />}
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{yt ? '▶ يوتيوب' : conv.lastMessage}</span>
@@ -4111,6 +4136,10 @@ export default function App() {
           </div>
         );
       })()}
+
+      {exitToast && (
+        <div style={{ position: 'fixed', left: '50%', bottom: 96, transform: 'translateX(-50%)', zIndex: 999, background: 'rgba(15,23,42,.94)', color: '#fff', padding: '10px 20px', borderRadius: 24, fontSize: 14, fontWeight: 700, boxShadow: '0 6px 20px rgba(0,0,0,.45)', direction: 'rtl', whiteSpace: 'nowrap' }}>اضغط مرة أخرى للخروج من الشات</div>
+      )}
 
       {showTopSearch && (
         <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'#fff',zIndex:270,direction:'rtl',display:'flex',flexDirection:'column'}}>
@@ -4317,7 +4346,9 @@ export default function App() {
                         <span style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(180deg,#fff0a8,#e0a000)', color: '#4a2f00', fontSize: 8.5, fontWeight: 900, lineHeight: 1, padding: '2px 6px', borderRadius: 8, border: '1px solid #8a5a00', letterSpacing: '.3px' }}>{roleBadge(u)}</span>
                       </div>
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>
-                        {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, '#ffffff')}
+                        <span style={{ display: 'inline-block', maxWidth: '100%', background: liveU.profileBgColor || 'transparent', padding: liveU.profileBgColor ? '3px 8px' : 0, borderRadius: liveU.profileBgColor ? 4 : 0 }}>
+                          {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, '#ffffff')}
+                        </span>
                       </div>
                       {isOwner && !isSiteOwnerU(liveU) && uid !== user?.uid && (
                         <button type="button" onClick={(e) => { e.stopPropagation(); setVipRevokeTarget({ uid, name: liveU.displayName || liveU.userName || liveU.name || 'مستخدم' }); }} style={{ flexShrink: 0, border: '1px solid rgba(255,255,255,.55)', background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 10, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>↩️ سحب الرتبة</button>
@@ -4380,40 +4411,69 @@ export default function App() {
         </div>
       )}
 
-      {showNotificationsModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: '12px' }}>
-          <div style={{ width: '100%', maxWidth: '360px', backgroundColor: '#ffffff', borderRadius: '12px', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 10px 25px rgba(0,0,0,0.3)' }}>
-            
-            <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 'bold', fontSize: '14px' }}>التنبيهات والإشعارات 🔔</span>
-              <button onClick={() => setShowNotificationsModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
-            </div>
+      {showNotificationsModal && (() => {
+        const noteMeta = (note: any) => {
+          const t = String(note.title || '');
+          if (note.type === 'private_chat_request') return { accent: '#13acd0', glow: 'rgba(19,172,208,.55)', icon: '💬' };
+          if (t.includes('رتب') || t.includes('هدايا')) return { accent: '#eab308', glow: 'rgba(234,179,8,.5)', icon: '🎁' };
+          if (t.includes('طرد') || t.includes('⚠')) return { accent: '#ef4444', glow: 'rgba(239,68,68,.5)', icon: '⚠️' };
+          return { accent: '#38bdf8', glow: 'rgba(56,189,248,.5)', icon: '🔔' };
+        };
+        const noteTime = (value: any) => {
+          let date: Date | null = null;
+          if (value && typeof value.toDate === 'function') date = value.toDate();
+          else if (value instanceof Date) date = value;
+          else if (typeof value === 'number') date = new Date(value);
+          else if (typeof value === 'string') date = new Date(value);
+          else if (value && typeof value.seconds === 'number') date = new Date(value.seconds * 1000);
+          return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : (typeof value === 'string' ? value : '');
+        };
+        const btn3d = (bg: string, shadow: string): React.CSSProperties => ({ border: 0, borderRadius: 12, padding: '8px 20px', background: bg, color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer', boxShadow: `0 4px 0 ${shadow}, 0 8px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35)` });
+        return (
+          <div onClick={() => setShowNotificationsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(circle at 50% 30%, rgba(8,48,62,.78), rgba(1,8,12,.9))', backdropFilter: 'blur(3px)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'rtl', padding: 14 }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 380, background: 'linear-gradient(160deg,#0e3a47 0%,#07262f 55%,#031820 100%)', borderRadius: 24, overflow: 'hidden', display: 'flex', flexDirection: 'column', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 28px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(19,172,208,.18), inset 0 1px 0 rgba(255,255,255,.18)' }}>
 
-            <div style={{ padding: '12px', maxHeight: '350px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{margin:'6px auto',border:0,borderRadius:'8px',padding:'6px 12px',fontSize:'10px',background:'#e2e8f0'}}>{loadingMoreNotifications?'جاري التحميل...':'تحميل المزيد'}</button>}
-              {notificationsList.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', padding: '20px 0' }}>
-                  لا توجد إشعارات أو تنبيهات جديدة.
+              <div style={{ background: 'linear-gradient(180deg,#0f4656,#082c37)', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,.1)', boxShadow: '0 6px 14px rgba(0,0,0,.35)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: 'radial-gradient(circle at 30% 25%,#fde68a,#d97706)', boxShadow: '0 4px 10px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.6)' }}>🔔</span>
+                  <span style={{ fontWeight: 800, fontSize: 17, color: '#fff', textShadow: '0 2px 4px rgba(0,0,0,.5)' }}>التنبيهات والإشعارات</span>
                 </div>
-              ) : (
-                notificationsList.map((note) => (
-                  <div key={note.id} style={{ borderRight: '4px solid #eab308', backgroundColor: '#fefce8', borderRadius: '6px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 'bold', fontSize: '12px', color: '#854d0e' }}>{note.title}</span>
-                      <span style={{ fontSize: '9px', color: '#a16207' }}>{(() => { const value = note.createdAt; let date: Date | null = null; if (value && typeof value.toDate === 'function') date = value.toDate(); else if (value instanceof Date) date = value; else if (typeof value === 'number') date = new Date(value); else if (typeof value === 'string') date = new Date(value); else if (value && typeof value.seconds === 'number') date = new Date(value.seconds * 1000); return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; })()}</span>
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#713f12' }}>{note.body}</div>
-                    {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{display:'flex',gap:8,marginTop:8}}><button type="button" onClick={()=>respondToPrivateChatRequest(note,true)} style={{border:0,borderRadius:6,padding:'6px 14px',background:'#16a34a',color:'#fff',cursor:'pointer'}}>قبول</button><button type="button" onClick={()=>respondToPrivateChatRequest(note,false)} style={{border:0,borderRadius:6,padding:'6px 14px',background:'#dc2626',color:'#fff',cursor:'pointer'}}>رفض</button></div>}
-                    {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{fontSize:11,color:'#15803d',marginTop:5}}>تم قبول الطلب</div>}
-                    {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{fontSize:11,color:'#b91c1c',marginTop:5}}>تم رفض الطلب</div>}
-                  </div>
-                ))
-              )}
-            </div>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowNotificationsModal(false)} style={{ width: 36, height: 36, borderRadius: '50%', border: '1px solid rgba(255,255,255,.2)', background: 'linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04))', color: '#fff', fontSize: 16, cursor: 'pointer', fontWeight: 800, boxShadow: '0 3px 8px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25)' }}>✕</button>
+              </div>
 
+              <div style={{ padding: 14, maxHeight: '62dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{ margin: '4px auto', border: '1px solid rgba(255,255,255,.18)', borderRadius: 12, padding: '7px 16px', fontSize: 12, background: 'rgba(255,255,255,.08)', color: '#cfe8ef', cursor: 'pointer' }}>{loadingMoreNotifications ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
+                {notificationsList.length === 0 ? (
+                  <div style={{ textAlign: 'center', color: '#8fb4bf', fontSize: 14, padding: '34px 0' }}>
+                    <div style={{ fontSize: 34, marginBottom: 8 }}>🔕</div>
+                    لا توجد إشعارات أو تنبيهات جديدة.
+                  </div>
+                ) : (
+                  notificationsList.map((note) => {
+                    const meta = noteMeta(note);
+                    return (
+                      <div key={note.id} style={{ position: 'relative', display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px 12px 12px', borderRadius: 18, background: 'linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03))', border: '1px solid rgba(255,255,255,.13)', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 10px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.28)' }}>
+                        <span style={{ flexShrink: 0, width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, rgba(0,0,0,.55))`, boxShadow: `0 4px 12px ${meta.glow}, inset 0 2px 3px rgba(255,255,255,.45)` }}>{meta.icon}</span>
+                        <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                            <span style={{ fontWeight: 800, fontSize: 14, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>{note.title}</span>
+                            <span style={{ fontSize: 10.5, color: '#7fa9b5', flexShrink: 0 }}>{noteTime(note.createdAt)}</span>
+                          </div>
+                          <div style={{ fontSize: 13, color: '#c7dde4', marginTop: 4, lineHeight: 1.6 }}>{note.body}</div>
+                          {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{ display: 'flex', gap: 10, marginTop: 10 }}><button type="button" onClick={() => respondToPrivateChatRequest(note, true)} style={btn3d('linear-gradient(180deg,#34d399,#059669)', '#047857')}>قبول</button><button type="button" onClick={() => respondToPrivateChatRequest(note, false)} style={btn3d('linear-gradient(180deg,#f87171,#dc2626)', '#991b1b')}>رفض</button></div>}
+                          {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{ fontSize: 12.5, color: '#4ade80', marginTop: 8, fontWeight: 700 }}>✔ تم قبول الطلب</div>}
+                          {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{ fontSize: 12.5, color: '#f87171', marginTop: 8, fontWeight: 700 }}>✖ تم رفض الطلب</div>}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showFriendsModal && (
         <div style={{ position: 'fixed', top: '42px', left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
