@@ -195,6 +195,41 @@ const fmtPostTime = (ts: any): string => {
   return `${fmtClock(d)} ${d.getDate()}/${d.getMonth() + 1}`;
 };
 
+// ===== الغرف: أعلام الدول وعناوين الغرف =====
+const normRoomKey = (t: string) => String(t || '').replace(/[‖|]/g, ' ').replace(/^\s*غرفة\s*/, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
+const ROOM_ISO: Record<string, string> = {};
+[['الأردن','jo'],['مصر','eg'],['السعودية','sa'],['اليمن','ye'],['الجزائر','dz'],['المغرب','ma'],['سوريا','sy'],['العراق','iq'],['ليبيا','ly'],['عمان','om'],['فلسطين','ps'],['السودان','sd'],['الكويت','kw'],['تونس','tn'],['لبنان','lb'],['الإمارات','ae'],['البحرين','bh'],['قطر','qa'],['موريتانيا','mr'],['الصومال','so'],['جيبوتي','dj'],['جزر القمر','km']].forEach(([n, c]) => { ROOM_ISO[normRoomKey(n)] = c; });
+const roomMeta = (room: any) => {
+  const name = String(room?.name || '');
+  const key = normRoomKey(name);
+  return {
+    iso: ROOM_ISO[key] || '',
+    globe: key === 'العامه',
+    title: /^\s*غرفة/.test(name) ? name : `غرفة ‖ ${name}`,
+    emoji: (room?.flag && room.flag !== '🏠') ? room.flag : '🌐',
+  };
+};
+const RoomFlag = ({ room, shape, size }: { room: any; shape: 'circle' | 'rect'; size: number }) => {
+  const m = roomMeta(room);
+  const circle = shape === 'circle';
+  const box: React.CSSProperties = circle
+    ? { width: size, height: size, borderRadius: '50%', overflow: 'hidden', position: 'relative', flexShrink: 0, background: m.globe ? '#d7eaf3' : '#e8f1f5', display: 'flex', alignItems: 'center', justifyContent: 'center' }
+    : { width: Math.round(size * 1.4), height: size, borderRadius: 3, overflow: 'hidden', position: 'relative', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+  if (m.globe) {
+    return (
+      <span style={box}>
+        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" stroke={circle ? '#1f6f93' : '#333'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19" /></svg>
+      </span>
+    );
+  }
+  return (
+    <span style={box}>
+      <span style={{ fontSize: circle ? size * 0.95 : size, lineHeight: 1 }}>{m.emoji}</span>
+      {m.iso && <img src={`https://flagcdn.com/w80/${m.iso}.png`} alt="" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+    </span>
+  );
+};
+
 const getNameStyleProps = (style: string, color: string) => {
   const chosen = color || '#2563eb';
   switch (style) {
@@ -3603,7 +3638,7 @@ export default function App() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff', minHeight: 0, position: 'relative' }}>
         
         {currentView === 'rooms' && (
-          <div className="video-room-list" style={{padding:'12px 10px 12px',overflowY:'auto',flex:1,direction:'rtl',background:'#eeeeee'}}>
+          <div className="gat-room-list" style={{padding:'12px 10px 12px',overflowY:'auto',flex:1,direction:'rtl',background:'#eeeeee'}}>
             {isOwner && (
               <form onSubmit={handleCreateRoom} style={{background:'#fff',borderRadius:'24px',padding:'14px 16px',marginBottom:'12px',border:'1px solid #ddd',boxShadow:'0 1px 4px rgba(0,0,0,.08)'}}>
                 <div style={{fontSize:'16px',fontWeight:'700',color:'#333',textAlign:'center',marginBottom:'10px'}}>إدارة الغرف — صاحب الموقع فقط</div>
@@ -3615,11 +3650,11 @@ export default function App() {
               </form>
             )}
             {rooms.map(room=>{const count=roomCounts[room.id]||0;return (
-              <div key={room.id} className="video-room-card" style={{background:'#fff',borderRadius:'30px',padding:'14px 14px 14px',marginBottom:'10px',border:'1px solid #e3e3e3',boxShadow:'0 1px 4px rgba(0,0,0,.06)',textAlign:'center'}}>
+              <div key={room.id} className="gat-room-card" style={{background:'#fff',borderRadius:'30px',padding:'14px 14px 14px',marginBottom:'10px',border:'1px solid #e3e3e3',boxShadow:'0 1px 4px rgba(0,0,0,.06)',textAlign:'center'}}>
                 <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',fontSize:'21px',fontWeight:'600',color:'#333',lineHeight:1.3,direction:'rtl',flexWrap:'nowrap'}}>
-                  <span style={{fontSize:'24px',lineHeight:1}}>{room.flag||'🌐'}</span>
+                  <RoomFlag room={room} shape="rect" size={20} />
                   <span style={{color:'#bdbdbd',fontWeight:300}}>|</span>
-                  <span style={{whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{room.name}</span>
+                  <span style={{whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{roomMeta(room).title}</span>
                   <span style={{color:'#bdbdbd',fontWeight:300}}>|</span>
                   <span style={{display:'inline-flex',alignItems:'center',gap:'6px',direction:'ltr'}}>
                     <span style={{color:'#17a9d6',fontWeight:'800',fontSize:'24px'}}>{count}</span>
@@ -4213,9 +4248,9 @@ export default function App() {
         const rq = roomsSearchQuery.trim().toLowerCase();
         const shownRooms = rq ? rooms.filter((r: any) => String(r.name || '').toLowerCase().includes(rq)) : rooms;
         return (
-        <div className="video-rooms-overlay" onClick={closeRooms}
+        <div className="gat-rooms-overlay" onClick={closeRooms}
           style={{ position: 'fixed', top: 0, right: 0, bottom: currentView === 'chat' ? '42px' : '0', left: 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
-          <div className="video-rooms-panel" onClick={(e) => e.stopPropagation()}
+          <div className="gat-rooms-panel" onClick={(e) => e.stopPropagation()}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: '290px', maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
             <div style={{ height: 50, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
@@ -4254,11 +4289,9 @@ export default function App() {
                 return (
                   <div key={room.id} onClick={() => { if (isCurrentRoom) closeRooms(); else enterRoom(room); }}
                     style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 8px', background: isCurrentRoom ? '#e2f4fa' : '#ffffff', cursor: 'pointer' }}>
-                    <div style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', background: '#e8f1f5', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '8px 0', fontSize: 40, lineHeight: 1 }}>
-                      <span style={{ display: 'block', transform: 'scale(1.15)' }}>{room.flag || '🌐'}</span>
-                    </div>
+                    <div style={{ margin: '8px 0' }}><RoomFlag room={room} shape="circle" size={40} /></div>
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '14px 0', borderBottom: isCurrentRoom ? '1px solid transparent' : '1px solid #e6e6e6' }}>
-                      <span style={{ fontSize: 15.5, fontWeight: 600, color: '#222', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{room.name}</span>
+                      <span style={{ fontSize: 15.5, fontWeight: 600, color: '#222', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{roomMeta(room).title}</span>
                       <span style={{ marginRight: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eceff1', color: '#444', borderRadius: 14, padding: '3px 10px', fontSize: 13.5, fontWeight: 600, flexShrink: 0, direction: 'ltr' }}>
                         {count}<span style={{ width: 8, height: 8, borderRadius: '50%', background: '#6bbf1a', display: 'inline-block' }} />
                       </span>
