@@ -230,6 +230,20 @@ const RoomFlag = ({ room, shape, size }: { room: any; shape: 'circle' | 'rect'; 
   );
 };
 
+// ===== رقم الملف الشخصي وآخر تواجد =====
+const fnvNum = (text: string): number => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return 100000000 + (h % 900000000);
+};
+const profileNumFor = (uid: string, stored?: any): string => String(stored || fnvNum(String(uid || '')));
+const fmtLastSeenFull = (ms: number): string => {
+  const d = new Date(ms);
+  const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${time}`;
+};
+
 const getNameStyleProps = (style: string, color: string) => {
   const chosen = color || '#2563eb';
   switch (style) {
@@ -680,6 +694,10 @@ export default function App() {
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [showRoomsModal, setShowRoomsModal] = useState(false);
   const [roomsSearchOpen, setRoomsSearchOpen] = useState(false);
+  const [profilePresence, setProfilePresence] = useState<any>(null);
+  const [profileLinkCopied, setProfileLinkCopied] = useState(false);
+  const profileNumberAssigningRef = useRef(false);
+  const profileHashOpenedRef = useRef('');
   const [roomsSearchQuery, setRoomsSearchQuery] = useState('');
   const [showMainMenu, setShowMainMenu] = useState(false);
   const [showTopSearch, setShowTopSearch] = useState(false);
@@ -999,8 +1017,9 @@ export default function App() {
           if (data.joinedDate) {
             setUserJoinedDate(data.joinedDate);
           } else {
-            await updateDoc(userRef, { joinedDate: todayDate });
-            setUserJoinedDate(todayDate);
+            const realJoinDate = currentUser.metadata?.creationTime ? new Date(currentUser.metadata.creationTime).toISOString().split('T')[0] : todayDate;
+            await updateDoc(userRef, { joinedDate: realJoinDate });
+            setUserJoinedDate(realJoinDate);
           }
         }
       }
@@ -1053,6 +1072,7 @@ export default function App() {
         setCurrentUserRole(normalizeRole(data.role));
       }
       if (data.joinedDate) setUserJoinedDate(data.joinedDate);
+      if (!data.profileNumber && !user.isAnonymous && !profileNumberAssigningRef.current) { profileNumberAssigningRef.current = true; void assignProfileNumber(user.uid); }
       if (data.gender) setProfileGender(data.gender);
       if (data.age) setProfileAge(data.age);
       if (data.relationship) setProfileRelationship(data.relationship);
@@ -1639,15 +1659,15 @@ export default function App() {
       email: (user.email || '').trim().toLowerCase(),
       role: currentRole,
       flag: currentFlag || '🇯🇴',
-      gender: profileGender || 'غير محدد',
-      country: profileCountry || 'الأردن',
+      gender: profileGender || '',
+      country: profileCountry || '',
       avatarUrl: profileAvatar || '',
       coverUrl: profileCover || '',
       profileSongUrl: profileSong || '',
       nameColor: nameColor || '#2563eb',
       nameStyle: nameStyle || 'normal',
       profileBgColor: profileBgColor || '#ffffff',
-      joinedDate: todayDate,
+      joinedDate: userJoinedDate || '',
       roomId,
       roomName,
       online: true,
@@ -1721,8 +1741,8 @@ export default function App() {
           email: data.email || '',
           role: normalizeRole(data.role),
           flag: data.flag || '🇯🇴',
-          country: data.country || 'الأردن',
-          gender: data.gender || 'ذكر',
+          country: data.country || '',
+          gender: data.gender || '',
           age: data.age || 'عدم إظهار',
           relationship: data.relationship || 'عدم إظهار',
           privateChatSetting: data.privateChatSetting || 'تشغيل',
@@ -2881,6 +2901,42 @@ export default function App() {
     }
   };
 
+  // رقم ملف شخصي ثابت لكل عضو (9 أرقام) للحفظ والتمييز
+  const assignProfileNumber = async (uid: string) => {
+    try {
+      for (let salt = 0; salt < 6; salt++) {
+        const candidate = String(fnvNum(salt === 0 ? uid : `${uid}:${salt}`));
+        const taken = await getDocs(query(collection(db, 'users'), where('profileNumber', '==', candidate), limit(2)));
+        if (taken.docs.some(d => d.id !== uid)) continue;
+        await updateDoc(doc(db, 'users', uid), { profileNumber: candidate });
+        return;
+      }
+    } catch (e) {
+      console.warn('assignProfileNumber', e);
+      profileNumberAssigningRef.current = false;
+    }
+  };
+
+  // حضور صاحب الملف المفتوح لحظياً (الغرفة الحالية + آخر تواجد)
+  useEffect(() => {
+    const uid = selectedProfileUser?.userId || selectedProfileUser?.id;
+    if (!uid || uid === 'guest_id') { setProfilePresence(null); return; }
+    const unsub = onValue(ref(rdb, `presence/${uid}`), (snap) => setProfilePresence(snap.val() || null), () => setProfilePresence(null));
+    return () => unsub();
+  }, [selectedProfileUser?.userId, selectedProfileUser?.id]);
+
+  // فتح الملف مباشرة من رابطه: ...#id100315488
+  useEffect(() => {
+    if (!user || Object.keys(liveUserProfiles || {}).length === 0) return;
+    const m = String(window.location.hash || '').match(/^#id(\d{6,12})$/);
+    if (!m || profileHashOpenedRef.current === m[1]) return;
+    const uid = Object.keys(liveUserProfiles).find(k => profileNumFor(k, (liveUserProfiles as any)[k]?.profileNumber) === m[1]);
+    if (uid) {
+      profileHashOpenedRef.current = m[1];
+      void openUserProfile({ ...(liveUserProfiles as any)[uid], userId: uid, id: uid });
+    }
+  }, [user, liveUserProfiles]);
+
   const openUserProfile = async (uData: any) => {
     const targetId = uData.userId || uData.uid || uData.id || 'guest_id';
     let userEmail = uData.email || '';
@@ -2896,6 +2952,8 @@ export default function App() {
       joinedDate: uData.joinedDate || (targetId === user?.uid ? userJoinedDate : ''),
       roomName: uData.roomName || uData.currentRoomName || '',
       lastSeen: uData.lastSeen || '',
+      lastSeenAt: Number(uData.lastSeenAt || 0),
+      profileNumber: uData.profileNumber || '',
       points: uData.points ?? 0,
       nextLevelPoints: 2000,
       friendsVisibilitySetting: uData.friendsVisibilitySetting || 'الجميع',
@@ -2926,6 +2984,8 @@ export default function App() {
             joinedDate: data.joinedDate || '',
             roomName: data.currentRoomName || fetchedData.roomName,
             lastSeen: data.lastSeen || fetchedData.lastSeen,
+            lastSeenAt: Number(data.lastSeenAt || fetchedData.lastSeenAt || 0),
+            profileNumber: data.profileNumber || fetchedData.profileNumber || '',
             points: data.points ?? fetchedData.points,
             nextLevelPoints: 2000,
             friendsVisibilitySetting: data.friendsVisibilitySetting || fetchedData.friendsVisibilitySetting,
@@ -2984,6 +3044,8 @@ export default function App() {
           joinedDate: data.joinedDate || '',
           roomName: data.currentRoomName || '',
           lastSeen: data.lastSeen || prev.lastSeen || '',
+          lastSeenAt: Number(data.lastSeenAt || prev.lastSeenAt || 0),
+          profileNumber: data.profileNumber || prev.profileNumber || '',
           points: data.points ?? 0,
           friendsVisibilitySetting: data.friendsVisibilitySetting || prev.friendsVisibilitySetting,
           pointsVisibilitySetting: data.pointsVisibilitySetting || prev.pointsVisibilitySetting,
@@ -4848,7 +4910,7 @@ export default function App() {
 
       {selectedProfileUser && (
         <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:290,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
-          <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'auto',maxHeight:'92dvh',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
+          <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'90dvh',maxHeight:'920px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
             <div style={{position:'relative',height:'300px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#003d43',color:'#fff',flexShrink:0,overflow:'hidden'}}>
               {canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.coverUrl && <img src={selectedProfileUser.coverUrl} alt="" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:.5}}/>}
               <div style={{position:'absolute',inset:0,background:'linear-gradient(to bottom,rgba(0,61,67,.15),rgba(0,30,34,.92))'}}/>
@@ -4937,23 +4999,87 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{overflowY:'auto',flex:'0 0 auto',maxHeight:'calc(92dvh - 300px)',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',padding:'0 18px 16px',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#4a4a4a'}}>
-              {[
-                ...(selectedProfileUser.age && selectedProfileUser.age !== 'عدم إظهار' ? [['العمر', selectedProfileUser.age]] : []),
-                ...(selectedProfileUser.gender && selectedProfileUser.gender !== 'عدم إظهار' ? [['الجنس', selectedProfileUser.gender]] : []),
-                ...(selectedProfileUser.relationship && selectedProfileUser.relationship !== 'عدم إظهار' ? [['العلاقة', selectedProfileUser.relationship]] : []),
-                ...(selectedProfileUser.country && selectedProfileUser.country !== 'عدم إظهار' ? [['البلد', selectedProfileUser.country]] : []),
-                ...(selectedProfileUser.joinedDate && selectedProfileUser.joinedDate !== 'عدم إظهار' ? [['تاريخ الانضمام', selectedProfileUser.joinedDate]] : []),
-                ...(selectedProfileUser.roomName && selectedProfileUser.roomName !== 'عدم إظهار' ? [['الغرفة الحالية', selectedProfileUser.roomName]] : []),
-                ...((selectedProfileUser.lastSeen && selectedProfileUser.lastSeen !== 'عدم إظهار') || onlineUsersList.some((u:any) => (u.id === selectedProfileUser.userId || u.userId === selectedProfileUser.userId || u.id === selectedProfileUser.id) && u.online === true) ? [['آخر تواجد', onlineUsersList.some((u:any) => (u.id === selectedProfileUser.userId || u.userId === selectedProfileUser.userId || u.id === selectedProfileUser.id) && u.online === true) ? currentClockTime : selectedProfileUser.lastSeen]] : [])
-              ].map(([label,value]:any)=><div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'center',minHeight:42,borderBottom:'1px solid rgba(0,0,0,.14)',fontSize:14,background:'transparent',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#4a4a4a',padding:'0 8px'}}><span style={{fontWeight:700}}>{label}</span><span>{value}</span></div>)}
-
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',minHeight:72,borderBottom:'1px solid #d9d9d9',fontSize:14,paddingTop:8,boxSizing:'border-box'}}><span style={{fontWeight:700}}>النقاط</span><div style={{textAlign:'right'}}><div>{selectedProfileUser.pointsVisibilitySetting==='أنا فقط'&&!isSelfProfile?'مخفي':(selectedProfileUser.points ?? 0)}</div><div>{selectedProfileUser.pointsVisibilitySetting==='أنا فقط'&&!isSelfProfile?'':(selectedProfileUser.nextLevelPoints ?? 2000)}</div></div><span style={{fontWeight:700}}>النقاط المطلوبة للمستوى التالي</span></div>
-
-              <div style={{padding:'10px 0 4px',textAlign:'right',fontSize:12,fontWeight:700,color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333'}}>رابط الملف الشخصي 🔗</div>
-              <div style={{paddingBottom:4,textAlign:'center',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#e5a51b',fontSize:14,wordBreak:'break-all'}}>https://www.arabic.chat/#id{selectedProfileUser.userId}</div>
-
-            </div>
+            {(() => {
+              const sp: any = selectedProfileUser;
+              const hasCustom = canDisplayProfileCustomization(sp);
+              const bodyBg = hasCustom && sp.profileBgColor ? sp.profileBgColor : '#fff';
+              const fg = hasCustom ? getContrastTextColor(sp.profileBgColor || '#fff') : '#333';
+              const lineColor = hasCustom ? 'rgba(128,128,128,.35)' : '#e5e7eb';
+              const targetUid = sp.userId || sp.id;
+              const pres: any = profilePresence;
+              const onlineNow = (!!pres && pres.online === true && (!pres.lastActive || Date.now() - Number(pres.lastActive) <= 120000)) || onlineUsersList.some((u: any) => (u.id === targetUid || u.userId === targetUid) && u.online === true);
+              const lastSeenMs = Math.max(Number(pres?.lastSeenAt || 0), Number(sp.lastSeenAt || 0));
+              const lastSeenText = onlineNow ? currentClockTime : (lastSeenMs ? fmtLastSeenFull(lastSeenMs) : String(sp.lastSeen || ''));
+              const roomRaw = String((onlineNow && pres?.roomName) ? pres.roomName : (sp.roomName || pres?.roomName || ''));
+              const roomText = (!roomRaw || roomRaw === 'القائمة الرئيسية') ? roomRaw : roomMeta({ name: roomRaw }).title;
+              const valid = (v: any) => !!v && !['عدم إظهار', 'غير محدد'].includes(String(v));
+              const isFriendOfMe = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === targetUid);
+              const pointsHidden = !isSelfProfile && (sp.pointsVisibilitySetting === 'أنا فقط' || (sp.pointsVisibilitySetting === 'الأصدقاء فقط' && !isFriendOfMe));
+              const num = profileNumFor(targetUid, sp.profileNumber);
+              const profileLink = `${window.location.origin}${window.location.pathname}#id${num}`;
+              const ic = (children: React.ReactNode) => (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
+              );
+              const icGender = ic(<><circle cx="9" cy="14" r="4" /><path d="M9 18v4M7 21h4" /><circle cx="16" cy="8" r="3.2" /><path d="M18.4 5.6L22 2M18 2h4v4" /></>);
+              const icGlobe = ic(<><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19" /></>);
+              const icPerson = ic(<><circle cx="12" cy="8" r="4" fill="currentColor" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" /></>);
+              const icHome = ic(<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor" />);
+              const icEye = ic(<><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" /><circle cx="12" cy="12" r="3" fill="currentColor" /></>);
+              const icCoins = ic(<><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></>);
+              const icTrend = ic(<path d="M2 17l6-6 4 4 9-9M15 6h6v6" />);
+              const icLink = ic(<><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>);
+              const icCake = ic(<><path d="M4 21h16M5 21v-8h14v8M8 13V9M12 13V8M16 13V9" /></>);
+              const icHeart = ic(<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" />);
+              const rowBox: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', minHeight: 52, borderBottom: `1px solid ${lineColor}`, padding: '6px 4px', color: fg, fontSize: 15 };
+              const labelBox: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 };
+              const valueBox: React.CSSProperties = { textAlign: 'right', wordBreak: 'break-word' };
+              const rows: Array<[string, React.ReactNode, string, string]> = [];
+              if (valid(sp.age)) rows.push(['age', icCake, 'العمر', String(sp.age)]);
+              if (valid(sp.gender)) rows.push(['gender', icGender, 'تحديد الجنس', String(sp.gender)]);
+              if (valid(sp.relationship)) rows.push(['rel', icHeart, 'العلاقة', String(sp.relationship)]);
+              if (valid(sp.country)) rows.push(['country', icGlobe, 'البلد', String(sp.country)]);
+              if (sp.joinedDate && sp.joinedDate !== 'عدم إظهار') rows.push(['joined', icPerson, 'تاريخ الإنضمام', String(sp.joinedDate)]);
+              if (roomText) rows.push(['room', icHome, 'الغرفة الحالية', roomText]);
+              if (lastSeenText) rows.push(['seen', icEye, 'آخر تواجد', lastSeenText]);
+              return (
+                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: bodyBg, color: fg }}>
+                  <div style={{ display: 'flex', gap: 26, padding: '4px 18px 0', borderBottom: `1px solid ${lineColor}` }}>
+                    <div style={{ padding: '12px 4px', fontWeight: 800, fontSize: 16, borderBottom: '3px solid #13acd0', marginBottom: -1 }}>معلوماتي</div>
+                  </div>
+                  <div style={{ padding: '4px 14px 18px' }}>
+                    {rows.map(([key, icon, label, value]) => (
+                      <div key={key} style={rowBox}>
+                        <div style={labelBox}>{icon}<span>{label}</span></div>
+                        <div style={valueBox}>{value}</div>
+                      </div>
+                    ))}
+                    {!pointsHidden && (
+                      <div style={{ ...rowBox, alignItems: 'flex-start', padding: '12px 4px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <div style={labelBox}>{icCoins}<span>النقاط</span></div>
+                          <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>
+                        </div>
+                        <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <div>{sp.points ?? 0}</div>
+                          <div>{Math.max(0, Number(sp.nextLevelPoints ?? 2000) - Number(sp.points ?? 0))}</div>
+                        </div>
+                      </div>
+                    )}
+                    <div style={{ ...rowBox, borderBottom: 0 }}>
+                      <div style={labelBox}>{icLink}<span>رابط الملف الشخصي</span></div>
+                      <div style={{ ...valueBox, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, color: hasCustom ? fg : '#e5a51b', direction: 'ltr', flexDirection: 'row-reverse' }}>
+                        <button type="button" aria-label="نسخ الرابط" onClick={() => { try { navigator.clipboard?.writeText(profileLink); } catch (e) { /* ignore */ } setProfileLinkCopied(true); window.setTimeout(() => setProfileLinkCopied(false), 1500); }} style={{ background: 'transparent', border: 0, padding: 2, cursor: 'pointer', color: 'inherit', display: 'flex' }}>
+                          {profileLinkCopied
+                            ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12l5 5L20 6" /></svg>
+                            : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>}
+                        </button>
+                        <span>{num}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
