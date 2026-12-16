@@ -644,6 +644,8 @@ export default function App() {
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [showRoomsModal, setShowRoomsModal] = useState(false);
+  const [roomsSearchOpen, setRoomsSearchOpen] = useState(false);
+  const [roomsSearchQuery, setRoomsSearchQuery] = useState('');
   const [showMainMenu, setShowMainMenu] = useState(false);
   const [showTopSearch, setShowTopSearch] = useState(false);
   const [showWallModal, setShowWallModal] = useState(false);
@@ -3575,11 +3577,11 @@ export default function App() {
       <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
       {(currentView === 'chat' || currentView === 'rooms') && (
-        <header className="video-topbar" style={{height:'42px',minHeight:'42px',flexShrink:0,background:'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+        <header className="video-topbar" style={{height:currentView==='rooms'?'52px':'42px',minHeight:currentView==='rooms'?'52px':'42px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
           {currentView === 'rooms' ? (
             <>
-              <div className="brand-logo" style={{fontSize:'22px'}}>Arabic<span style={{color:'#ff4d76'}}>chat</span></div>
-              <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{width:'54px',height:'54px',borderRadius:'50%',overflow:'hidden',border:'2px solid rgba(255,255,255,.5)',background:'#334155',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{profileAvatar?<img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:'25px'}}>👤</span>}</div>
+              <div className="brand-logo" style={{fontSize:'24px',fontWeight:700,color:'#2bb3b1'}}>Arabic<span style={{color:'#1da1d8'}}>chat</span></div>
+              <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{width:'36px',height:'36px',borderRadius:'50%',overflow:'hidden',border:'2px solid rgba(255,255,255,.5)',background:'#334155',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{profileAvatar?<img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:'25px'}}>👤</span>}</div>
             </>
           ) : (
             <>
@@ -3601,7 +3603,7 @@ export default function App() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#ffffff', minHeight: 0, position: 'relative' }}>
         
         {currentView === 'rooms' && (
-          <div className="video-room-list" style={{padding:'20px 20px 0',overflowY:'auto',flex:1,direction:'rtl',background:'#eeeeee'}}>
+          <div className="video-room-list" style={{padding:'12px 10px 12px',overflowY:'auto',flex:1,direction:'rtl',background:'#eeeeee'}}>
             {isOwner && (
               <form onSubmit={handleCreateRoom} style={{background:'#fff',borderRadius:'24px',padding:'14px 16px',marginBottom:'12px',border:'1px solid #ddd',boxShadow:'0 1px 4px rgba(0,0,0,.08)'}}>
                 <div style={{fontSize:'16px',fontWeight:'700',color:'#333',textAlign:'center',marginBottom:'10px'}}>إدارة الغرف — صاحب الموقع فقط</div>
@@ -3613,9 +3615,24 @@ export default function App() {
               </form>
             )}
             {rooms.map(room=>{const count=roomCounts[room.id]||0;return (
-              <div key={room.id} className="video-room-card" style={{background:'#fff',borderRadius:'28px',padding:'18px 28px 14px',marginBottom:'14px',border:'1px solid #ddd',boxShadow:'0 1px 5px rgba(0,0,0,.08)',textAlign:'center'}}>
-                <div style={{fontSize:'27px',fontWeight:'700',color:'#333',lineHeight:1.3}}><span style={{color:'#20a8d1',fontWeight:'800'}}>{count}</span> <span style={{color:'#62b70c'}}>♣</span> <span style={{color:'#aaa'}}>│</span> {room.name} <span style={{color:'#aaa'}}>│</span> {room.flag||'🌐'}</div>
-                <button onClick={()=>enterRoom(room)} style={{marginTop:'12px',width:'100%',height:'58px',border:0,borderRadius:'30px',background:'#003f45',color:'#fff',fontSize:'20px',fontWeight:'700',cursor:'pointer'}}><span style={{background:'#69be00',borderRadius:'10px',padding:'3px 8px',marginLeft:'8px'}}>↪</span> دخول الغرفة</button>
+              <div key={room.id} className="video-room-card" style={{background:'#fff',borderRadius:'30px',padding:'14px 14px 14px',marginBottom:'10px',border:'1px solid #e3e3e3',boxShadow:'0 1px 4px rgba(0,0,0,.06)',textAlign:'center'}}>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',fontSize:'21px',fontWeight:'600',color:'#333',lineHeight:1.3,direction:'rtl',flexWrap:'nowrap'}}>
+                  <span style={{fontSize:'24px',lineHeight:1}}>{room.flag||'🌐'}</span>
+                  <span style={{color:'#bdbdbd',fontWeight:300}}>|</span>
+                  <span style={{whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>{room.name}</span>
+                  <span style={{color:'#bdbdbd',fontWeight:300}}>|</span>
+                  <span style={{display:'inline-flex',alignItems:'center',gap:'6px',direction:'ltr'}}>
+                    <span style={{color:'#17a9d6',fontWeight:'800',fontSize:'24px'}}>{count}</span>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="#6ab01a" aria-hidden="true"><circle cx="12" cy="7.5" r="3.2"/><circle cx="4.8" cy="9.2" r="2.4"/><circle cx="19.2" cy="9.2" r="2.4"/><path d="M12 11.8c-3.3 0-6.2 1.6-6.2 4.2v2.2h12.4V16c0-2.6-2.9-4.2-6.2-4.2zM4.8 12.6C2.6 12.6.5 13.8.5 15.7v1.6h4.2v-1.4c0-1.1.5-2 1.3-2.7-.4-.4-.8-.6-1.2-.6zM19.2 12.6c-.4 0-.8.2-1.2.6.8.7 1.3 1.6 1.3 2.7v1.4h4.2v-1.6c0-1.9-2.1-3.1-4.3-3.1z"/></svg>
+                  </span>
+                </div>
+                <button onClick={()=>enterRoom(room)} style={{marginTop:'10px',width:'100%',height:'44px',border:0,borderRadius:'24px',background:'#012b37',color:'#fff',fontSize:'16px',fontWeight:'600',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'10px',direction:'rtl'}}>
+                  <span>دخول الغرفة</span>
+                  <span style={{color:'rgba(255,255,255,.35)',fontWeight:300}}>|</span>
+                  <span style={{width:'28px',height:'28px',borderRadius:'8px',background:'#6ab01a',display:'inline-flex',alignItems:'center',justifyContent:'center'}}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+                  </span>
+                </button>
                 {isOwner && <button onClick={()=>handleDeleteRoom(room.id)} style={{marginTop:'8px',background:'#fff0f0',color:'#d22',border:'1px solid #f2b3b3',borderRadius:'10px',padding:'6px 14px',fontSize:'12px',fontWeight:'700'}}>حذف الغرفة</button>}
               </div>
             )})}
@@ -4190,96 +4207,81 @@ export default function App() {
         </div>
       )}
 
-      {showRoomsModal && (
-        <div className="video-rooms-overlay"
-          onClick={() => setShowRoomsModal(false)}
-          style={{
-            position: 'fixed',
-            top: currentView === 'chat' ? '48px' : '0',
-            right: 0,
-            bottom: currentView === 'chat' ? '42px' : '0',
-            left: 0,
-            backgroundColor: 'rgba(15,23,42,0.55)',
-            zIndex: 200,
-            direction: 'rtl',
-            overflow: 'hidden'
-          }}
-        >
-          <div className="video-rooms-panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              bottom: 0,
-              width: '100%',
-              maxWidth: '100%',
-              minWidth: '290px',
-              background: '#ffffff',
-              boxShadow: '-12px 0 30px rgba(0,0,0,0.18)',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden'
-            }}
-          >
-            <div style={{ background: '#004247', color: '#fff', padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-              <div style={{ fontSize: '17px', fontWeight: '800', display: 'flex', alignItems: 'center', gap: '7px' }}>قائمة الغرف <span>🏠</span></div>
-              <button onClick={() => setShowRoomsModal(false)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '32px', lineHeight: 1, cursor: 'pointer', fontWeight: '300', padding: 0 }}>×</button>
+      {showRoomsModal && (() => {
+        const closeRooms = () => { setShowRoomsModal(false); setRoomsSearchOpen(false); setRoomsSearchQuery(''); };
+        const totalOnline = Object.values(roomCounts || {}).reduce((a: number, b: any) => a + Number(b || 0), 0);
+        const rq = roomsSearchQuery.trim().toLowerCase();
+        const shownRooms = rq ? rooms.filter((r: any) => String(r.name || '').toLowerCase().includes(rq)) : rooms;
+        return (
+        <div className="video-rooms-overlay" onClick={closeRooms}
+          style={{ position: 'fixed', top: 0, right: 0, bottom: currentView === 'chat' ? '42px' : '0', left: 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
+          <div className="video-rooms-panel" onClick={(e) => e.stopPropagation()}
+            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: '290px', maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+
+            <div style={{ height: 50, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                <span style={{ fontSize: 19, fontWeight: 700, color: '#222' }}>الغرف</span>
+                <span style={{ fontSize: 14.5, color: '#8d949b', fontWeight: 600 }}>{totalOnline.toLocaleString('en-US')} متصل</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <button type="button" aria-label="بحث في الغرف" onClick={() => { setRoomsSearchOpen(v => !v); if (roomsSearchOpen) setRoomsSearchQuery(''); }} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
+                <button type="button" aria-label="إغلاق" onClick={closeRooms} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
+              </div>
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {roomsSearchOpen && (
+              <div style={{ padding: '8px 12px', borderBottom: '1px solid #eee', flexShrink: 0 }}>
+                <input autoFocus value={roomsSearchQuery} onChange={(e) => setRoomsSearchQuery(e.target.value)} placeholder="ابحث عن غرفة..." style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #d1d5db', background: '#f3f4f6', borderRadius: 20, padding: '8px 14px', fontSize: 14, outline: 'none', direction: 'rtl' }} />
+              </div>
+            )}
+
+            <div style={{ flex: 1, overflowY: 'auto', background: '#fff' }}>
               {isOwner && (
-                <form onSubmit={handleCreateRoom} style={{ background: 'linear-gradient(135deg,#f0f9ff,#ffffff)', border: '1px solid #dbeafe', borderRadius: '14px', padding: '12px', boxShadow: '0 5px 16px rgba(15,23,42,0.06)' }}>
-                  <div style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', marginBottom: '11px', textAlign: 'center' }}>إدارة الغرف — صاحب الموقع فقط ⚙️</div>
+                <form onSubmit={handleCreateRoom} style={{ margin: '10px 12px', background: '#f0f9ff', border: '1px solid #dbeafe', borderRadius: '14px', padding: '10px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '800', color: '#0f172a', marginBottom: '8px', textAlign: 'center' }}>إدارة الغرف — صاحب الموقع فقط ⚙️</div>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <input type="text" placeholder="اسم الغرفة..." value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} required style={{ flex: 1, minWidth: 0, padding: '11px 12px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '11px', outline: 'none', textAlign: 'right' }} />
-                    <input type="text" value={newRoomFlag} onChange={(e) => setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{ width: '52px', padding: '10px 6px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '16px', textAlign: 'center', outline: 'none' }} />
-                    <button type="submit" style={{ background: 'linear-gradient(135deg,#10b981,#16a34a)', color: '#fff', border: 'none', padding: '11px 14px', borderRadius: '12px', fontWeight: '800', cursor: 'pointer', fontSize: '11px', whiteSpace: 'nowrap', boxShadow: '0 5px 12px rgba(16,185,129,0.22)' }}>+ إضافة</button>
+                    <input type="text" placeholder="اسم الغرفة..." value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} required style={{ flex: 1, minWidth: 0, padding: '9px 10px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', outline: 'none', textAlign: 'right' }} />
+                    <input type="text" value={newRoomFlag} onChange={(e) => setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{ width: '46px', padding: '8px 4px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '16px', textAlign: 'center', outline: 'none' }} />
+                    <button type="submit" style={{ background: '#16a34a', color: '#fff', border: 'none', padding: '9px 12px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '12px', whiteSpace: 'nowrap' }}>+ إضافة</button>
                   </div>
                 </form>
               )}
 
-              {rooms.map((room) => {
+              {shownRooms.length === 0 && <div style={{ textAlign: 'center', color: '#9aa5ad', padding: '28px 0', fontSize: 14 }}>لا توجد غرف مطابقة.</div>}
+              {shownRooms.map((room: any) => {
                 const count = roomCounts[room.id] || 0;
                 const isCurrentRoom = selectedRoom?.id === room.id;
                 return (
-                  <div key={room.id} style={{ background: isCurrentRoom ? 'linear-gradient(135deg,#eff6ff,#ffffff)' : '#ffffff', borderRadius: '12px', padding: '10px', border: isCurrentRoom ? '1.5px solid #38bdf8' : '1px solid #e2e8f0', boxShadow: '0 5px 16px rgba(15,23,42,0.07)', display: 'flex', alignItems: 'center', gap: '10px', minHeight: '62px' }}>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isCurrentRoom ? '#dbeafe' : '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '19px', flexShrink: 0 }}>{room.flag || '🏠'}</div>
-                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                        <span style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{room.name}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748b', fontSize: '11px', fontWeight: '700' }}>👥 {count}</div>
-                      {isCurrentRoom && <span style={{ alignSelf: 'flex-start', color: '#16a34a', fontSize: '9px', fontWeight: '800' }}>● الغرفة الحالية</span>}
+                  <div key={room.id} onClick={() => { if (isCurrentRoom) closeRooms(); else enterRoom(room); }}
+                    style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 8px', background: isCurrentRoom ? '#e2f4fa' : '#ffffff', cursor: 'pointer' }}>
+                    <div style={{ width: 38, height: 38, borderRadius: '50%', overflow: 'hidden', background: '#e8f1f5', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '8px 0', fontSize: 40, lineHeight: 1 }}>
+                      <span style={{ display: 'block', transform: 'scale(1.15)' }}>{room.flag || '🌐'}</span>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '7px', flexShrink: 0 }}>
-                      {isCurrentRoom ? (
-                        <button disabled style={{ background: '#94a3b8', color: '#fff', border: 'none', padding: '5px 7px', borderRadius: '999px', fontWeight: '800', fontSize: '11px', minWidth: '105px', opacity: 0.95 }}>الغرفة الحالية</button>
-                      ) : (
-                        <button onClick={() => enterRoom(room)} style={{ background: 'linear-gradient(135deg,#0b141a,#173044)', color: '#fff', border: 'none', padding: '8px 11px', borderRadius: '999px', fontWeight: '800', cursor: 'pointer', fontSize: '10px', minWidth: '96px', boxShadow: '0 5px 12px rgba(11,20,26,0.16)' }}>دخول الغرفة 🚪</button>
-                      )}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '14px 0', borderBottom: isCurrentRoom ? '1px solid transparent' : '1px solid #e6e6e6' }}>
+                      <span style={{ fontSize: 15.5, fontWeight: 600, color: '#222', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{room.name}</span>
+                      <span style={{ marginRight: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eceff1', color: '#444', borderRadius: 14, padding: '3px 10px', fontSize: 13.5, fontWeight: 600, flexShrink: 0, direction: 'ltr' }}>
+                        {count}<span style={{ width: 8, height: 8, borderRadius: '50%', background: '#6bbf1a', display: 'inline-block' }} />
+                      </span>
                       {isOwner && !isCurrentRoom && (
-                        <button onClick={() => handleDeleteRoom(room.id)} style={{ background: '#fff1f2', color: '#dc2626', border: '1px solid #fecdd3', padding: '6px 10px', borderRadius: '9px', fontSize: '9px', fontWeight: '800', cursor: 'pointer' }}>حذف 🗑️</button>
+                        <button type="button" aria-label="حذف الغرفة" onClick={(e) => { e.stopPropagation(); handleDeleteRoom(room.id); }} style={{ background: '#fff1f2', color: '#dc2626', border: '1px solid #fecdd3', padding: '3px 7px', borderRadius: 8, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}>🗑</button>
                       )}
                     </div>
+                    {isCurrentRoom && <span style={{ position: 'absolute', right: 0, top: 8, bottom: 8, width: 5, background: '#1da1d6', borderRadius: '3px 0 0 3px' }} />}
                   </div>
                 );
               })}
 
               {hasMoreRooms && (
-                <button
-                  type="button"
-                  onClick={loadMoreRooms}
-                  disabled={loadingMoreRooms}
-                  style={{ marginTop: '2px', width: '100%', background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '10px', fontSize: '11px', fontWeight: '800', cursor: loadingMoreRooms ? 'default' : 'pointer' }}
-                >
+                <button type="button" onClick={loadMoreRooms} disabled={loadingMoreRooms}
+                  style={{ margin: '10px 12px 16px', width: 'calc(100% - 24px)', background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '10px', fontSize: '12px', fontWeight: '800', cursor: loadingMoreRooms ? 'default' : 'pointer' }}>
                   {loadingMoreRooms ? 'جاري تحميل المزيد...' : 'تحميل المزيد من الغرف'}
                 </button>
               )}
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
 
       {showWallModal && user && renderSocialPage({
