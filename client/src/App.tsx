@@ -4911,7 +4911,7 @@ export default function App() {
       {selectedProfileUser && (
         <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:290,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
           <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'90dvh',maxHeight:'920px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
-            <div style={{position:'relative',height:'300px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#003d43',color:'#fff',flexShrink:0,overflow:'hidden'}}>
+            <div style={{position:'relative',height:'235px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#003d43',color:'#fff',flexShrink:0,overflow:'hidden'}}>
               {canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.coverUrl && <img src={selectedProfileUser.coverUrl} alt="" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:.5}}/>}
               <div style={{position:'absolute',inset:0,background:'linear-gradient(to bottom,rgba(0,61,67,.15),rgba(0,30,34,.92))'}}/>
               <button onClick={()=>{stopProfileSong();setSelectedProfileUser(null);setShowProfileMenu(false);setShowProfileFlagMenu(false)}} style={{position:'absolute',top:14,left:14,zIndex:5,width:32,height:32,border:0,background:'transparent',color:'#fff',fontSize:20,cursor:'pointer',lineHeight:1,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
@@ -4968,7 +4968,7 @@ export default function App() {
                   </div>
                   <span style={{position:'absolute',right:1,bottom:1,width:22,height:22,borderRadius:'50%',background:'#73c600',border:'3px solid #fff'}}/>
                 </div>
-                <div style={{fontSize:17,fontWeight:700,marginTop:6}}>
+                <div style={{fontSize:14,fontWeight:700,marginTop:4}}>
                   {getRoleLabel(selectedProfileUser)}
                 </div>
                 <div style={{
@@ -5018,7 +5018,7 @@ export default function App() {
               const num = profileNumFor(targetUid, sp.profileNumber);
               const profileLink = `${window.location.origin}${window.location.pathname}#id${num}`;
               const ic = (children: React.ReactNode) => (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
               );
               const icGender = ic(<><circle cx="9" cy="14" r="4" /><path d="M9 18v4M7 21h4" /><circle cx="16" cy="8" r="3.2" /><path d="M18.4 5.6L22 2M18 2h4v4" /></>);
               const icGlobe = ic(<><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19" /></>);
@@ -5030,8 +5030,8 @@ export default function App() {
               const icLink = ic(<><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>);
               const icCake = ic(<><path d="M4 21h16M5 21v-8h14v8M8 13V9M12 13V8M16 13V9" /></>);
               const icHeart = ic(<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" />);
-              const rowBox: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', minHeight: 52, borderBottom: `1px solid ${lineColor}`, padding: '6px 4px', color: fg, fontSize: 15 };
-              const labelBox: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700 };
+              const rowBox: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', minHeight: 38, borderBottom: `1px solid ${lineColor}`, padding: '3px 4px', color: fg, fontSize: 13 };
+              const labelBox: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 };
               const valueBox: React.CSSProperties = { textAlign: 'right', wordBreak: 'break-word' };
               const rows: Array<[string, React.ReactNode, string, string]> = [];
               if (valid(sp.age)) rows.push(['age', icCake, 'العمر', String(sp.age)]);
@@ -5043,10 +5043,10 @@ export default function App() {
               if (lastSeenText) rows.push(['seen', icEye, 'آخر تواجد', lastSeenText]);
               return (
                 <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: bodyBg, color: fg }}>
-                  <div style={{ display: 'flex', gap: 26, padding: '4px 18px 0', borderBottom: `1px solid ${lineColor}` }}>
-                    <div style={{ padding: '12px 4px', fontWeight: 800, fontSize: 16, borderBottom: '3px solid #13acd0', marginBottom: -1 }}>معلوماتي</div>
+                  <div style={{ display: 'flex', gap: 26, padding: '0 18px 0', borderBottom: `1px solid ${lineColor}` }}>
+                    <div style={{ padding: '8px 4px', fontWeight: 800, fontSize: 14, borderBottom: '3px solid #13acd0', marginBottom: -1 }}>معلوماتي</div>
                   </div>
-                  <div style={{ padding: '4px 14px 18px' }}>
+                  <div style={{ padding: '0 14px 10px' }}>
                     {rows.map(([key, icon, label, value]) => (
                       <div key={key} style={rowBox}>
                         <div style={labelBox}>{icon}<span>{label}</span></div>
@@ -5054,12 +5054,12 @@ export default function App() {
                       </div>
                     ))}
                     {!pointsHidden && (
-                      <div style={{ ...rowBox, alignItems: 'flex-start', padding: '12px 4px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div style={{ ...rowBox, alignItems: 'flex-start', padding: '6px 4px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div style={labelBox}>{icCoins}<span>النقاط</span></div>
                           <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>
                         </div>
-                        <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div>{sp.points ?? 0}</div>
                           <div>{Math.max(0, Number(sp.nextLevelPoints ?? 2000) - Number(sp.points ?? 0))}</div>
                         </div>
@@ -5070,8 +5070,8 @@ export default function App() {
                       <div style={{ ...valueBox, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 8, color: hasCustom ? fg : '#e5a51b', direction: 'ltr', flexDirection: 'row-reverse' }}>
                         <button type="button" aria-label="نسخ الرابط" onClick={() => { try { navigator.clipboard?.writeText(profileLink); } catch (e) { /* ignore */ } setProfileLinkCopied(true); window.setTimeout(() => setProfileLinkCopied(false), 1500); }} style={{ background: 'transparent', border: 0, padding: 2, cursor: 'pointer', color: 'inherit', display: 'flex' }}>
                           {profileLinkCopied
-                            ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12l5 5L20 6" /></svg>
-                            : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>}
+                            ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12l5 5L20 6" /></svg>
+                            : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>}
                         </button>
                         <span>{num}</span>
                       </div>
