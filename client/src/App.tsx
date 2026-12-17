@@ -4606,50 +4606,60 @@ export default function App() {
       })()}
 
       {showFriendsModal && (
-        <div style={{ position: 'fixed', top: '42px', left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
-          <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
-            
-            <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
-              <button onClick={() => setShowFriendsModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', color: '#1e293b' }}>✕</button>
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '20px', padding: '4px 10px' }}>
-                <span style={{ color: '#0284c7', marginLeft: '6px', fontSize: '13px' }}>🔍</span>
-                <input 
-                  type="text" 
-                  placeholder="البحث عن أشخاص" 
-                  value={friendsSearchQuery}
-                  onChange={(e) => setFriendsSearchQuery(e.target.value)}
-                  style={{ flex: 1, border: 'none', outline: 'none', fontSize: '12px', textAlign: 'right', background: 'transparent' }}
-                />
+        <div className="gat-friends-overlay" onClick={() => setShowFriendsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: currentView === 'chat' ? '42px' : 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
+          <div className="gat-friends-panel" onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: 290, maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+
+            <div style={{ height: 50, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
+              <span style={{ fontSize: 19, fontWeight: 700, color: '#222' }}>الأصدقاء</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <button type="button" aria-label="بحث" onClick={() => document.getElementById('gat-friends-search')?.focus()} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowFriendsModal(false)} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
               </div>
             </div>
 
-            <div style={{ textAlign: 'center', padding: '10px', color: '#475569', fontSize: '12px', borderBottom: '1px solid #f1f5f9' }}>
-              إعلان ترويجي
+            <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f3f4f6', border: '1px solid #e1e4e8', borderRadius: 6, padding: '0 12px', height: 40 }}>
+                <input id="gat-friends-search" type="text" placeholder="البحث عن أشخاص" value={friendsSearchQuery} onChange={(e) => setFriendsSearchQuery(e.target.value)} style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontSize: 14, textAlign: 'right', background: 'transparent', direction: 'rtl' }} />
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa5ad" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+              </div>
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
               {filteredFriendsList.length === 0 ? (
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
-                  <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', marginBottom: '12px' }}>
-                    👤
-                  </div>
-                  <div style={{ color: '#94a3b8', fontSize: '13px', fontWeight: 'bold' }}>
-                    قائمة أصدقائك فارغة
-                  </div>
+                  <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, marginBottom: 12 }}>👤</div>
+                  <div style={{ color: '#94a3b8', fontSize: 13, fontWeight: 'bold' }}>قائمة أصدقائك فارغة</div>
                 </div>
               ) : (
-                filteredFriendsList.map((friend) => (
-                  <div key={friend.id} style={{ padding: '5px 7px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>👤</div>
-                      <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#1e293b' }}>{friend.name}</span>
+                filteredFriendsList.map((friend) => {
+                  const fp: any = liveUserProfiles[friend.friendUid] || {};
+                  const fName = fp.displayName || fp.userName || fp.name || friend.name;
+                  const bioText = fp.bio && fp.bio !== 'أهلاً بك في ملفي الشخصي.' ? fp.bio : '';
+                  const fIso = ROOM_ISO[normRoomKey(fp.country || '')] || '';
+                  const fTag = getRoleTag({ ...fp, id: friend.friendUid, userId: friend.friendUid });
+                  const gMale = fp.gender === 'ذكر';
+                  const gFemale = fp.gender === 'أنثى';
+                  return (
+                    <div key={friend.id} onClick={() => { setShowFriendsModal(false); openUserProfile({ ...fp, userId: friend.friendUid, id: friend.friendUid, name: fName }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid #f1f1f1', cursor: 'pointer', background: '#fff' }}>
+                      <div style={{ position: 'relative', width: 46, height: 46, flexShrink: 0 }}>
+                        {renderPrivateAvatar(friend.friendUid, 46)}
+                        {(gMale || gFemale) && (
+                          <span style={{ position: 'absolute', left: -3, bottom: -3, width: 20, height: 20, borderRadius: '50%', background: gFemale ? '#f472b6' : '#38bdf8', border: '2px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 900, lineHeight: 1 }}>{gFemale ? '♀' : '♂'}</span>
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+                        <div style={{ overflow: 'hidden', padding: '1px 3px', textAlign: 'right' }}>{renderPrivateName(friend.friendUid, fName, 16, '#1f2937')}</div>
+                        {bioText && <div style={{ fontSize: 12.5, color: '#9aa1a8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 3px' }}>{bioText}</div>}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                        {fIso && <img src={`https://flagcdn.com/w40/${fIso}.png`} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', border: '1px solid #eee' }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />}
+                        {fTag && <span style={{ fontSize: 22, lineHeight: 1 }}>{fTag}</span>}
+                        <button type="button" aria-label="محادثة خاصة" onClick={(e) => { e.stopPropagation(); setShowFriendsModal(false); openPrivateChatWithUser(friend.friendUid, friend.name); }} style={{ background: '#2563eb', color: '#fff', border: 'none', width: 28, height: 28, borderRadius: '50%', fontSize: 13, cursor: 'pointer' }}>💬</button>
+                        <button type="button" aria-label="حذف الصديق" onClick={(e) => { e.stopPropagation(); handleRemoveFriend(friend.friendUid); }} style={{ background: '#fee2e2', color: '#dc2626', border: 'none', width: 28, height: 28, borderRadius: '50%', fontSize: 12, cursor: 'pointer', fontWeight: 800 }}>✕</button>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button onClick={() => openPrivateChatWithUser(friend.friendUid, friend.name)} style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: '4px', fontSize: '10px', cursor: 'pointer' }}>خاص</button>
-                      <button onClick={() => handleRemoveFriend(friend.friendUid)} style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: '4px', fontSize: '10px', cursor: 'pointer' }}>حذف</button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -4690,14 +4700,14 @@ export default function App() {
                     onClick={() => openUserProfile(liveU)}
                     style={{ 
                       padding: uCanCustomize ? '8px 12px' : '7px 12px', 
-                      borderRadius: uCanCustomize ? '14px' : '10px', 
+                      borderRadius: uCanCustomize ? '14px' : '0px', 
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
                       cursor: 'pointer', 
-                      background: uCanCustomize ? `linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,.2) 100%), ${liveU.profileBgColor || '#ffffff'}` : '#ffffff', 
-                      border: uCanCustomize ? '1px solid rgba(255,255,255,.4)' : '1px solid rgba(0,0,0,0.1)',
-                      boxShadow: uCanCustomize ? '0 7px 14px rgba(0,0,0,.32), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 0 rgba(0,0,0,.28) inset' : '0 1px 2px rgba(0,0,0,0.04)',
+                      background: uCanCustomize ? `linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,.2) 100%), ${liveU.profileBgColor || '#ffffff'}` : 'transparent', 
+                      border: uCanCustomize ? '1px solid rgba(255,255,255,.4)' : 'none',
+                      boxShadow: uCanCustomize ? '0 7px 14px rgba(0,0,0,.32), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 0 rgba(0,0,0,.28) inset' : 'none',
                       transition: 'background-color 0.3s ease',
                       position: 'relative'
                     }}
