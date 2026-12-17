@@ -909,11 +909,11 @@ export default function App() {
     normalizedCurrentRole === 'Super Admin'
   );
 
-  // نشر الأخبار: صاحب الموقع وAdmin وSuper Admin فقط.
+  // نشر الأخبار: صاحب الموقع وSuper Admin فقط.
   const canPostNews = Boolean(
     user &&
     !user.isAnonymous &&
-    (isOwner || normalizedCurrentRole === 'Admin' || normalizedCurrentRole === 'Super Admin')
+    (isOwner || normalizedCurrentRole === 'Super Admin')
   );
 
   const hasRankForCustomization = Boolean(
@@ -1306,7 +1306,7 @@ export default function App() {
     setShowNotificationsModal(true);
     if (!user || notificationsList.length === 0) return;
     try {
-      const unreadNotes = notificationsList.filter(n => !n.isRead);
+      const unreadNotes = notificationsList.filter(n => !n.isRead && n.type !== 'wall_post');
       for (const note of unreadNotes) {
         await updateDoc(doc(db, 'users', user.uid, 'notifications', note.id), { isRead: true });
       }
@@ -1873,6 +1873,42 @@ export default function App() {
     });
   }, []);
 
+  // ===== عدّاد الأخبار الجديدة (يُحفظ آخر وقت مشاهدة لكل مستخدم على الجهاز) =====
+  const [newsSeenAt, setNewsSeenAt] = useState(0);
+  useEffect(() => {
+    if (!user) { setNewsSeenAt(0); return; }
+    try {
+      const k = `gat_news_seen_${user.uid}`;
+      const v = localStorage.getItem(k);
+      if (v) setNewsSeenAt(Number(v) || 0);
+      else { const now = Date.now(); localStorage.setItem(k, String(now)); setNewsSeenAt(now); }
+    } catch { setNewsSeenAt(Date.now()); }
+  }, [user?.uid]);
+  useEffect(() => {
+    if (!showNewsModal || !user) return;
+    const now = Date.now();
+    setNewsSeenAt(now);
+    try { localStorage.setItem(`gat_news_seen_${user.uid}`, String(now)); } catch {}
+  }, [showNewsModal, newsItems, user?.uid]);
+  const unreadNewsCount = (!user || !newsSeenAt) ? 0 : newsItems.filter((n: any) => {
+    if (n.authorId === user.uid) return false;
+    const ms = n.createdAt?.toMillis ? n.createdAt.toMillis() : (n.createdAt?.seconds ? n.createdAt.seconds * 1000 : Date.now());
+    return ms > newsSeenAt;
+  }).length;
+
+  // ===== عدّاد منشورات الأصدقاء (إشعارات من نوع wall_post) =====
+  const wallUnreadCount = notificationsList.filter((n: any) => n.type === 'wall_post' && !n.isRead).length;
+  useEffect(() => {
+    if (!showWallModal || !user) return;
+    notificationsList.filter((n: any) => n.type === 'wall_post' && !n.isRead).forEach((n: any) => {
+      updateDoc(doc(db, 'users', user.uid, 'notifications', n.id), { isRead: true }).catch(() => {});
+    });
+  }, [showWallModal, notificationsList, user?.uid]);
+
+  const renderNavBadge = (n: number, inline = false) => n > 0 ? (
+    <b style={{ ...(inline ? { marginInlineStart: 'auto' } : { position: 'absolute', top: '-5px', left: '-8px', zIndex: 2 }), minWidth: '18px', height: '18px', boxSizing: 'border-box', padding: '0 4px', borderRadius: '4px', background: '#e11d1d', color: '#fff', fontSize: '12px', lineHeight: '14px', textAlign: 'center', fontWeight: 800, border: '2px solid #fff', pointerEvents: 'none' }}>{n > 99 ? '99+' : n}</b>
+  ) : null;
+
   useEffect(() => {
     if (!selectedRoom || !user) return;
 
@@ -2231,6 +2267,13 @@ export default function App() {
     const { senderName } = getSenderInfo();
     await addDoc(collection(db, 'users', user.uid, 'wall_posts'), { userId: user.uid, userName: senderName, text: wallInput.trim(), image: wallImage || '', likes: [], reactions: {}, comments: [], commentsClosed: composeCommentsClosed, createdAt: serverTimestamp() });
     setWallInput(''); setWallImage(''); setComposeCommentsClosed(false); setComposeOptionsOpen(false);
+    try {
+      const fs = await getDocs(query(collection(db, 'users', user.uid, 'friends'), limit(200)));
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      await Promise.allSettled(fs.docs.map(d => addDoc(collection(db, 'users', d.id, 'notifications'), {
+        type: 'wall_post', authorId: user.uid, title: 'منشور جديد على حائط الأصدقاء 📝', body: `نشر ${senderName} منشورًا جديدًا.`, isRead: false, createdAt: time
+      })));
+    } catch (e) { console.warn(e); }
   };
   const toggleWallLike = async (post:any) => {
     if (!user) return;
@@ -3111,7 +3154,7 @@ export default function App() {
   const filteredFriendsList = friendsList.filter(f => f.name.toLowerCase().includes(friendsSearchQuery.toLowerCase()));
 
   const totalUnreadMessages = privateConversations.reduce((acc, curr) => acc + (curr.unreadCount || 0), 0);
-  const unreadNotificationsCount = notificationsList.filter(n => !n.isRead).length;
+  const unreadNotificationsCount = notificationsList.filter(n => !n.isRead && n.type !== 'wall_post').length;
 
   const renderBadgeText = (text: string) => {
     const badgeRegex = /\(#\s*([^#]+)\s*#\)/g;
@@ -3711,7 +3754,7 @@ export default function App() {
           ) : (
             <>
               <div style={{display:'flex',alignItems:'center',gap:'16px'}}>
-                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center'}}><VideoIcon type="menu" size={26}/></button>
+                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center',position:'relative'}}><VideoIcon type="menu" size={26}/>{renderNavBadge(unreadNewsCount + wallUnreadCount)}</button>
                 <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
               </div>
               <div style={{display:'flex',alignItems:'center',gap:'20px'}}>
@@ -4353,6 +4396,7 @@ export default function App() {
                 <button key={i} type="button" onClick={() => { fn(); setShowMainMenu(false); }} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 14, padding: '0 12px', fontSize: 15, color: '#555', cursor: 'pointer', textAlign: 'right' }}>
                   <span style={{ width: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
                   <span>{label}</span>
+                  {renderNavBadge(label === 'الأخبار' ? unreadNewsCount : label === 'حائط الأصدقاء' ? wallUnreadCount : 0, true)}
                 </button>
               ))}
             </div>
