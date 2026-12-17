@@ -364,7 +364,7 @@ const THEME_3D_CSS = `
 
 /* ===== Phone-fit sizing (measured from the reference screenshot, 2.5 device px per CSS px) ===== */
 .video-theme{font-size:14px}
-.video-theme .video-topbar{height:42px!important;min-height:42px!important;padding:0 12px!important}
+.video-theme .video-topbar{height:56px!important;min-height:56px!important;padding:0 12px!important;overflow:visible!important}
 .video-theme .video-bottom-nav{height:42px!important;min-height:42px!important;padding:0 6px!important}
 .video-topbar div[style*="flex-direction: column"]{font-size:11px!important;line-height:1.05!important}
 .video-theme .video-bottom-nav>div:not(.nav-radio){flex:0 0 16%!important;padding:0!important}
@@ -2674,6 +2674,8 @@ export default function App() {
       if (selectedRoom) {
         await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
           user: 'نظام الشات', userId: 'system', role: 'System', color: '#ef4444', isSystemSpecial: true,
+          sysKind: 'kick', sysActorUid: user.uid, sysActorName: currentAdminName, sysTargetUid: targetUid, sysTargetName: targetUserName,
+          sysAction: 'تم طرد', sysSuffix: `لمدة ${minutes} دقيقة بسبب ${reason}.`,
           text: `🚫 تم طرد ${targetUserName} بواسطة ${currentAdminName} لمدة ${minutes} دقيقة بسبب ${reason}.`,
           createdAt: serverTimestamp()
         });
@@ -2809,6 +2811,8 @@ export default function App() {
           role: 'System',
           color: isDemote ? '#ef4444' : '#eab308',
           isSystemSpecial: true,
+          sysKind: isDemote ? 'revoke' : 'gift', sysActorUid: user.uid, sysActorName: currentAdminName, sysTargetUid: targetUid, sysTargetName: targetUserName,
+          sysAction: isDemote ? 'تم سحب الرتبة من' : `تم إهداء رتبة ${roleToSave} إلى`, sysSuffix: '',
           createdAt: serverTimestamp()
         });
       }
@@ -3698,7 +3702,7 @@ export default function App() {
       <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
       {(currentView === 'chat' || currentView === 'rooms') && (
-        <header className="video-topbar" style={{height:currentView==='rooms'?'52px':'42px',minHeight:currentView==='rooms'?'52px':'42px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+        <header className="video-topbar" style={{height:currentView==='rooms'?'52px':'56px',minHeight:currentView==='rooms'?'52px':'56px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
           {currentView === 'rooms' ? (
             <>
               <div className="brand-logo" style={{fontSize:'24px',fontWeight:700,color:'#2bb3b1'}}>Arabic<span style={{color:'#1da1d8'}}>chat</span></div>
@@ -3711,9 +3715,9 @@ export default function App() {
                 <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
               </div>
               <div style={{display:'flex',alignItems:'center',gap:'20px'}}>
-                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={24}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-7px',left:'-9px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
-                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={24}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-7px',left:'-9px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
-                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={24}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-7px',left:'-9px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
+                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={24}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
+                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={24}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
+                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={24}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
                 <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
               </div>
             </>
@@ -3884,14 +3888,57 @@ export default function App() {
                   }
 
                   if (m.isSystemSpecial) {
-                    return (
-                      <div key={m.id || idx} className="chat-special" style={{ padding: '6px 8px', display: 'flex', gap: '8px', alignItems: 'flex-start', direction: 'rtl' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#6b8f7c', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', flexShrink: 0 }}>🤖</div>
-                        <div style={{ flex: 1, minWidth: 0, color: '#1f2933' }}>
-                          <div style={{ fontWeight: 800, fontSize: '14px', lineHeight: 1.3 }}>النظام الآلي</div>
-                          <div style={{ fontSize: '14px', lineHeight: 1.3, fontWeight: 500 }}>{m.text}</div>
+                    // استخراج المنفّذ والإجراء والهدف (للرسائل الجديدة من الحقول، وللقديمة من النص)
+                    let sysKind: string = m.sysKind || '';
+                    let aName: string = m.sysActorName || '';
+                    let tName: string = m.sysTargetName || '';
+                    let sysAction: string = m.sysAction || '';
+                    let sysSuffix: string = m.sysSuffix || '';
+                    if (!aName && typeof m.text === 'string') {
+                      const t0 = m.text.replace(/^🚫\s*/, '').trim();
+                      let mm = t0.match(/^تم إهداء رتبة\s+(.+?)\s+من\s+(.+?)\s+إلى\s+(.+)$/);
+                      if (mm) { sysKind = 'gift'; aName = mm[2]; tName = mm[3]; sysAction = `تم إهداء رتبة ${mm[1]} إلى`; }
+                      else if ((mm = t0.match(/^تم سحب الرتبة من\s+(.+?)\s+بواسطة\s+(.+)$/))) { sysKind = 'revoke'; aName = mm[2]; tName = mm[1]; sysAction = 'تم سحب الرتبة من'; }
+                      else if ((mm = t0.match(/^تم طرد\s+(.+?)\s+بواسطة\s+(.+?)\s+(لمدة[\s\S]*)$/))) { sysKind = 'kick'; aName = mm[2]; tName = mm[1]; sysAction = 'تم طرد'; sysSuffix = mm[3]; }
+                    }
+                    const findUid = (uid: string, name: string) => (uid && liveUserProfiles[uid]) ? uid : (Object.keys(liveUserProfiles).find(k => { const pp = liveUserProfiles[k] || {}; const nn = pp.displayName || pp.userName || pp.name; return nn && String(nn).trim() === String(name).trim(); }) || uid || '');
+                    const buildPerson = (uid: string, name: string) => {
+                      const realUid = findUid(uid, name);
+                      const pp = liveUserProfiles[realUid] || {};
+                      const person = { ...pp, userId: realUid, user: pp.displayName || pp.userName || pp.name || name, name: pp.displayName || pp.userName || pp.name || name, role: normalizeRole(pp.role), nameColor: pp.nameColor, nameStyle: pp.nameStyle || 'normal', profileBgColor: pp.profileBgColor, avatarUrl: pp.avatarUrl };
+                      const custom = canDisplayProfileCustomization(person);
+                      const sp = custom ? getNameStyleProps(person.nameStyle, person.nameColor || pp.color || '#2563eb') : { color: '#111827', fontWeight: 'bold', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                      return { person, custom, sp };
+                    };
+                    if (aName) {
+                      const actor = buildPerson(m.sysActorUid || '', aName);
+                      const target = buildPerson(m.sysTargetUid || '', tName);
+                      const tone = sysKind === 'gift'
+                        ? { bg: 'linear-gradient(90deg,#fff4c9,#e9fbe5)', accent: '#f59e0b', text: '#92400e' }
+                        : { bg: 'linear-gradient(90deg,#ffe1e1,#fff0e6)', accent: '#ef4444', text: '#b91c1c' };
+                      const renderName = (pr: any) => (
+                        <span className="chat-name" onClick={() => pr.person.userId && openUserProfile(pr.person)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', background: pr.custom && pr.person.profileBgColor ? pr.person.profileBgColor : 'transparent', padding: pr.custom && pr.person.profileBgColor ? '2px 8px' : 0, borderRadius: 6 }}>
+                          {getRoleTag(pr.person) && <span style={{ lineHeight: 1 }}>{getRoleTag(pr.person)}</span>}
+                          <span style={pr.sp as any}>{pr.person.user}</span>
+                        </span>
+                      );
+                      return (
+                        <div key={m.id || idx} className="chat-special" style={{ padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '10px', direction: 'rtl', background: tone.bg, borderBottom: '1px solid #e7e7e7', borderRight: `4px solid ${tone.accent}` }}>
+                          <div onClick={() => actor.person.userId && openUserProfile(actor.person)} style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#0284c7', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', flexShrink: 0, cursor: 'pointer', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                            {actor.person.avatarUrl ? <img src={actor.person.avatarUrl} alt={actor.person.user} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', fontSize: '13px', lineHeight: 1.5 }}>
+                            {renderName(actor)}
+                            <span style={{ color: tone.text, fontWeight: 700 }}>{sysAction}</span>
+                            {renderName(target)}
+                            {sysSuffix && <span style={{ color: tone.text, fontWeight: 600 }}>{sysSuffix}</span>}
+                          </div>
                         </div>
-                      </div>
+                      );
+                    }
+                    // رسالة نظام عامة لا يمكن تحليلها: تُعرض كنص ملوّن بدون أيقونة البوت
+                    return (
+                      <div key={m.id || idx} className="chat-special" style={{ padding: '6px 10px', direction: 'rtl', background: 'linear-gradient(90deg,#e6f4ea,#f1f8ff)', borderBottom: '1px solid #e7e7e7', borderRight: '4px solid #16a34a', fontSize: '13px', fontWeight: 600, color: '#166534', lineHeight: 1.5 }}>{m.text}</div>
                     );
                   }
 
@@ -4716,7 +4763,7 @@ export default function App() {
       )}
 
       {showOnlineModal && (
-        <div style={{ position: 'fixed', top: '42px', left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+        <div style={{ position: 'fixed', top: '56px', left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
           <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
             
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
