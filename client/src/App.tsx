@@ -597,10 +597,10 @@ const VerifiedCheck = ({ size = 18 }: { size?: number }) => (
     <path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+// في الشات والمتصلين والأصدقاء تظهر أيقونة الرتبة فقط؛ علامة التوثيق الخضراء تظهر في الملف الشخصي فقط.
 const RankBadge = ({ rank, size = 20 }: { rank: string; size?: number }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, verticalAlign: 'middle' }}>
+  <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0, verticalAlign: 'middle' }}>
     <RankIcon rank={rank} size={size} />
-    <VerifiedCheck size={Math.max(14, Math.round(size * 0.85))} />
   </span>
 );
 
