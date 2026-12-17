@@ -4619,7 +4619,7 @@ export default function App() {
 
             <div style={{ padding: '12px 14px 6px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f3f4f6', border: '1px solid #e1e4e8', borderRadius: 6, padding: '0 12px', height: 40 }}>
-                <input id="gat-friends-search" type="text" placeholder="البحث عن أشخاص" value={friendsSearchQuery} onChange={(e) => setFriendsSearchQuery(e.target.value)} style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontSize: 14, textAlign: 'right', background: 'transparent', direction: 'rtl' }} />
+                <input id="gat-friends-search" type="text" placeholder="" aria-label="البحث عن أشخاص" value={friendsSearchQuery} onChange={(e) => setFriendsSearchQuery(e.target.value)} style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', fontSize: 14, textAlign: 'right', background: 'transparent', direction: 'rtl' }} />
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9aa5ad" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
               </div>
             </div>
@@ -4641,8 +4641,8 @@ export default function App() {
                   const gFemale = fp.gender === 'أنثى';
                   return (
                     <div key={friend.id} onClick={() => { setShowFriendsModal(false); openUserProfile({ ...fp, userId: friend.friendUid, id: friend.friendUid, name: fName }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid #f1f1f1', cursor: 'pointer', background: '#fff' }}>
-                      <div style={{ position: 'relative', width: 46, height: 46, flexShrink: 0 }}>
-                        {renderPrivateAvatar(friend.friendUid, 46)}
+                      <div style={{ position: 'relative', width: 40, height: 40, flexShrink: 0 }}>
+                        {renderPrivateAvatar(friend.friendUid, 40)}
                         {(gMale || gFemale) && (
                           <span style={{ position: 'absolute', left: -3, bottom: -3, width: 20, height: 20, borderRadius: '50%', background: gFemale ? '#f472b6' : '#38bdf8', border: '2px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 900, lineHeight: 1 }}>{gFemale ? '♀' : '♂'}</span>
                         )}
@@ -4653,9 +4653,7 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                         {fIso && <img src={`https://flagcdn.com/w40/${fIso}.png`} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', border: '1px solid #eee' }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />}
-                        {fTag && <span style={{ fontSize: 22, lineHeight: 1 }}>{fTag}</span>}
-                        <button type="button" aria-label="محادثة خاصة" onClick={(e) => { e.stopPropagation(); setShowFriendsModal(false); openPrivateChatWithUser(friend.friendUid, friend.name); }} style={{ background: '#2563eb', color: '#fff', border: 'none', width: 28, height: 28, borderRadius: '50%', fontSize: 13, cursor: 'pointer' }}>💬</button>
-                        <button type="button" aria-label="حذف الصديق" onClick={(e) => { e.stopPropagation(); handleRemoveFriend(friend.friendUid); }} style={{ background: '#fee2e2', color: '#dc2626', border: 'none', width: 28, height: 28, borderRadius: '50%', fontSize: 12, cursor: 'pointer', fontWeight: 800 }}>✕</button>
+                        {fTag && <svg width="26" height="22" viewBox="0 0 24 20" fill="#f5c518" aria-label="رتبة"><path d="M2 7l5 4 5-8 5 8 5-4-2 11H4z" /><rect x="4" y="17" width="16" height="2.4" rx="1" /></svg>}
                       </div>
                     </div>
                   );
