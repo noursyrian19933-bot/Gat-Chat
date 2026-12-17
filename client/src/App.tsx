@@ -3396,6 +3396,48 @@ export default function App() {
     return 'Member';
   };
 
+  // رتبة صاحب الملف الشخصي (مع الأخذ بالبيانات الحية)
+  const getProfileRank = (u: any) => {
+    const live: any = liveUserProfiles[u?.userId] || {};
+    const email = String(live.email || u?.email || '').trim().toLowerCase();
+    if (email === ADMIN_EMAIL.trim().toLowerCase()) return 'Site Owner';
+    return normalizeRole(live.role || u?.role);
+  };
+
+  // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + أيقونة الرتبة + علامة التوثيق الخضراء
+  const renderProfileRankLine = (u: any) => {
+    const rank = getProfileRank(u);
+    if (!['Premium', 'Super Admin', 'Admin'].includes(rank)) return getRoleLabel(u);
+    const uid = 'rk' + String(rank).replace(/\s/g, '');
+    const starPath = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
+    const icon = rank === 'Premium' ? (
+      <svg width="24" height="24" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+        <circle cx="12" cy="9" r="6" fill="none" stroke="#facc15" strokeWidth="3.2" />
+        <circle cx="12" cy="9" r="1.9" fill="#facc15" />
+        <path d="M8.2 14.2L6 21.5l6-2.6 6 2.6-2.2-7.3" fill="#facc15" />
+      </svg>
+    ) : rank === 'Super Admin' ? (
+      <svg width="26" height="26" viewBox="0 0 24 24" style={{ flexShrink: 0, filter: 'drop-shadow(0 0 4px rgba(255,200,40,.85))' }}>
+        <defs><linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3a8" /><stop offset=".55" stopColor="#ffc928" /><stop offset="1" stopColor="#e08a00" /></linearGradient></defs>
+        <path d={starPath} fill={`url(#${uid})`} stroke="#fff6c8" strokeWidth="1.2" strokeLinejoin="round" />
+      </svg>
+    ) : (
+      <svg width="26" height="26" viewBox="0 0 24 24" style={{ flexShrink: 0, opacity: .6 }}>
+        <path d={starPath} fill="#d4d4d8" stroke="#f1f1f4" strokeWidth="1" strokeLinejoin="round" />
+      </svg>
+    );
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1 }}>
+        <span>{rank}</span>
+        {icon}
+        <svg width="22" height="22" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+          <circle cx="12" cy="12" r="11" fill="#22c55e" />
+          <path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    );
+  };
+
   const getRoleTag = (profileUser: any) => {
     const email = String(profileUser?.email || '').trim().toLowerCase();
     const role = email === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(profileUser?.role);
@@ -5152,14 +5194,14 @@ export default function App() {
               </div>}
 
               <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center'}}>
-                <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',transform:canDisplayProfileCustomization(selectedProfileUser)?'translate(120px, 65px)':'none',zIndex:5}}>
+                <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',transform:(canDisplayProfileCustomization(selectedProfileUser) && !['Premium','Admin'].includes(getProfileRank(selectedProfileUser)))?'translate(120px, 65px)':'none',zIndex:5}}>
                   <div onClick={()=>{if(selectedProfileUser.avatarUrl)setPreviewImage(selectedProfileUser.avatarUrl)}} style={{width:'100%',height:'100%',borderRadius:'50%',overflow:'hidden',background:'#e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',cursor:selectedProfileUser.avatarUrl?'pointer':'default'}}>
                     {selectedProfileUser.avatarUrl?<img src={selectedProfileUser.avatarUrl} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:48}}>👤</span>}
                   </div>
                   <span style={{position:'absolute',right:1,bottom:1,width:22,height:22,borderRadius:'50%',background:'#73c600',border:'3px solid #fff'}}/>
                 </div>
-                <div style={{fontSize:14,fontWeight:700,marginTop:4}}>
-                  {getRoleLabel(selectedProfileUser)}
+                <div style={{fontSize:14,fontWeight:700,marginTop:6,color:'#fff'}}>
+                  {renderProfileRankLine(selectedProfileUser)}
                 </div>
                 <div style={{
                   fontSize:18,
