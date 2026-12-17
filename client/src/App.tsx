@@ -4569,7 +4569,7 @@ export default function App() {
         const isSiteOwnerU = (u: any) => String(u?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
         const prio = (u: any) => (isSiteOwnerU(u) || normalizeRole(u.role) === 'Owner') ? 0 : normalizeRole(u.role) === 'Super Admin' ? 1 : normalizeRole(u.role) === 'Admin' ? 2 : 3;
         const vipList = rankedUsers
-          .filter((u: any) => ['Owner', 'Super Admin', 'Admin', 'Premium'].includes(normalizeRole(u.role)) || isSiteOwnerU(u))
+          .filter((u: any) => ['Owner', 'Super Admin'].includes(normalizeRole(u.role)) || isSiteOwnerU(u))
           .map((u: any, idx: number) => ({ u, idx }))
           .sort((a, b) => prio(a.u) - prio(b.u) || a.idx - b.idx)
           .map(x => x.u);
@@ -4626,9 +4626,6 @@ export default function App() {
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>
                         {renderPrivateName(uid, liveU.displayName || liveU.userName || liveU.name || 'مستخدم', 19, liveU.profileBgColor ? getContrastTextColor(liveU.profileBgColor) : '#ffffff')}
                       </div>
-                      {isOwner && !isSiteOwnerU(liveU) && uid !== user?.uid && (
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setVipRevokeTarget({ uid, name: liveU.displayName || liveU.userName || liveU.name || 'مستخدم' }); }} style={{ flexShrink: 0, border: '1px solid rgba(255,255,255,.55)', background: 'rgba(0,0,0,.45)', color: '#fff', borderRadius: 10, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>↩️ سحب الرتبة</button>
-                      )}
                     </div>
                   );
                 })}
@@ -4836,7 +4833,7 @@ export default function App() {
       )}
 
       {showOnlineModal && (
-        <div style={{ position: 'fixed', top: '56px', left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
           <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
             
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
