@@ -5208,14 +5208,14 @@ export default function App() {
                 </div>
               </div>}
 
-              <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:profileAvatarRight(selectedProfileUser)?'row':'column',alignItems:profileAvatarRight(selectedProfileUser)?'flex-end':'center',gap:profileAvatarRight(selectedProfileUser)?10:0,padding:profileAvatarRight(selectedProfileUser)?'0 18px':0,boxSizing:'border-box'}}>
+              <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:profileAvatarRight(selectedProfileUser)?'row':'column',alignItems:profileAvatarRight(selectedProfileUser)?'flex-end':'center',gap:profileAvatarRight(selectedProfileUser)?12:0,justifyContent:'flex-start',padding:profileAvatarRight(selectedProfileUser)?'0 18px':0,boxSizing:'border-box'}}>
                 <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',flexShrink:0,zIndex:5}}>
                   <div onClick={()=>{if(selectedProfileUser.avatarUrl)setPreviewImage(selectedProfileUser.avatarUrl)}} style={{width:'100%',height:'100%',borderRadius:'50%',overflow:'hidden',background:'#e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',cursor:selectedProfileUser.avatarUrl?'pointer':'default'}}>
                     {selectedProfileUser.avatarUrl?<img src={selectedProfileUser.avatarUrl} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:48}}>👤</span>}
                   </div>
                   <span style={{position:'absolute',right:1,bottom:1,width:22,height:22,borderRadius:'50%',background:'#73c600',border:'3px solid #fff'}}/>
                 </div>
-                <div style={{display:'flex',flexDirection:'column',alignItems:'center',minWidth:0,flex:profileAvatarRight(selectedProfileUser)?1:'none',paddingBottom:profileAvatarRight(selectedProfileUser)?10:0,maxWidth:'100%'}}>
+                <div style={{display:'flex',flexDirection:'column',alignItems:profileAvatarRight(selectedProfileUser)?'flex-start':'center',textAlign:profileAvatarRight(selectedProfileUser)?'right':'center',minWidth:0,flex:'0 1 auto',paddingBottom:profileAvatarRight(selectedProfileUser)?14:0,maxWidth:'100%'}}>
                 <div style={{fontSize:14,fontWeight:700,marginTop:6,color:'#fff'}}>
                   {renderProfileRankLine(selectedProfileUser)}
                 </div>
@@ -5224,7 +5224,7 @@ export default function App() {
                   fontWeight:800,
                   marginTop:1,
                   display:'inline-flex',
-                  alignSelf:'center',
+                  alignSelf:profileAvatarRight(selectedProfileUser)?'flex-start':'center',
                   padding:0,
                   borderRadius:0,
                   backgroundColor:'transparent',
