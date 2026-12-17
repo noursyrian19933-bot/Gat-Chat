@@ -3439,15 +3439,18 @@ export default function App() {
     return normalizeRole(live.role || u?.role);
   };
 
+  const profileAvatarRight = (u: any) => canDisplayProfileCustomization(u) && !['Premium', 'Admin'].includes(getProfileRank(u));
+
   // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + نفس أيقونة الرتبة + علامة التوثيق (نفس المكونات المستخدمة في كل الأماكن)
   const renderProfileRankLine = (u: any) => {
     const rank = getProfileRank(u);
     if (!['Premium', 'Super Admin', 'Admin'].includes(rank)) return getRoleLabel(u);
+    const compact = profileAvatarRight(u);
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: compact ? 5 : 6, color: '#fff', fontWeight: 700, fontSize: compact ? 14 : 16, lineHeight: 1, whiteSpace: 'nowrap' }}>
         <span>{rank}</span>
-        <RankIcon rank={rank} size={26} />
-        <VerifiedCheck size={22} />
+        <RankIcon rank={rank} size={compact ? 22 : 26} />
+        <VerifiedCheck size={compact ? 18 : 22} />
       </span>
     );
   };
@@ -5205,13 +5208,14 @@ export default function App() {
                 </div>
               </div>}
 
-              <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center'}}>
-                <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',transform:(canDisplayProfileCustomization(selectedProfileUser) && !['Premium','Admin'].includes(getProfileRank(selectedProfileUser)))?'translate(120px, 65px)':'none',zIndex:5}}>
+              <div style={{position:'absolute',bottom:24,left:0,right:0,zIndex:4,textAlign:'center',display:'flex',flexDirection:profileAvatarRight(selectedProfileUser)?'row':'column',alignItems:profileAvatarRight(selectedProfileUser)?'flex-end':'center',gap:profileAvatarRight(selectedProfileUser)?10:0,padding:profileAvatarRight(selectedProfileUser)?'0 18px':0,boxSizing:'border-box'}}>
+                <div style={{position:'relative',width:112,height:112,borderRadius:'50%',background:'#334155',border:'4px solid rgba(255,255,255,.25)',padding:5,boxSizing:'border-box',flexShrink:0,zIndex:5}}>
                   <div onClick={()=>{if(selectedProfileUser.avatarUrl)setPreviewImage(selectedProfileUser.avatarUrl)}} style={{width:'100%',height:'100%',borderRadius:'50%',overflow:'hidden',background:'#e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',cursor:selectedProfileUser.avatarUrl?'pointer':'default'}}>
                     {selectedProfileUser.avatarUrl?<img src={selectedProfileUser.avatarUrl} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{fontSize:48}}>👤</span>}
                   </div>
                   <span style={{position:'absolute',right:1,bottom:1,width:22,height:22,borderRadius:'50%',background:'#73c600',border:'3px solid #fff'}}/>
                 </div>
+                <div style={{display:'flex',flexDirection:'column',alignItems:'center',minWidth:0,flex:profileAvatarRight(selectedProfileUser)?1:'none',paddingBottom:profileAvatarRight(selectedProfileUser)?10:0,maxWidth:'100%'}}>
                 <div style={{fontSize:14,fontWeight:700,marginTop:6,color:'#fff'}}>
                   {renderProfileRankLine(selectedProfileUser)}
                 </div>
@@ -5239,6 +5243,7 @@ export default function App() {
                   }}>
                     {liveUserProfiles[selectedProfileUser.userId]?.displayName || liveUserProfiles[selectedProfileUser.userId]?.userName || liveUserProfiles[selectedProfileUser.userId]?.name || selectedProfileUser.name}
                   </span>
+                </div>
                 </div>
               </div>
             </div>
