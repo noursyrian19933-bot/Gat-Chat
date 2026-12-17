@@ -2544,6 +2544,20 @@ export default function App() {
     } catch (e) { console.error(e); setErrorMessage('تعذر معالجة طلب المحادثة.'); }
   };
 
+  const [profileIsFriend, setProfileIsFriend] = useState(false);
+  const [confirmRemoveFriend, setConfirmRemoveFriend] = useState<{ uid: string; name: string } | null>(null);
+
+  useEffect(() => {
+    const targetId = selectedProfileUser?.userId;
+    if (!user || !targetId || targetId === user.uid) { setProfileIsFriend(false); return; }
+    const unsub = onSnapshot(
+      doc(db, 'users', user.uid, 'friends', targetId),
+      (snap) => setProfileIsFriend(snap.exists()),
+      () => setProfileIsFriend(false)
+    );
+    return () => unsub();
+  }, [user?.uid, selectedProfileUser?.userId]);
+
   const handleSendFriendRequest = async (targetUserId: string, targetUserName: string) => {
     if (!user) return;
     if (targetUserId === user.uid) return;
@@ -3696,10 +3710,10 @@ export default function App() {
                 <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center'}}><VideoIcon type="menu" size={26}/></button>
                 <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
               </div>
-              <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
-                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="mail" size={24}/></span><span>رسالة</span>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{totalUnreadMessages}</b>}</div>
-                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="request" size={24}/></span><span>طلب</span>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{pendingRequests.length}</b>}</div>
-                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex'}}><VideoIcon type="bell" size={24}/></span><span>إشعار</span>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-6px',right:'-8px',background:'#ef233c',borderRadius:'4px',padding:'1px 5px',fontSize:'10px'}}>{unreadNotificationsCount}</b>}</div>
+              <div style={{display:'flex',alignItems:'center',gap:'20px'}}>
+                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={24}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-6px',right:'-9px',minWidth:'17px',height:'17px',boxSizing:'border-box',padding:'0 4px',borderRadius:'999px',background:'#ef233c',color:'#fff',fontSize:'10px',lineHeight:'17px',textAlign:'center',fontWeight:700,border:'1.5px solid #003f45',pointerEvents:'none'}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
+                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={24}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-6px',right:'-9px',minWidth:'17px',height:'17px',boxSizing:'border-box',padding:'0 4px',borderRadius:'999px',background:'#ef233c',color:'#fff',fontSize:'10px',lineHeight:'17px',textAlign:'center',fontWeight:700,border:'1.5px solid #003f45',pointerEvents:'none'}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
+                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={24}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-6px',right:'-9px',minWidth:'17px',height:'17px',boxSizing:'border-box',padding:'0 4px',borderRadius:'999px',background:'#ef233c',color:'#fff',fontSize:'10px',lineHeight:'17px',textAlign:'center',fontWeight:700,border:'1.5px solid #003f45',pointerEvents:'none'}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
                 <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
               </div>
             </>
@@ -4952,6 +4966,19 @@ export default function App() {
         </div>
       )}
 
+      {confirmRemoveFriend && (
+        <div onClick={() => setConfirmRemoveFriend(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',zIndex:400,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:16}}>
+          <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:320,background:'#fff',color:'#222',borderRadius:14,padding:'20px 18px',boxShadow:'0 12px 34px rgba(0,0,0,.45)',textAlign:'center'}}>
+            <div style={{fontSize:17,fontWeight:800,marginBottom:8}}>حذف الصداقة</div>
+            <div style={{fontSize:14,color:'#555',marginBottom:18,lineHeight:1.6}}>هل أنت متأكد من حذف {confirmRemoveFriend.name} من قائمة أصدقائك؟</div>
+            <div style={{display:'flex',gap:10}}>
+              <button onClick={async () => { const t = confirmRemoveFriend; setConfirmRemoveFriend(null); await handleRemoveFriend(t.uid); setSuccessMessage('تم حذف الصديق.'); }} style={{flex:1,padding:'11px 0',border:0,borderRadius:10,background:'#dc2626',color:'#fff',fontWeight:700,fontSize:15,cursor:'pointer'}}>نعم</button>
+              <button onClick={() => setConfirmRemoveFriend(null)} style={{flex:1,padding:'11px 0',border:0,borderRadius:10,background:'#e5e7eb',color:'#222',fontWeight:700,fontSize:15,cursor:'pointer'}}>لا</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {selectedProfileUser && (
         <div className="video-profile-backdrop" onClick={() => { stopProfileSong(); setSelectedProfileUser(null); setShowProfileMenu(false); setShowProfileFlagMenu(false); }} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.65)',zIndex:290,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:'14px'}}>
           <div onClick={(e)=>e.stopPropagation()} style={{width:'100%',maxWidth:'664px',height:'90dvh',maxHeight:'920px',background:canDisplayProfileCustomization(selectedProfileUser) && selectedProfileUser.profileBgColor ? selectedProfileUser.profileBgColor : '#fff',color:canDisplayProfileCustomization(selectedProfileUser) ? getContrastTextColor(selectedProfileUser.profileBgColor || '#fff') : '#333',borderRadius:'20px',overflow:'hidden',boxShadow:'0 12px 34px rgba(0,0,0,.45)',display:'flex',flexDirection:'column'}}>
@@ -4965,7 +4992,9 @@ export default function App() {
 
               {showProfileMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'absolute',top:70,left:20,zIndex:20,width:230,background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',overflow:'hidden'}}>
                 <button onClick={()=>{openPrivateChatWithUser(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>✉️ محادثة خاصة</button>
-                {!isSelfProfile && <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>}
+                {!isSelfProfile && (profileIsFriend
+                  ? <button onClick={()=>{setConfirmRemoveFriend({uid:selectedProfileUser.userId,name:selectedProfileUser.name});setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer',color:'#b91c1c'}}>🚫 حذف الصداقة</button>
+                  : <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>)}
               </div>}
 
               {showProfileFlagMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'fixed',top:'20vh',left:'50%',transform:'translateX(-50%)',zIndex:250,width:'min(250px, calc(100vw - 32px))',maxHeight:'60dvh',overflowY:'auto',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch',background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',touchAction:'pan-y'}}>
