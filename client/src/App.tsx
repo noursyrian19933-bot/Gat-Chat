@@ -569,6 +569,41 @@ const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: num
   return null;
 };
 
+// ===== أيقونات الرتب الموحّدة: تظهر بنفس الشكل في الشات والمتصلين والأصدقاء والملف الشخصي =====
+const RANK_STAR_PATH = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
+const RankIcon = ({ rank, size = 20 }: { rank: string; size?: number }) => {
+  if (rank === 'Premium') return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-label="Premium">
+      <circle cx="12" cy="9" r="6" fill="none" stroke="#facc15" strokeWidth="3.2" />
+      <circle cx="12" cy="9" r="1.9" fill="#facc15" />
+      <path d="M8.2 14.2L6 21.5l6-2.6 6 2.6-2.2-7.3" fill="#facc15" />
+    </svg>
+  );
+  if (rank === 'Super Admin') return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0, filter: 'drop-shadow(0 0 3px rgba(255,200,40,.85))' }} aria-label="Super Admin">
+      <path d={RANK_STAR_PATH} fill="#ffc928" stroke="#fff3b0" strokeWidth="1.3" strokeLinejoin="round" />
+    </svg>
+  );
+  if (rank === 'Admin') return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0, opacity: .85 }} aria-label="Admin">
+      <path d={RANK_STAR_PATH} fill="#a1a1aa" stroke="#e4e4e7" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+  return null;
+};
+const VerifiedCheck = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-label="موثّق">
+    <circle cx="12" cy="12" r="11" fill="#22c55e" />
+    <path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const RankBadge = ({ rank, size = 20 }: { rank: string; size?: number }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, verticalAlign: 'middle' }}>
+    <RankIcon rank={rank} size={size} />
+    <VerifiedCheck size={Math.max(14, Math.round(size * 0.85))} />
+  </span>
+);
+
 export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
@@ -3404,36 +3439,15 @@ export default function App() {
     return normalizeRole(live.role || u?.role);
   };
 
-  // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + أيقونة الرتبة + علامة التوثيق الخضراء
+  // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + نفس أيقونة الرتبة + علامة التوثيق (نفس المكونات المستخدمة في كل الأماكن)
   const renderProfileRankLine = (u: any) => {
     const rank = getProfileRank(u);
     if (!['Premium', 'Super Admin', 'Admin'].includes(rank)) return getRoleLabel(u);
-    const uid = 'rk' + String(rank).replace(/\s/g, '');
-    const starPath = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
-    const icon = rank === 'Premium' ? (
-      <svg width="24" height="24" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
-        <circle cx="12" cy="9" r="6" fill="none" stroke="#facc15" strokeWidth="3.2" />
-        <circle cx="12" cy="9" r="1.9" fill="#facc15" />
-        <path d="M8.2 14.2L6 21.5l6-2.6 6 2.6-2.2-7.3" fill="#facc15" />
-      </svg>
-    ) : rank === 'Super Admin' ? (
-      <svg width="26" height="26" viewBox="0 0 24 24" style={{ flexShrink: 0, filter: 'drop-shadow(0 0 4px rgba(255,200,40,.85))' }}>
-        <defs><linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3a8" /><stop offset=".55" stopColor="#ffc928" /><stop offset="1" stopColor="#e08a00" /></linearGradient></defs>
-        <path d={starPath} fill={`url(#${uid})`} stroke="#fff6c8" strokeWidth="1.2" strokeLinejoin="round" />
-      </svg>
-    ) : (
-      <svg width="26" height="26" viewBox="0 0 24 24" style={{ flexShrink: 0, opacity: .6 }}>
-        <path d={starPath} fill="#d4d4d8" stroke="#f1f1f4" strokeWidth="1" strokeLinejoin="round" />
-      </svg>
-    );
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1 }}>
         <span>{rank}</span>
-        {icon}
-        <svg width="22" height="22" viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
-          <circle cx="12" cy="12" r="11" fill="#22c55e" />
-          <path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <RankIcon rank={rank} size={26} />
+        <VerifiedCheck size={22} />
       </span>
     );
   };
@@ -3443,9 +3457,7 @@ export default function App() {
     const role = email === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(profileUser?.role);
     if (role === 'Site Owner') return '🏆';
     if (role === 'Owner') return '🏆';
-    if (role === 'Super Admin') return '🛡️';
-    if (role === 'Admin') return '👑';
-    if (role === 'Premium') return '💎';
+    if (role === 'Super Admin' || role === 'Admin' || role === 'Premium') return <RankBadge rank={role} size={20} />;
     return '';
   };
 
@@ -4855,7 +4867,7 @@ export default function App() {
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(1)' : 'none' }}>
                         {fIso && <img src={`https://flagcdn.com/w40/${fIso}.png`} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', border: '1px solid #eee' }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />}
-                        {fTag && <svg width="26" height="22" viewBox="0 0 24 20" fill="#f5c518" aria-label="رتبة"><path d="M2 7l5 4 5-8 5 8 5-4-2 11H4z" /><rect x="4" y="17" width="16" height="2.4" rx="1" /></svg>}
+                        {fTag}
                       </div>
                     </div>
                   );
