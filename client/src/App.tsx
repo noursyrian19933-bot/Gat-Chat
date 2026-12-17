@@ -420,7 +420,7 @@ const THEME_3D_CSS = `
 .video-profile-backdrop>div{background:#ffffff!important;color:var(--ink)!important;border:0!important;box-shadow:0 18px 50px rgba(15,23,42,.35)!important}
 
 /* ===== Login & loading ===== */
-.auth-screen{position:relative;background:#0f4c5c!important;overflow-x:hidden}
+.auth-screen{position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;margin:0!important;z-index:9999;background:#000!important;overflow-x:hidden}
 .auth-screen:not(.loading-screen){align-items:flex-start!important;justify-content:center!important;overflow-y:auto!important}
 .auth-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .auth-bg .orb{position:absolute;border-radius:50%;opacity:.35;animation:orbFloat 10s ease-in-out infinite}
@@ -429,13 +429,14 @@ const THEME_3D_CSS = `
 .auth-bg .o3{width:80px;height:80px;top:26%;left:8%;background:radial-gradient(circle at 30% 30%,#ffffff,#38bdf8 60%,#0b2a3a);animation-delay:-5s}
 .auth-bg .o4{width:54px;height:54px;bottom:24%;right:9%;background:radial-gradient(circle at 30% 30%,#ffffff,#67e8f9 60%,#0b2a3a);animation-delay:-7s}
 @keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-24px)}}
-.auth-card{position:relative;z-index:1;margin:auto 0;background:#ffffff!important;border-radius:22px;padding:26px 22px!important;box-shadow:0 24px 60px rgba(0,0,0,.4);animation:popIn .4s ease-out backwards}
+.auth-card{position:relative;z-index:1;margin:auto 0;background:#111113!important;border:1px solid #26262b;border-radius:22px;padding:26px 22px!important;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:popIn .4s ease-out backwards}
+.auth-card.menu-mode{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 .auth-card h2{font-size:30px!important;font-weight:900!important;margin:0 0 6px!important;color:var(--nav)!important}
 .auth-card p{color:var(--muted)!important;font-size:13px!important}
-.auth-card label{color:#374151!important;font-size:12px!important;font-weight:700!important}
-.auth-card input:not([type=checkbox]):not([type=radio]),.auth-card select{background:#f7f8fa!important;color:#111827!important;border:1px solid #d5dae0!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important;outline:none}
+.auth-card label{color:#d1d5db!important;font-size:12px!important;font-weight:700!important}
+.auth-card input:not([type=checkbox]):not([type=radio]),.auth-card select{background:#1b1b1f!important;color:#ffffff!important;border:1px solid #2f2f36!important;border-radius:12px!important;padding:12px 14px!important;font-size:14px!important;outline:none}
 .auth-card input:focus,.auth-card select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(33,150,211,.22)!important}
-.auth-card input::placeholder{color:#9ca3af}
+.auth-card input::placeholder{color:#6b7280}
 .auth-card button:where(:not([style*="transparent"]):not([style*="background: none"])){border:0!important;border-radius:14px!important;color:#fff!important;font-weight:800!important;box-shadow:0 3px 0 rgba(0,0,0,.18),0 8px 16px rgba(15,23,42,.18)!important}
 .auth-card button[style*="rgb(30, 41, 59)"]{background-color:var(--nav)!important}
 .auth-card button:where(:not([style*="transparent"])):active{transform:translateY(3px)!important;box-shadow:0 0 0 rgba(0,0,0,.18)!important}
@@ -3233,7 +3234,7 @@ export default function App() {
 
   if (loading && !hasSavedRoomOrSession) {
     return (
-      <div className="auth-screen loading-screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', backgroundColor: '#0f4c5c', color: '#ffffff', fontSize: '18px', fontWeight: 'bold' }}>
+      <div className="auth-screen loading-screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', backgroundColor: '#000000', color: '#ffffff', fontSize: '18px', fontWeight: 'bold' }}>
         <style>{THEME_3D_CSS}</style>
         جاري تحميل الشات... 💬
       </div>
@@ -3242,15 +3243,10 @@ export default function App() {
 
   if (!user && !loading) {
     return (
-      <div className="auth-screen" style={{ backgroundColor: '#0f4c5c', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px', direction: 'rtl', boxSizing: 'border-box' }}>
+      <div className="auth-screen" style={{ backgroundColor: '#000000', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px', direction: 'rtl', boxSizing: 'border-box' }}>
         <style>{THEME_3D_CSS}</style>
-        <div className="auth-card" style={{ width: '100%', maxWidth: '380px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className={`auth-card${authMode === 'menu' ? ' menu-mode' : ''}`} style={{ width: '100%', maxWidth: '380px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
-          <div style={{ textAlign: 'center', marginBottom: '10px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '900', color: '#ffffff', margin: '0 0 6px 0' }}>GAT CHAT 💬</h2>
-            <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>منصة الدردشة العربية العصرية</p>
-          </div>
-
           {errorMessage && <div style={{ color: '#ef4444', fontSize: '11px', background: 'rgba(239,68,68,0.15)', padding: '10px', borderRadius: '8px', marginBottom: '10px', border: '1px solid rgba(239,68,68,0.3)' }}>{errorMessage}</div>}
           {successMessage && <div style={{ color: '#22c55e', fontSize: '11px', background: 'rgba(34,197,94,0.15)', padding: '10px', borderRadius: '8px', marginBottom: '10px', border: '1px solid rgba(34,197,94,0.3)' }}>{successMessage}</div>}
 
@@ -3258,25 +3254,25 @@ export default function App() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button 
                 onClick={() => { setAuthMode('register'); setErrorMessage(''); setSuccessMessage(''); }}
-                style={{ width: '100%', padding: '12px', background: '#16a34a', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ width: '100%', padding: '14px 16px', background: '#16a34a', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}
               >
-                <span>✨</span>
+                <span style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(255,255,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg></span>
                 <span>إنشاء حساب جديد</span>
               </button>
 
               <button 
                 onClick={() => { setAuthMode('login'); setErrorMessage(''); setSuccessMessage(''); }}
-                style={{ width: '100%', padding: '12px', background: '#1e293b', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ width: '100%', padding: '14px 16px', background: '#3a3d4a', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}
               >
-                <span>🔑</span>
+                <span style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(255,255,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></svg></span>
                 <span>تسجيل الدخول</span>
               </button>
 
               <button 
                 onClick={() => { setAuthMode('guest'); setErrorMessage(''); setSuccessMessage(''); }}
-                style={{ width: '100%', padding: '12px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                style={{ width: '100%', padding: '14px 16px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}
               >
-                <span>👤</span>
+                <span style={{ width: 34, height: 34, borderRadius: 11, background: 'rgba(255,255,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span>
                 <span>الدخول كزائر</span>
               </button>
             </div>
