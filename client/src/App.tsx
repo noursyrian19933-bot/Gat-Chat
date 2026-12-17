@@ -1306,7 +1306,7 @@ export default function App() {
     setShowNotificationsModal(true);
     if (!user || notificationsList.length === 0) return;
     try {
-      const unreadNotes = notificationsList.filter(n => !n.isRead && n.type !== 'wall_post');
+      const unreadNotes = notificationsList.filter(n => !n.isRead);
       for (const note of unreadNotes) {
         await updateDoc(doc(db, 'users', user.uid, 'notifications', note.id), { isRead: true });
       }
@@ -1897,7 +1897,34 @@ export default function App() {
   }).length;
 
   // ===== عدّاد منشورات الأصدقاء (إشعارات من نوع wall_post) =====
-  const wallUnreadCount = notificationsList.filter((n: any) => n.type === 'wall_post' && !n.isRead).length;
+  const [friendWallPosts, setFriendWallPosts] = useState<Record<string, any[]>>({});
+  useEffect(() => {
+    if (!showWallModal || !user) { setFriendWallPosts({}); return; }
+    let cancelled = false;
+    const unsubs: Array<() => void> = [];
+    (async () => {
+      let ids: string[] = [];
+      try {
+        const fs = await getDocs(query(collection(db, 'users', user.uid, 'friends'), limit(50)));
+        ids = fs.docs.map(d => d.id);
+      } catch (e) { console.warn(e); }
+      if (cancelled) return;
+      ids.forEach(fid => {
+        const u = onSnapshot(
+          query(collection(db, 'users', fid, 'wall_posts'), orderBy('createdAt', 'desc'), limit(10)),
+          snap => setFriendWallPosts(prev => ({ ...prev, [fid]: snap.docs.map(d => ({ id: d.id, ownerUid: fid, ...(d.data() as any) })) })),
+          err => console.warn('friend wall', fid, (err as any)?.code)
+        );
+        unsubs.push(u);
+      });
+    })();
+    return () => { cancelled = true; unsubs.forEach(u => u()); };
+  }, [showWallModal, user?.uid]);
+  const wallFeed = [
+    ...wallPosts.map((p: any) => ({ ...p, ownerUid: user?.uid })),
+    ...Object.values(friendWallPosts).flat()
+  ].sort((a: any, b: any) => ((b.createdAt?.seconds || Date.now() / 1000) - (a.createdAt?.seconds || Date.now() / 1000)));
+  const wallPostRef = (post: any) => doc(db, 'users', post.ownerUid || user!.uid, 'wall_posts', post.id);
   useEffect(() => {
     if (!showWallModal || !user) return;
     notificationsList.filter((n: any) => n.type === 'wall_post' && !n.isRead).forEach((n: any) => {
@@ -2279,7 +2306,7 @@ export default function App() {
     if (!user) return;
     const likes = Array.isArray(post.likes) ? post.likes : [];
     const next = likes.includes(user.uid) ? likes.filter((x:string)=>x!==user.uid) : [...likes, user.uid];
-    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { likes: next });
+    await updateDoc(wallPostRef(post), { likes: next });
   };
   const addWallComment = async (post:any) => {
     if (!user) return;
@@ -2287,17 +2314,17 @@ export default function App() {
     const text = (wallCommentInputs[post.id] || '').trim(); if (!text) return;
     const { senderName } = getSenderInfo();
     const comments = Array.isArray(post.comments) ? post.comments : [];
-    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { comments: [...comments, { uid:user.uid, name:senderName, text, createdAt:new Date().toISOString() }] });
+    await updateDoc(wallPostRef(post), { comments: [...comments, { uid:user.uid, name:senderName, text, createdAt:new Date().toISOString() }] });
     setWallCommentInputs(v => ({...v, [post.id]: ''}));
   };
-  const deleteWallPost = async (postId:string) => { if (isOwner || (user && wallPosts.find(p=>p.id===postId)?.userId===user.uid)) await deleteDoc(doc(db, 'users', user!.uid, 'wall_posts', postId)); };
+  const deleteWallPost = async (postId:string, ownerUid?:string) => { const target = ownerUid || user?.uid; if (user && target && (isOwner || target === user.uid)) await deleteDoc(doc(db, 'users', target, 'wall_posts', postId)); };
   const reactWall = async (post:any, key:string) => {
     if (!user) return;
-    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { reactions: nextReactionsMap(post, user.uid, key), likes: [] });
+    await updateDoc(wallPostRef(post), { reactions: nextReactionsMap(post, user.uid, key), likes: [] });
   };
   const toggleWallComments = async (post:any) => {
     if (!user) return;
-    await updateDoc(doc(db, 'users', user.uid, 'wall_posts', post.id), { commentsClosed: !post.commentsClosed });
+    await updateDoc(wallPostRef(post), { commentsClosed: !post.commentsClosed });
   };
 
   const addNewsPost = async () => {
@@ -3154,7 +3181,7 @@ export default function App() {
   const filteredFriendsList = friendsList.filter(f => f.name.toLowerCase().includes(friendsSearchQuery.toLowerCase()));
 
   const totalUnreadMessages = privateConversations.reduce((acc, curr) => acc + (curr.unreadCount || 0), 0);
-  const unreadNotificationsCount = notificationsList.filter(n => !n.isRead && n.type !== 'wall_post').length;
+  const unreadNotificationsCount = notificationsList.filter(n => !n.isRead).length;
 
   const renderBadgeText = (text: string) => {
     const badgeRegex = /\(#\s*([^#]+)\s*#\)/g;
@@ -3754,7 +3781,7 @@ export default function App() {
           ) : (
             <>
               <div style={{display:'flex',alignItems:'center',gap:'16px'}}>
-                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center',position:'relative'}}><VideoIcon type="menu" size={26}/>{renderNavBadge(unreadNewsCount + wallUnreadCount)}</button>
+                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center',position:'relative'}}><VideoIcon type="menu" size={26}/>{renderNavBadge(unreadNewsCount)}</button>
                 <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
               </div>
               <div style={{display:'flex',alignItems:'center',gap:'20px'}}>
@@ -4396,7 +4423,7 @@ export default function App() {
                 <button key={i} type="button" onClick={() => { fn(); setShowMainMenu(false); }} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 14, padding: '0 12px', fontSize: 15, color: '#555', cursor: 'pointer', textAlign: 'right' }}>
                   <span style={{ width: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
                   <span>{label}</span>
-                  {renderNavBadge(label === 'الأخبار' ? unreadNewsCount : label === 'حائط الأصدقاء' ? wallUnreadCount : 0, true)}
+                  {renderNavBadge(label === 'الأخبار' ? unreadNewsCount : 0, true)}
                 </button>
               ))}
             </div>
@@ -4496,7 +4523,7 @@ export default function App() {
 
       {showWallModal && user && renderSocialPage({
         title: 'حائط الأصدقاء', zIndex: 280, showRefresh: false, onClose: () => setShowWallModal(false),
-        items: wallPosts, emptyText: 'لا توجد منشورات بعد. اكتب أول منشور!',
+        items: wallFeed, emptyText: 'لا توجد منشورات بعد. اكتب أول منشور!',
         searchMatch: (p: any, q: string) => String(p.text || '').toLowerCase().includes(q) || String(p.userName || '').toLowerCase().includes(q),
         composer: renderPostComposer({
           value: wallInput, setValue: setWallInput, placeholder: 'كتابة منشور جديد', image: wallImage, fileRef: wallImageInputRef,
@@ -4505,9 +4532,9 @@ export default function App() {
         }),
         renderItem: (p: any) => renderPostCard({
           id: p.id, post: p, authorId: p.userId, authorName: p.userName, authorAvatar: '', createdAt: p.createdAt, text: p.text, image: p.image,
-          canInteract: true, canManage: true,
+          canInteract: true, canManage: p.userId === user.uid,
           onReact: (k: string) => reactWall(p, k), onToggleComments: () => toggleWallComments(p),
-          onDelete: (isOwner || p.userId === user.uid) ? () => deleteWallPost(p.id) : undefined,
+          onDelete: (isOwner || p.userId === user.uid) ? () => deleteWallPost(p.id, p.ownerUid) : undefined,
           comments: Array.isArray(p.comments) ? p.comments : [],
           commentInput: wallCommentInputs[p.id] || '', setCommentInput: (v: string) => setWallCommentInputs(s => ({ ...s, [p.id]: v })), onSendComment: () => addWallComment(p)
         })
@@ -4697,7 +4724,7 @@ export default function App() {
                   notificationsList.map((note) => {
                     const meta = noteMeta(note);
                     return (
-                      <div key={note.id} style={{ display: 'flex', gap: 11, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 16, background: 'linear-gradient(180deg,#ffffff,#f1f5f9)', border: '1px solid #e2e8f0', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 6px 14px rgba(15,42,58,.14), 0 1px 0 #fff inset, 0 -2px 0 rgba(15,42,58,.06) inset' }}>
+                      <div key={note.id} onClick={note.type === 'wall_post' ? () => { setShowNotificationsModal(false); setShowWallModal(true); } : undefined} style={{ cursor: note.type === 'wall_post' ? 'pointer' : 'default', display: 'flex', gap: 11, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 16, background: 'linear-gradient(180deg,#ffffff,#f1f5f9)', border: '1px solid #e2e8f0', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 6px 14px rgba(15,42,58,.14), 0 1px 0 #fff inset, 0 -2px 0 rgba(15,42,58,.06) inset' }}>
                         <span style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, #0b2a3a)`, boxShadow: '0 4px 8px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.5)' }}>{meta.icon}</span>
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
@@ -4705,6 +4732,7 @@ export default function App() {
                             <span style={{ fontSize: 10.5, color: '#8b95a1', flexShrink: 0 }}>{noteTime(note.createdAt)}</span>
                           </div>
                           <div style={{ fontSize: 13, color: '#475569', marginTop: 3, lineHeight: 1.6 }}>{note.body}</div>
+                          {note.type === 'wall_post' && <div style={{ fontSize: 12.5, color: '#0284c7', marginTop: 6, fontWeight: 700 }}>اضغط لعرض المنشور والتفاعل معه ←</div>}
                           {note.type === 'private_chat_request' && (note.status || 'pending') === 'pending' && <div style={{ display: 'flex', gap: 10, marginTop: 9 }}><button type="button" onClick={() => respondToPrivateChatRequest(note, true)} style={btn3d('linear-gradient(180deg,#34d399,#059669)', '#047857')}>قبول</button><button type="button" onClick={() => respondToPrivateChatRequest(note, false)} style={btn3d('linear-gradient(180deg,#f87171,#dc2626)', '#991b1b')}>رفض</button></div>}
                           {note.type === 'private_chat_request' && note.status === 'accepted' && <div style={{ fontSize: 12.5, color: '#15803d', marginTop: 7, fontWeight: 700 }}>✔ تم قبول الطلب</div>}
                           {note.type === 'private_chat_request' && note.status === 'rejected' && <div style={{ fontSize: 12.5, color: '#b91c1c', marginTop: 7, fontWeight: 700 }}>✖ تم رفض الطلب</div>}
