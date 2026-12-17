@@ -694,6 +694,8 @@ export default function App() {
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [showRoomsModal, setShowRoomsModal] = useState(false);
   const [roomsSearchOpen, setRoomsSearchOpen] = useState(false);
+  const [presenceMap, setPresenceMap] = useState<Record<string, any>>({});
+  const [friendsTick, setFriendsTick] = useState(0);
   const [profilePresence, setProfilePresence] = useState<any>(null);
   const [profileLinkCopied, setProfileLinkCopied] = useState(false);
   const profileNumberAssigningRef = useRef(false);
@@ -1722,6 +1724,7 @@ export default function App() {
 
     const unsubscribePresence = onValue(presenceQuery, (snapshot) => {
       const raw = snapshot.val() || {};
+      setPresenceMap(raw);
       const now = Date.now();
       const users: any[] = [];
 
@@ -1799,6 +1802,13 @@ export default function App() {
       window.clearInterval(expiryTimer);
     };
   }, [selectedRoom?.id]);
+
+  // تحديث حالة الأصدقاء كل 15 ثانية ليخرج الصديق بعد 15 دقيقة من خروجه
+  useEffect(() => {
+    if (!showFriendsModal) return;
+    const id = window.setInterval(() => setFriendsTick(t => t + 1), 15000);
+    return () => window.clearInterval(id);
+  }, [showFriendsModal]);
 
   useEffect(() => {
     const unsub = onSnapshot(collection(db, 'users'), (snapshot) => {
@@ -4625,13 +4635,30 @@ export default function App() {
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-              {filteredFriendsList.length === 0 ? (
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
-                  <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, marginBottom: 12 }}>👤</div>
-                  <div style={{ color: '#94a3b8', fontSize: 13, fontWeight: 'bold' }}>قائمة أصدقائك فارغة</div>
-                </div>
-              ) : (
-                filteredFriendsList.map((friend) => {
+              {(() => {
+                const nowMs = Date.now();
+                const statusOf = (uid: string) => {
+                  const d: any = (presenceMap as any)[uid];
+                  const storedSeen = Number((liveUserProfiles as any)[uid]?.lastSeenAt || 0);
+                  if (!d) return { connected: false, onlineNow: false, lastSeenAt: storedSeen };
+                  const onlineNow = d.online === true && (!d.lastActive || nowMs - Number(d.lastActive) <= 2 * 60 * 1000);
+                  const exitedAt = Number(d.lastSeenAt || 0);
+                  const recentlyLeft = d.online !== true && exitedAt > 0 && nowMs - exitedAt >= 0 && nowMs - exitedAt < 15 * 60 * 1000;
+                  return { connected: onlineNow || recentlyLeft, onlineNow, lastSeenAt: Math.max(exitedAt, storedSeen) };
+                };
+                const enriched = filteredFriendsList.map((f: any) => ({ f, st: statusOf(f.friendUid) }));
+                if (enriched.length === 0) {
+                  return (
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
+                      <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, marginBottom: 12 }}>👤</div>
+                      <div style={{ color: '#94a3b8', fontSize: 13, fontWeight: 'bold' }}>قائمة أصدقائك فارغة</div>
+                    </div>
+                  );
+                }
+                const byName = (a: any, b: any) => String(a.f.name || '').localeCompare(String(b.f.name || ''));
+                const connected = enriched.filter(x => x.st.connected).sort((a, b) => (Number(b.st.onlineNow) - Number(a.st.onlineNow)) || byName(a, b));
+                const offline = enriched.filter(x => !x.st.connected).sort(byName);
+                const renderRow = ({ f: friend, st }: any) => {
                   const fp: any = liveUserProfiles[friend.friendUid] || {};
                   const fName = fp.displayName || fp.userName || fp.name || friend.name;
                   const bioText = fp.bio && fp.bio !== 'أهلاً بك في ملفي الشخصي.' ? fp.bio : '';
@@ -4639,26 +4666,35 @@ export default function App() {
                   const fTag = getRoleTag({ ...fp, id: friend.friendUid, userId: friend.friendUid });
                   const gMale = fp.gender === 'ذكر';
                   const gFemale = fp.gender === 'أنثى';
+                  const dim = !st.connected;
+                  const subText = st.onlineNow ? bioText : (st.lastSeenAt ? `آخر تواجد ${fmtLastSeenFull(st.lastSeenAt)}` : bioText);
                   return (
                     <div key={friend.id} onClick={() => { setShowFriendsModal(false); openUserProfile({ ...fp, userId: friend.friendUid, id: friend.friendUid, name: fName }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid #f1f1f1', cursor: 'pointer', background: '#fff' }}>
-                      <div style={{ position: 'relative', width: 40, height: 40, flexShrink: 0 }}>
+                      <div style={{ position: 'relative', width: 40, height: 40, flexShrink: 0, opacity: dim ? 0.55 : 1, filter: dim ? 'grayscale(1)' : 'none' }}>
                         {renderPrivateAvatar(friend.friendUid, 40)}
                         {(gMale || gFemale) && (
                           <span style={{ position: 'absolute', left: -3, bottom: -3, width: 20, height: 20, borderRadius: '50%', background: gFemale ? '#f472b6' : '#38bdf8', border: '2px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 900, lineHeight: 1 }}>{gFemale ? '♀' : '♂'}</span>
                         )}
                       </div>
                       <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
-                        <div style={{ overflow: 'hidden', padding: '1px 3px', textAlign: 'right' }}>{renderPrivateName(friend.friendUid, fName, 16, '#1f2937')}</div>
-                        {bioText && <div style={{ fontSize: 12.5, color: '#9aa1a8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 3px' }}>{bioText}</div>}
+                        <div style={{ overflow: 'hidden', padding: '1px 3px', textAlign: 'right', opacity: dim ? 0.38 : 1, filter: dim ? 'grayscale(1)' : 'none' }}>{renderPrivateName(friend.friendUid, fName, 16, '#1f2937')}</div>
+                        {subText && <div style={{ fontSize: 12.5, color: '#9aa1a8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 3px' }}>{subText}</div>}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(1)' : 'none' }}>
                         {fIso && <img src={`https://flagcdn.com/w40/${fIso}.png`} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', border: '1px solid #eee' }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />}
                         {fTag && <svg width="26" height="22" viewBox="0 0 24 20" fill="#f5c518" aria-label="رتبة"><path d="M2 7l5 4 5-8 5 8 5-4-2 11H4z" /><rect x="4" y="17" width="16" height="2.4" rx="1" /></svg>}
                       </div>
                     </div>
                   );
-                })
-              )}
+                };
+                return (
+                  <>
+                    {connected.map(renderRow)}
+                    {offline.length > 0 && <div style={{ padding: '7px 14px', background: '#f5f6f7', color: '#8d949b', fontSize: 13, fontWeight: 700, borderBottom: '1px solid #eee', textAlign: 'right' }}>غير المتصلين</div>}
+                    {offline.map(renderRow)}
+                  </>
+                );
+              })()}
             </div>
 
           </div>
