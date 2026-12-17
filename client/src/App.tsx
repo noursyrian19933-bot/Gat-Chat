@@ -420,7 +420,7 @@ const THEME_3D_CSS = `
 .video-profile-backdrop>div{background:#ffffff!important;color:var(--ink)!important;border:0!important;box-shadow:0 18px 50px rgba(15,23,42,.35)!important}
 
 /* ===== Login & loading ===== */
-.auth-screen{position:relative;background:linear-gradient(160deg,#0b2a3a,#123f57 55%,#0b2a3a)!important;overflow-x:hidden}
+.auth-screen{position:relative;background:#0f4c5c!important;overflow-x:hidden}
 .auth-screen:not(.loading-screen){align-items:flex-start!important;justify-content:center!important;overflow-y:auto!important}
 .auth-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .auth-bg .orb{position:absolute;border-radius:50%;opacity:.35;animation:orbFloat 10s ease-in-out infinite}
@@ -2079,6 +2079,8 @@ export default function App() {
     } catch (e) { return false; }
   };
 
+  const isValidGmail = (v: string) => { const e = String(v || '').trim().toLowerCase(); return /^(?!\.)(?!.*\.\.)[a-z0-9.]{6,30}@gmail\.com$/.test(e) && !e.split('@')[0].endsWith('.'); };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -2086,8 +2088,11 @@ export default function App() {
     const regName = String(displayName || '').trim();
     if (nameLen(regName) > MAX_NAME_LEN) { setErrorMessage(`⚠️ أقصى طول للاسم ${MAX_NAME_LEN} حرفاً.`); return; }
     if (await isDisplayNameTaken(regName)) { setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.'); return; }
+    // التسجيل مسموح ببريد Gmail حقيقي فقط (6–30 خانة: حروف وأرقام ونقاط، بدون + أو رموز).
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!isValidGmail(cleanEmail)) { setErrorMessage('⚠️ التسجيل متاح فقط ببريد Gmail صحيح مثل name@gmail.com'); return; }
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
       if (await isDisplayNameTaken(regName, userCredential.user.uid)) {
         try { await userCredential.user.delete(); } catch (delErr) { await signOut(auth); }
         setErrorMessage('⚠️ الاسم مستخدم، اختر اسماً آخر.');
@@ -2098,7 +2103,7 @@ export default function App() {
       
       const userRef = doc(db, 'users', userCredential.user.uid);
       await setDoc(userRef, {
-        email: email,
+        email: cleanEmail,
         displayName: displayName,
         country: selectedCountry,
         flag: getCountryFlag(selectedCountry),
@@ -3228,7 +3233,7 @@ export default function App() {
 
   if (loading && !hasSavedRoomOrSession) {
     return (
-      <div className="auth-screen loading-screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', backgroundColor: '#0b141a', color: '#22c55e', fontSize: '18px', fontWeight: 'bold' }}>
+      <div className="auth-screen loading-screen" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', backgroundColor: '#0f4c5c', color: '#ffffff', fontSize: '18px', fontWeight: 'bold' }}>
         <style>{THEME_3D_CSS}</style>
         جاري تحميل الشات... 💬
       </div>
@@ -3237,9 +3242,8 @@ export default function App() {
 
   if (!user && !loading) {
     return (
-      <div className="auth-screen" style={{ backgroundColor: '#0b141a', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px', direction: 'rtl', boxSizing: 'border-box' }}>
+      <div className="auth-screen" style={{ backgroundColor: '#0f4c5c', display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100dvh', padding: '16px', direction: 'rtl', boxSizing: 'border-box' }}>
         <style>{THEME_3D_CSS}</style>
-        <div className="auth-bg" aria-hidden="true"><i className="orb o1" /><i className="orb o2" /><i className="orb o3" /><i className="orb o4" /></div>
         <div className="auth-card" style={{ width: '100%', maxWidth: '380px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           <div style={{ textAlign: 'center', marginBottom: '10px' }}>
@@ -3302,7 +3306,8 @@ export default function App() {
 
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>البريد الإلكتروني</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@example.com" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@gmail.com" dir="ltr" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+                {email.trim() && !isValidGmail(email) ? <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '4px', fontWeight: 'bold' }}>يجب أن يكون البريد بصيغة name@gmail.com</div> : <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>يُقبل بريد Gmail فقط، وستصلك رسالة تفعيل على بريدك.</div>}
               </div>
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>كلمة المرور</label>
