@@ -600,7 +600,7 @@ const FILLED_ICON_PATHS: Record<string, string> = {
 };
 
 const NAME_DECORATIONS: { key: string; label: string }[] = [
-  { key: 'normal', label: 'عادي' }, { key: 'glowing', label: 'ذهبي متوهج 🌟' }, { key: 'gold', label: 'ذهبي ملكي 👑' }, { key: 'icy', label: 'جليدي يلمع 🧊' },
+  { key: 'normal', label: 'لون فقط — بدون زخرفة 🎨' }, { key: 'glowing', label: 'ذهبي متوهج 🌟' }, { key: 'gold', label: 'ذهبي ملكي 👑' }, { key: 'icy', label: 'جليدي يلمع 🧊' },
   { key: 'silver', label: 'فضي متلألئ ✨' }, { key: 'neon', label: 'نيون أخضر 💚' }, { key: 'electric', label: 'كهربائي ⚡' }, { key: 'fire', label: 'ناري متحرك 🔥' },
   { key: 'rainbow', label: 'قوس قزح 🌈' }, { key: 'aurora', label: 'الشفق القطبي 🌌' }, { key: 'plasma', label: 'بلازما 💜' }, { key: 'diamond', label: 'ألماس لامع 💎' },
   { key: 'ocean', label: 'محيطي 🌊' }, { key: 'pink', label: 'وردي نابض 💗' }, { key: 'violet', label: 'بنفسجي متوهج 💜' }, { key: 'emerald', label: 'زمردي 💚' },
@@ -5229,7 +5229,7 @@ export default function App() {
                   {profileAvatar && <button onClick={handleDeleteAvatar} title="حذف الصورة" style={{border:0,background:'transparent',color:'#fff',fontSize:18,cursor:'pointer'}}>🗑️</button>}
                 </div>}
               </div>
-              <div style={{position:'absolute',right:155,bottom:20,fontSize:15,fontWeight:700}}>{user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر'} <span style={{fontSize:20}}>✎</span></div>
+              <div style={{position:'absolute',right:155,bottom:20,fontSize:15,fontWeight:700}}><span {...(hasRankForCustomization ? crystalProps(user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر') : {})} style={hasRankForCustomization ? { display:'inline-block', ...getNameStyleProps(nameStyle || 'normal', nameColor) } : undefined}>{user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر'}</span> <span style={{fontSize:20}}>✎</span></div>
             </div>
 
             <div style={{display:'flex',borderBottom:'1px solid #ddd',background:'#f5f5f5',direction:'rtl',flexShrink:0}}>
@@ -5391,9 +5391,10 @@ export default function App() {
                   </div>
                   <div style={{color:'#159db9',fontWeight:700}}>
                     زخرفة الاسم ({NAME_DECORATIONS.length - 1} زخرفة)
+                    <div style={{fontSize:11,color:'#64748b',fontWeight:500,marginTop:4}}>لإظهار لون اسمك فقط دون زخرفة اختر «لون فقط — بدون زخرفة». بعض الزخارف لها ألوانها الخاصة ولا تتأثر بلون الاسم.</div>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:6,marginTop:6,maxHeight:280,overflowY:'auto',padding:2}}>
                       {NAME_DECORATIONS.map(d => (
-                        <button key={d.key} type="button" onClick={()=>{setNameStyle(d.key);void saveSettingToFirebase('nameStyle',d.key)}} style={{background:'#1e293b',border:nameStyle===d.key?'2px solid #22d3ee':'2px solid transparent',borderRadius:8,padding:'6px 4px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,minWidth:0}}>
+                        <button key={d.key} type="button" onClick={()=>{setNameStyle(d.key);void saveSettingToFirebase('nameStyle',d.key)}} style={{gridColumn:d.key==='normal'?'span 2':undefined,background:'#1e293b',border:nameStyle===d.key?'2px solid #22d3ee':'2px solid transparent',borderRadius:8,padding:'6px 4px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,minWidth:0}}>
                           <span {...crystalProps(user?.displayName || guestName || 'اسمك')} style={{fontSize:14,fontWeight:700,display:'inline-block',maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',...getNameStyleProps(d.key, nameColor)}}>{user?.displayName || guestName || 'اسمك'}</span>
                           <span style={{fontSize:10,color:'#cbd5e1',fontWeight:500}}>{d.label}</span>
                         </button>
