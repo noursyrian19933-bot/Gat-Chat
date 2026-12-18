@@ -435,6 +435,10 @@ const getNameStyleProps = (style: string, color: string) => {
   if (base.filter) return base;
   return { ...base, filter: CRYSTAL_NAME_FILTER };
 };
+const CRYSTAL_GLOSS = 'linear-gradient(180deg, rgba(255,255,255,.40) 0%, rgba(255,255,255,.14) 34%, rgba(255,255,255,0) 52%, rgba(0,0,0,.22) 100%), linear-gradient(115deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.20) 42%, rgba(255,255,255,0) 56%)';
+const crystalBg = (bg: any): string => `${CRYSTAL_GLOSS}, ${bg || '#ffffff'}`;
+const CRYSTAL_BOX_SHADOW = '0 1px 0 rgba(255,255,255,.6) inset, 0 -3px 0 rgba(0,0,0,.26) inset, 0 7px 16px rgba(0,0,0,.28)';
+const CRYSTAL_BOX_SHADOW_SM = '0 1px 0 rgba(255,255,255,.55) inset, 0 -2px 0 rgba(0,0,0,.25) inset, 0 2px 5px rgba(0,0,0,.25)';
 const crystalProps = (text: any): any => ({ className: 'crystal-name', 'data-t': String(text ?? '') });
 
 
@@ -527,8 +531,11 @@ const THEME_3D_CSS = `
 /* ===== Crystal names (بلوري) for ranked members ===== */
 .crystal-name{position:relative;isolation:isolate}
 .crystal-name::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;font:inherit;letter-spacing:inherit;white-space:inherit;text-align:inherit;direction:inherit;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.34) 40%,rgba(255,255,255,0) 54%,rgba(0,0,0,.14) 100%),linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%);background-size:100% 100%,250% 100%;background-repeat:no-repeat;background-position:0% 0,-10% 0;-webkit-background-clip:text;background-clip:text;animation:crystalSweep 4.6s ease-in-out infinite}
+@keyframes crystalSweepBox{0%{background-position:-10% 0}55%,100%{background-position:110% 0}}
+.crystal-box{position:relative}
+.crystal-box::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;background-image:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%);background-size:250% 100%;background-repeat:no-repeat;background-position:-10% 0;animation:crystalSweepBox 5s ease-in-out infinite}
 @keyframes crystalSweep{0%{background-position:0% 0,-10% 0}55%,100%{background-position:0% 0,110% 0}}
-@media(prefers-reduced-motion:reduce){.crystal-name::after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.crystal-name::after,.crystal-box::before{animation:none!important}}
 
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
@@ -4290,7 +4297,7 @@ export default function App() {
                         ? { bg: 'linear-gradient(90deg,#fff4c9,#e9fbe5)', accent: '#f59e0b', text: '#92400e' }
                         : { bg: 'linear-gradient(90deg,#ffe1e1,#fff0e6)', accent: '#ef4444', text: '#b91c1c' };
                       const renderName = (pr: any) => (
-                        <span className="chat-name" onClick={() => pr.person.userId && openUserProfile(pr.person)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', background: pr.custom && pr.person.profileBgColor ? pr.person.profileBgColor : 'transparent', padding: pr.custom && pr.person.profileBgColor ? '2px 8px' : 0, borderRadius: 6 }}>
+                        <span className={pr.custom && pr.person.profileBgColor ? 'chat-name crystal-box' : 'chat-name'} onClick={() => pr.person.userId && openUserProfile(pr.person)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', background: pr.custom && pr.person.profileBgColor ? crystalBg(pr.person.profileBgColor) : 'transparent', boxShadow: pr.custom && pr.person.profileBgColor ? CRYSTAL_BOX_SHADOW_SM : 'none', padding: pr.custom && pr.person.profileBgColor ? '2px 8px' : 0, borderRadius: 6 }}>
                           {getRoleTag(pr.person) && <span style={{ lineHeight: 1 }}>{getRoleTag(pr.person)}</span>}
                           <span {...(pr.custom ? crystalProps(pr.person.user) : {})} style={pr.sp as any}>{pr.person.user}</span>
                         </span>
@@ -4399,17 +4406,17 @@ export default function App() {
                             {getRoleTag(displayMessage)}
                           </span>
                         )}
-                        <span className="chat-name"
+                        <span className={hasCustomBg ? 'chat-name crystal-box' : 'chat-name'}
                           style={{
                             // Match the online-list name wrapper exactly; decoration stays on the inner name only.
                             fontSize: '12px',
                             fontWeight: 'bold',
                             // Show the selected profile background as a box around the name in public chat.
-                            background: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
+                            background: hasCustomBg ? crystalBg(displayMessage.profileBgColor) : 'transparent',
                             color: (mCanCustomize || mPlainColor) ? effectiveNameColor : '#111827',
                             padding: hasCustomBg ? '3px 8px' : 0,
-                            borderRadius: hasCustomBg ? '4px' : 0,
-                            boxShadow: 'none',
+                            borderRadius: hasCustomBg ? '6px' : 0,
+                            boxShadow: hasCustomBg ? CRYSTAL_BOX_SHADOW_SM : 'none',
                             border: 'none',
                             minWidth: 0,
                             overflow: 'hidden',
@@ -4912,7 +4919,7 @@ export default function App() {
                   const rs = rowStyleFor(i);
                   const uid = liveU.id || liveU.userId || u.id;
                   return (
-                    <div key={u.id || i} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: liveU.profileBgColor || rs.bg, border: liveU.profileBgColor ? '1px solid rgba(255,255,255,.25)' : rs.border, boxShadow: liveU.profileBgColor ? '0 0 12px rgba(255,255,255,.14)' : rs.glow, cursor: 'pointer', flexShrink: 0 }}>
+                    <div key={u.id || i} className={liveU.profileBgColor ? 'crystal-box' : undefined} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: liveU.profileBgColor ? crystalBg(liveU.profileBgColor) : rs.bg, border: liveU.profileBgColor ? '1px solid rgba(255,255,255,.35)' : rs.border, boxShadow: liveU.profileBgColor ? CRYSTAL_BOX_SHADOW : rs.glow, cursor: 'pointer', flexShrink: 0 }}>
                       <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: liveU.profileBgColor ? getContrastTextColor(liveU.profileBgColor) : (rs.dim ? '#8d8d8d' : '#ffffff') }}>{i + 1}</span>}
                       </div>
@@ -5165,6 +5172,7 @@ export default function App() {
                 return (
                   <div 
                     key={u.id} 
+                    className={uCanCustomize ? 'crystal-box' : undefined}
                     onClick={() => openUserProfile(liveU)}
                     style={{ 
                       padding: uCanCustomize ? '8px 12px' : '7px 12px', 
@@ -5173,9 +5181,9 @@ export default function App() {
                       alignItems: 'center', 
                       justifyContent: 'space-between', 
                       cursor: 'pointer', 
-                      background: uCanCustomize ? `linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,.2) 100%), ${liveU.profileBgColor || '#ffffff'}` : 'transparent', 
+                      background: uCanCustomize ? crystalBg(liveU.profileBgColor) : 'transparent', 
                       border: uCanCustomize ? '1px solid rgba(255,255,255,.4)' : 'none',
-                      boxShadow: uCanCustomize ? '0 7px 14px rgba(0,0,0,.32), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 0 rgba(0,0,0,.28) inset' : 'none',
+                      boxShadow: uCanCustomize ? CRYSTAL_BOX_SHADOW : 'none',
                       transition: 'background-color 0.3s ease',
                       position: 'relative'
                     }}
@@ -5345,13 +5353,13 @@ export default function App() {
                   <div style={{color:'#159db9',fontWeight:700}}>
                     لون خلفية الملف
                     <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
-                      <div style={{width:34,height:34,borderRadius:8,background:profileBgColor || '#ffffff',border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <div style={{width:34,height:34,borderRadius:8,background:crystalBg(profileBgColor || '#ffffff'),boxShadow:CRYSTAL_BOX_SHADOW_SM,border:'2px solid #cbd5e1',flexShrink:0}} />
                       <input type="color" aria-label="اختيار أي لون للخلفية" value={/^#[0-9a-f]{6}$/i.test(profileBgColor) ? profileBgColor : '#ffffff'} onChange={(e)=>applyProfileBg(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
                       <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>اختر أي لون من القائمة أو من العجلة الكاملة</span>
                     </div>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
                       {NAME_COLOR_PALETTE.map(c => (
-                        <button key={'bg'+c} type="button" aria-label={'خلفية '+c} onClick={()=>applyProfileBg(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:String(profileBgColor).toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                        <button key={'bg'+c} type="button" aria-label={'خلفية '+c} onClick={()=>applyProfileBg(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:crystalBg(c),boxShadow:'0 1px 0 rgba(255,255,255,.6) inset, 0 -1px 0 rgba(0,0,0,.2) inset, 0 1px 3px rgba(15,23,42,.25)',border:String(profileBgColor).toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
                       ))}
                     </div>
                     <div style={{marginTop:12}}>تدرج الألوان</div>
@@ -5361,7 +5369,7 @@ export default function App() {
                         ['#1a2980','#26d0ce'],['#434343','#000000'],['#c33764','#1d2671'],['#ff9966','#ff5e62'],['#fc00ff','#00dbde'],['#ffffff','#94a3b8']
                       ].map(([c1,c2]) => {
                         const g = buildGradient(c1, c2, 135);
-                        return <button key={g} type="button" aria-label={'تدرج '+c1+' '+c2} onClick={()=>applyProfileBg(g)} style={{height:34,padding:0,borderRadius:6,background:g,border:profileBgColor===g?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />;
+                        return <button key={g} type="button" aria-label={'تدرج '+c1+' '+c2} onClick={()=>applyProfileBg(g)} style={{height:34,padding:0,borderRadius:6,background:crystalBg(g),boxShadow:'0 1px 0 rgba(255,255,255,.6) inset, 0 -2px 0 rgba(0,0,0,.2) inset',border:profileBgColor===g?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />;
                       })}
                       {(() => { const rg = 'linear-gradient(90deg, #ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7)'; return <button key="rainbow-bg" type="button" aria-label="تدرج قوس قزح" onClick={()=>applyProfileBg(rg)} style={{height:34,padding:0,borderRadius:6,background:rg,border:profileBgColor===rg?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer',gridColumn:'span 6'}} />; })()}
                     </div>
@@ -5565,7 +5573,7 @@ export default function App() {
               const showGiftTab = canGiftPoints && !isSelfProfile && !!targetUid;
               const tab = showGiftTab ? profileModalTab : 'info';
               return (
-                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: bodyBg, color: fg }}>
+                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: (hasCustom && sp.profileBgColor) ? crystalBg(bodyBg) : bodyBg, color: fg }}>
                   <div style={{ display: 'flex', gap: 26, padding: '0 18px 0', borderBottom: `1px solid ${lineColor}` }}>
                     {(showGiftTab ? [['info', 'معلوماتي'], ['gift', 'إهداء النقاط']] : [['info', 'معلوماتي']]).map(([k, l]) => (
                       <div key={k} onClick={() => setProfileModalTab(k as any)} style={{ padding: '8px 4px', fontWeight: tab === k ? 800 : 500, fontSize: 14, cursor: 'pointer', opacity: tab === k ? 1 : 0.65, borderBottom: tab === k ? '3px solid #13acd0' : '3px solid transparent', marginBottom: -1 }}>{l}</div>
