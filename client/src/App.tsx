@@ -4206,6 +4206,18 @@ export default function App() {
 
 
       <style>{THEME_3D_CSS}</style>
+
+      <style>{`
+        .video-theme .video-topbar.video-topbar{height:46px!important;min-height:46px!important;padding:0 8px!important}
+        .video-theme .video-topbar svg{width:20px!important;height:20px!important}
+        .video-theme .video-topbar div[style*="flex-direction: column"]{font-size:10px!important;line-height:1.05!important}
+        .video-theme .video-bottom-nav.video-bottom-nav{height:36px!important;min-height:36px!important}
+        .video-theme .video-bottom-nav svg{width:19px!important;height:19px!important}
+        .video-theme .video-bottom-nav .nav-radio button svg{width:16px!important;height:16px!important}
+        .video-theme .video-bottom-nav>div:not(.nav-radio) div:last-child{font-size:9.5px!important;margin-top:0!important}
+        .video-theme .pm-list-head svg{width:20px!important;height:20px!important}
+        .video-theme .video-composer input:focus,.video-theme input.no-focus-ring:focus{outline:none!important;box-shadow:none!important;border:0!important}
+      `}</style>
       
       <input 
         type="file" 
@@ -4231,7 +4243,7 @@ export default function App() {
       <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
       {(currentView === 'chat' || currentView === 'rooms') && (
-        <header className="video-topbar" style={{height:currentView==='rooms'?'52px':'56px',minHeight:currentView==='rooms'?'52px':'56px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+        <header className="video-topbar" style={{height:'46px',minHeight:'46px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
           {currentView === 'rooms' ? (
             <>
               <div className="brand-logo" style={{fontSize:'24px',fontWeight:700,color:'#2bb3b1'}}>Arabic<span style={{color:'#1da1d8'}}>chat</span></div>
@@ -4240,14 +4252,14 @@ export default function App() {
           ) : (
             <>
               <div style={{display:'flex',alignItems:'center',gap:'16px'}}>
-                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center',position:'relative'}}><VideoIcon type="menu" size={26}/>{renderNavBadge(unreadNewsCount)}</button>
-                <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={24}/></span><span>الكبار</span></div>
+                <button onClick={()=>setShowMainMenu(true)} aria-label="القائمة" style={{background:'transparent',border:0,color:'#fff',cursor:'pointer',padding:0,display:'flex',alignItems:'center',position:'relative'}}><VideoIcon type="menu" size={22}/>{renderNavBadge(unreadNewsCount)}</button>
+                <div onClick={()=>setShowVipModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="diamond" size={20}/></span><span>الكبار</span></div>
               </div>
               <div style={{display:'flex',alignItems:'center',gap:'20px'}}>
-                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={24}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
-                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={24}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
-                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={24}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
-                <div onClick={(e)=>{const h=(e.currentTarget as HTMLElement).closest('header');setSettingsDropdownTop(h?h.getBoundingClientRect().bottom:56)}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
+                <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={20}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
+                <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={20}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
+                <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={20}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
+                <div onClick={(e)=>{const h=(e.currentTarget as HTMLElement).closest('header');setSettingsDropdownTop(h?h.getBoundingClientRect().bottom:56)}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={20}/></span><span>اعدادات</span></div>
               </div>
             </>
           )}
@@ -4561,7 +4573,7 @@ export default function App() {
               <button type="submit" aria-label="إرسال" style={{ background: '#0b2a3a', color: '#fff', border: 'none', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><VideoIcon type="send" size={20} /></button>
               <div style={{ flex: 1, minWidth: 0, backgroundColor: '#eeeeee', borderRadius: '24px', display: 'flex', alignItems: 'center', padding: '0 10px', border: 'none', height: '38px', gap: '6px' }}>
                 <button type="button" aria-label="الإيموجي" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',cursor:'pointer',padding:0,flexShrink:0,display:'flex',alignItems:'center',color:'#7b8794'}}><VideoIcon type="smile" size={24} /></button>
-                <input ref={chatInputRef} type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
+                <input ref={chatInputRef} type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا" className="no-focus-ring" style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
               </div>
               <button type="button" aria-label="تسجيل صوتي" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',cursor:'pointer',color:isRecording?'#dc2626':'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="mic" size={26} /></button>
               <button type="button" aria-label="إرفاق صورة" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',cursor:'pointer',color:'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="add" size={26} /></button>
@@ -4663,7 +4675,8 @@ export default function App() {
                 value={privateInputText}
                 onChange={(e) => setPrivateInputText(e.target.value)}
                 placeholder="اكتب هنا..."
-                style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', textAlign: 'right', fontSize: '15px', minWidth: 0 }}
+                className="no-focus-ring"
+                style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '15px', minWidth: 0 }}
               />
             </div>
             <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
@@ -4677,17 +4690,17 @@ export default function App() {
         <div style={{ position: 'fixed', left: 0, right: 0, ...privateSheetPos, zIndex: 110, background: '#ffffff', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(0,0,0,0.35)', direction: 'rtl' }}>
 
           <div style={{ background: '#04252e', color: '#ffffff', padding: '0 10px', paddingTop: privateFullScreen ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="pm-list-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 46 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button type="button" aria-label="إغلاق" onClick={() => { setShowMessagesModal(false); setShowPrivateListMenu(false); setPrivateFullScreen(false); }} style={privateIconBtn}>{icoX}</button>
-                <span style={{ fontWeight: 700, fontSize: 19 }}>الرسائل الخاصة</span>
+                <span style={{ fontWeight: 700, fontSize: 16 }}>الرسائل الخاصة</span>
               </div>
               {privateHeaderActions(() => setShowPrivateListMenu(v => !v))}
             </div>
           </div>
 
-          {showPrivateListMenu && <div style={{ position: 'absolute', top: privateFullScreen ? 'calc(56px + env(safe-area-inset-top, 0px))' : 56, left: 10, zIndex: 5, width: 200, background: '#fff', borderRadius: 8, boxShadow: '0 4px 16px #0003', color: '#555', overflow: 'hidden' }}>
-            <button type="button" onClick={() => { setShowPrivateListMenu(false); void closeMyPrivateMessages(); }} style={{ width: '100%', padding: 14, border: 0, background: '#fff', textAlign: 'right', fontSize: 14, cursor: 'pointer' }}>🔕 غلق الخاص</button>
+          {showPrivateListMenu && <div style={{ position: 'absolute', top: privateFullScreen ? 'calc(46px + env(safe-area-inset-top, 0px))' : 46, left: 10, zIndex: 5, width: 180, background: '#fff', borderRadius: 8, boxShadow: '0 4px 16px #0003', color: '#555', overflow: 'hidden' }}>
+            <button type="button" onClick={() => { setShowPrivateListMenu(false); void closeMyPrivateMessages(); }} style={{ width: '100%', padding: 11, border: 0, background: '#fff', textAlign: 'right', fontSize: 13, cursor: 'pointer' }}>🔕 غلق الخاص</button>
           </div>}
 
           <div style={{ flex: 1, overflowY: 'auto', background: '#ffffff' }}>
@@ -4702,19 +4715,19 @@ export default function App() {
                 const yt = extractYouTubeEmbedUrl(String(conv.lastMessage || ''));
                 const convState: 'sent' | 'delivered' | 'read' = conv.lastStatus === 'read' ? 'read' : (conv.lastStatus === 'delivered' ? 'delivered' : 'sent');
                 return (
-                  <div key={conv.peerId} onClick={() => openPrivateChatWithUser(conv.peerId, conv.peerName)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', cursor: 'pointer' }}>
-                    {renderPrivateAvatar(conv.peerId, 54)}
+                  <div key={conv.peerId} onClick={() => openPrivateChatWithUser(conv.peerId, conv.peerName)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', cursor: 'pointer' }}>
+                    {renderPrivateAvatar(conv.peerId, 38)}
                     <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
-                      <div style={{ overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(conv.peerId, conv.peerName, 17, '#111827')}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 14, marginTop: 2, minWidth: 0 }}>
-                        {mine && <PrivateTicks state={convState} idle="#9aa5ad" read="#1e88e5" size={16} />}
+                      <div style={{ overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(conv.peerId, conv.peerName, 14, '#111827')}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#6b7280', fontSize: 12, marginTop: 1, minWidth: 0 }}>
+                        {mine && <PrivateTicks state={convState} idle="#9aa5ad" read="#1e88e5" size={13} />}
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{yt ? '▶ يوتيوب' : conv.lastMessage}</span>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, flexShrink: 0 }}>
-                      <span style={{ color: '#8b95a1', fontSize: 13 }}>{fmtListTime(conv.lastMessageTime)}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, flexShrink: 0 }}>
+                      <span style={{ color: '#8b95a1', fontSize: 11 }}>{fmtListTime(conv.lastMessageTime)}</span>
                       {conv.unreadCount > 0 && (
-                        <span style={{ backgroundColor: '#2563eb', color: '#fff', fontSize: '11px', fontWeight: 'bold', padding: '2px 8px', borderRadius: '12px' }}>{conv.unreadCount}</span>
+                        <span style={{ backgroundColor: '#2563eb', color: '#fff', fontSize: '11px', fontWeight: 'bold', padding: '1px 6px', borderRadius: '10px' }}>{conv.unreadCount}</span>
                       )}
                     </div>
                   </div>
@@ -4726,11 +4739,11 @@ export default function App() {
       )}
 
       {currentView === 'chat' && (
-        <nav className="video-bottom-nav" style={{height:'42px',minHeight:'42px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
-          <div className="nav-radio" style={{display:'flex',alignItems:'center',gap:'10px',minWidth:0,padding:'0 6px'}}>
-            <span style={{display:'flex',color:'#fff',flexShrink:0}}><VideoIcon type="tune" size={25}/></span>
-            <button type="button" onClick={toggleRadio} aria-label={radioPlaying ? 'إيقاف الراديو' : 'تشغيل الراديو'} title={RADIO_STREAM_URL ? undefined : 'أضف رابط البث في RADIO_STREAM_URL'} style={{width:'31px',height:'31px',borderRadius:'50%',background:'#fff',color:'#0b2a3a',border:0,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,padding:0}}><VideoIcon type={radioPlaying ? 'pause' : 'play'} size={20}/></button>
-            <span style={{display:'flex',flexDirection:'column',lineHeight:1.15,textAlign:'left',direction:'ltr'}}><span style={{color:'#38bdf8',fontSize:'11px'}}>{RADIO_LABEL}</span><span style={{color:'#fff',fontSize:'14.5px',fontWeight:700}}>{RADIO_NAME}</span></span>
+        <nav className="video-bottom-nav" style={{height:'36px',minHeight:'36px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
+          <div className="nav-radio" style={{display:'flex',alignItems:'center',gap:'8px',minWidth:0,padding:'0 4px'}}>
+            <span style={{display:'flex',color:'#fff',flexShrink:0}}><VideoIcon type="tune" size={20}/></span>
+            <button type="button" onClick={toggleRadio} aria-label={radioPlaying ? 'إيقاف الراديو' : 'تشغيل الراديو'} title={RADIO_STREAM_URL ? undefined : 'أضف رابط البث في RADIO_STREAM_URL'} style={{width:'26px',height:'26px',borderRadius:'50%',background:'#fff',color:'#0b2a3a',border:0,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,padding:0}}><VideoIcon type={radioPlaying ? 'pause' : 'play'} size={16}/></button>
+            <span style={{display:'flex',flexDirection:'column',lineHeight:1.15,textAlign:'left',direction:'ltr'}}><span style={{color:'#38bdf8',fontSize:'9.5px'}}>{RADIO_LABEL}</span><span style={{color:'#fff',fontSize:'12.5px',fontWeight:700}}>{RADIO_NAME}</span></span>
           </div>
           <div onClick={()=>setShowRoomsModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="home" size={24}/></div><div>الغرف</div></div>
           <div onClick={()=>setShowOnlineModal(true)} style={{color:'#fff',cursor:'pointer',textAlign:'center',fontSize:'10px',flex:1,minWidth:0}}><div style={{fontSize:'20px',lineHeight:1,display:'flex',justifyContent:'center'}}><VideoIcon type="users" size={24}/></div><div>المتصلين</div></div>
