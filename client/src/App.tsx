@@ -353,7 +353,7 @@ const fmtLastSeenFull = (ms: number): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${time}`;
 };
 
-const getNameStyleProps = (style: string, color: string) => {
+const getNameStyleBase = (style: string, color: string) => {
   const chosen = color || '#2563eb';
   switch (style) {
     case 'glowing': return { color: chosen, textShadow: `0 0 5px ${chosen}, 0 0 10px ${chosen}, 0 0 18px ${chosen}`, animation: 'rankGlow 1.8s ease-in-out infinite' };
@@ -426,6 +426,16 @@ const getNameStyleProps = (style: string, color: string) => {
     default: return { color: chosen };
   }
 };
+
+
+// ===== بلوري: لمسة زجاجية فوق لون/زخرفة الاسم لأصحاب الرتب (الألوان والزخارف نفسها بلا تغيير) =====
+const CRYSTAL_NAME_FILTER = 'drop-shadow(0 0 0.6px rgba(255,255,255,.85)) drop-shadow(0 1px 1.5px rgba(15,23,42,.32))';
+const getNameStyleProps = (style: string, color: string) => {
+  const base: any = getNameStyleBase(style, color);
+  if (base.filter) return base;
+  return { ...base, filter: CRYSTAL_NAME_FILTER };
+};
+const crystalProps = (text: any): any => ({ className: 'crystal-name', 'data-t': String(text ?? '') });
 
 
 const THEME_3D_CSS = `
@@ -513,6 +523,12 @@ const THEME_3D_CSS = `
 @keyframes nameBreathe{0%,100%{letter-spacing:0}50%{letter-spacing:1.8px}}
 @keyframes nameTwinkle{0%,100%{filter:brightness(1) drop-shadow(0 0 3px #60a5fa)}50%{filter:brightness(1.5) drop-shadow(0 0 7px #ffffff)}}
 @keyframes nameFlipY{0%,82%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+
+/* ===== Crystal names (بلوري) for ranked members ===== */
+.crystal-name{position:relative;isolation:isolate}
+.crystal-name::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;font:inherit;letter-spacing:inherit;white-space:inherit;text-align:inherit;direction:inherit;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.34) 40%,rgba(255,255,255,0) 54%,rgba(0,0,0,.14) 100%),linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%);background-size:100% 100%,250% 100%;background-repeat:no-repeat;background-position:0% 0,-10% 0;-webkit-background-clip:text;background-clip:text;animation:crystalSweep 4.6s ease-in-out infinite}
+@keyframes crystalSweep{0%{background-position:0% 0,-10% 0}55%,100%{background-position:0% 0,110% 0}}
+@media(prefers-reduced-motion:reduce){.crystal-name::after{animation:none!important}}
 
 /* ===== Rooms lobby ===== */
 .video-room-list{background:#f3f4f6!important}
@@ -3745,7 +3761,7 @@ export default function App() {
     const shownName = prof.displayName || prof.userName || prof.name || fallback || 'مستخدم';
     const styled = canDisplayProfileCustomization(prof);
     const sp: any = styled ? getNameStyleProps(prof.nameStyle || 'normal', prof.nameColor || '#2563eb') : (hasPlainNameColor(prof) ? { color: prof.nameColor } : { color: plainColor });
-    return <span style={{ fontSize: size, fontWeight: 700, display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', ...sp }}>{shownName}</span>;
+    return <span {...(styled ? crystalProps(shownName) : {})} style={{ fontSize: size, fontWeight: 700, display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', ...sp }}>{shownName}</span>;
   };
   const renderPrivateAvatar = (peerId: string, size: number, fallbackUrl?: string) => {
     const prof: any = liveUserProfiles[peerId] || {};
@@ -4276,7 +4292,7 @@ export default function App() {
                       const renderName = (pr: any) => (
                         <span className="chat-name" onClick={() => pr.person.userId && openUserProfile(pr.person)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: '13px', fontWeight: 'bold', background: pr.custom && pr.person.profileBgColor ? pr.person.profileBgColor : 'transparent', padding: pr.custom && pr.person.profileBgColor ? '2px 8px' : 0, borderRadius: 6 }}>
                           {getRoleTag(pr.person) && <span style={{ lineHeight: 1 }}>{getRoleTag(pr.person)}</span>}
-                          <span style={pr.sp as any}>{pr.person.user}</span>
+                          <span {...(pr.custom ? crystalProps(pr.person.user) : {})} style={pr.sp as any}>{pr.person.user}</span>
                         </span>
                       );
                       return (
@@ -4331,7 +4347,7 @@ export default function App() {
                             }}
                             onClick={() => mentionUser(displayMessage.user)}
                           >
-                            <span style={styleProps}>{displayMessage.user}</span>
+                            <span {...(mCanCustomize ? crystalProps(displayMessage.user) : {})} style={styleProps}>{displayMessage.user}</span>
                           </span>
                           <span style={{ color: '#2196d3', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             <VideoIcon type="join" size={15} />
@@ -4407,7 +4423,7 @@ export default function App() {
                           }}
                           onClick={() => mentionUser(displayMessage.user)}
                         >
-                          <span style={styleProps}>{displayMessage.user}</span>
+                          <span {...(mCanCustomize ? crystalProps(displayMessage.user) : {})} style={styleProps}>{displayMessage.user}</span>
                         </span>
                         <span style={{ color: '#111827' }}>:</span>
 
@@ -5172,7 +5188,7 @@ export default function App() {
                         <>
                           <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
                             <span style={{ fontSize:'16px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.15px', lineHeight:1.3, backgroundColor:'transparent', color:(uCanCustomize || uPlainColor) ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
-                              <span style={uStyleProps}>{parts.name}</span>
+                              <span {...(uCanCustomize ? crystalProps(parts.name) : {})} style={uStyleProps}>{parts.name}</span>
                             </span>
                           </div>
                           {(parts.flag || parts.tag) && (
@@ -5316,13 +5332,13 @@ export default function App() {
                   <div style={{color:'#159db9',fontWeight:700}}>
                     لون الاسم
                     <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
-                      <div style={{width:34,height:34,borderRadius:8,background:nameColor,border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <div style={{width:34,height:34,borderRadius:8,background:`linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 52%,rgba(0,0,0,.14) 100%),${nameColor}`,boxShadow:'0 1px 0 rgba(255,255,255,.75) inset, 0 -2px 0 rgba(0,0,0,.18) inset, 0 2px 5px rgba(15,23,42,.28)',border:'2px solid #cbd5e1',flexShrink:0}} />
                       <input type="color" aria-label="اختيار أي لون" value={/^#[0-9a-f]{6}$/i.test(nameColor) ? nameColor : '#2563eb'} onChange={(e)=>applyNameColor(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
                       <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>اختر أي لون من القائمة أو من العجلة الكاملة</span>
                     </div>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
                       {NAME_COLOR_PALETTE.map(c => (
-                        <button key={c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                        <button key={c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:`linear-gradient(180deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 52%,rgba(0,0,0,.14) 100%),${c}`,boxShadow:'0 1px 0 rgba(255,255,255,.75) inset, 0 -1px 0 rgba(0,0,0,.18) inset, 0 1px 3px rgba(15,23,42,.25)',border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
                       ))}
                     </div>
                   </div>
@@ -5370,7 +5386,7 @@ export default function App() {
                     <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:6,marginTop:6,maxHeight:280,overflowY:'auto',padding:2}}>
                       {NAME_DECORATIONS.map(d => (
                         <button key={d.key} type="button" onClick={()=>{setNameStyle(d.key);void saveSettingToFirebase('nameStyle',d.key)}} style={{background:'#1e293b',border:nameStyle===d.key?'2px solid #22d3ee':'2px solid transparent',borderRadius:8,padding:'6px 4px',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,minWidth:0}}>
-                          <span style={{fontSize:14,fontWeight:700,display:'inline-block',maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',...getNameStyleProps(d.key, nameColor)}}>{user?.displayName || guestName || 'اسمك'}</span>
+                          <span {...crystalProps(user?.displayName || guestName || 'اسمك')} style={{fontSize:14,fontWeight:700,display:'inline-block',maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',...getNameStyleProps(d.key, nameColor)}}>{user?.displayName || guestName || 'اسمك'}</span>
                           <span style={{fontSize:10,color:'#cbd5e1',fontWeight:500}}>{d.label}</span>
                         </button>
                       ))}
@@ -5481,13 +5497,13 @@ export default function App() {
                   backgroundColor:'transparent',
                   color: (canDisplayProfileCustomization(selectedProfileUser) || hasPlainNameColor({ ...selectedProfileUser, ...(liveUserProfiles[selectedProfileUser.userId] || {}) })) ? (liveUserProfiles[selectedProfileUser.userId]?.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb') : '#000000'
                 }}>
-                  <span style={{
+                  <span {...(canDisplayProfileCustomization({ ...selectedProfileUser, role: normalizeRole((liveUserProfiles[selectedProfileUser.userId] || {}).role || selectedProfileUser.role), email: (liveUserProfiles[selectedProfileUser.userId] || {}).email || selectedProfileUser.email }) ? crystalProps(liveUserProfiles[selectedProfileUser.userId]?.displayName || liveUserProfiles[selectedProfileUser.userId]?.userName || liveUserProfiles[selectedProfileUser.userId]?.name || selectedProfileUser.name) : {})} style={{
                     ...(() => {
                       const liveProfile = liveUserProfiles[selectedProfileUser.userId] || {};
                       const profileForStyle = { ...selectedProfileUser, role: normalizeRole(liveProfile.role || selectedProfileUser.role), email: liveProfile.email || selectedProfileUser.email };
                       return canDisplayProfileCustomization(profileForStyle)
                         ? ((liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal') === 'normal'
-                          ? { color: liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb' }
+                          ? getNameStyleProps('normal', liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb')
                           : getNameStyleProps(liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal', liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb'))
                         : (hasPlainNameColor({ ...profileForStyle, ...liveProfile })
                           ? { color: liveProfile.nameColor || selectedProfileUser.nameColor, fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' }
