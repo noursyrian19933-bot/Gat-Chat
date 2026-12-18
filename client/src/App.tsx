@@ -442,6 +442,126 @@ const CRYSTAL_BOX_SHADOW_SM = '0 1px 0 rgba(255,255,255,.55) inset, 0 -2px 0 rgb
 const crystalProps = (text: any): any => ({ className: 'crystal-name', 'data-t': String(text ?? '') });
 
 
+// ===== يوتيوب عائم + رسائل صوتية عصرية + أيقونة صورة =====
+const YT_LINK_SRC = '(?:https?:\\/\\/)?(?:www\\.|m\\.|music\\.)?(?:youtube\\.com|youtu\\.be)\\/[^\\s]+';
+
+const YouTubeChip = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label="تشغيل يوتيوب"
+    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 13px', margin: '0 3px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 11, background: crystalBg('#e60000'), boxShadow: CRYSTAL_BOX_SHADOW_SM, color: '#fff', fontSize: 14, fontWeight: 800, cursor: 'pointer', verticalAlign: 'middle', lineHeight: 1.2 }}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z" /></svg>
+    <span>يوتيوب</span>
+  </button>
+);
+
+const ImageChip = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" onClick={onClick} aria-label="فتح الصورة"
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 46, height: 36, padding: 0, border: '1px solid rgba(255,255,255,.7)', borderRadius: 10, background: 'linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 52%,rgba(0,0,0,.12) 100%), linear-gradient(135deg,#7dd3fc,#34d399)', boxShadow: '0 1px 0 rgba(255,255,255,.7) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 3px 8px rgba(15,23,42,.28)', cursor: 'pointer', verticalAlign: 'middle' }}>
+    <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><circle cx="19" cy="6.5" r="3" fill="#fff" opacity=".95" /><path d="M2 19l7-9 5 6 3-3.5L24 19z" fill="#fff" opacity=".92" /></svg>
+  </button>
+);
+
+let __activeVoice: HTMLAudioElement | null = null;
+const fmtVoiceTime = (sec: number) => { const t = isFinite(sec) && sec > 0 ? sec : 0; return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; };
+const VOICE_BARS = 30;
+const VoiceMessage = ({ src, variant = 'chat' }: { src: string; variant?: 'chat' | 'me' | 'peer' }) => {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [cur, setCur] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [rate, setRate] = useState(1);
+  const th = variant === 'me'
+    ? { bg: 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.10))', btn: '#ffffff', ic: '#0b7ea3', on: '#ffffff', off: 'rgba(255,255,255,.4)', tx: '#ffffff', bd: 'rgba(255,255,255,.35)' }
+    : variant === 'peer'
+      ? { bg: 'linear-gradient(180deg,#f8fafc,#e8eef4)', btn: '#0b2a3a', ic: '#ffffff', on: '#0b2a3a', off: '#cbd5e1', tx: '#475569', bd: 'rgba(15,23,42,.10)' }
+      : { bg: 'linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 50%), linear-gradient(135deg,#0b2a3a 0%,#16607f 100%)', btn: '#ffffff', ic: '#0b2a3a', on: '#7dd3fc', off: 'rgba(255,255,255,.35)', tx: '#ffffff', bd: 'rgba(255,255,255,.28)' };
+  const ratio = dur > 0 ? Math.min(1, cur / dur) : 0;
+  const toggle = () => {
+    const a = ref.current; if (!a) return;
+    if (a.paused) {
+      if (__activeVoice && __activeVoice !== a) { try { __activeVoice.pause(); } catch (e) { /* ignore */ } }
+      __activeVoice = a; a.playbackRate = rate; void a.play().catch(() => { /* ignore */ });
+    } else a.pause();
+  };
+  const seek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const a = ref.current; if (!a || !(dur > 0)) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    a.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur;
+    setCur(a.currentTime);
+  };
+  const cycleRate = () => { const n = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1; setRate(n); if (ref.current) ref.current.playbackRate = n; };
+  const onMeta = () => {
+    const a = ref.current; if (!a) return;
+    if (a.duration === Infinity) {
+      a.currentTime = 1e101;
+      a.ontimeupdate = () => { a.ontimeupdate = null; setDur(a.duration); a.currentTime = 0; };
+    } else setDur(a.duration);
+  };
+  const seed = src.length % 7;
+  return (
+    <div dir="ltr" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, width: 228, maxWidth: '100%', padding: '6px 10px 6px 6px', borderRadius: 26, background: th.bg, border: `1px solid ${th.bd}`, boxShadow: '0 1px 0 rgba(255,255,255,.35) inset, 0 3px 9px rgba(15,23,42,.22)', verticalAlign: 'middle' }}>
+      <audio ref={ref} src={src} preload="metadata" onLoadedMetadata={onMeta} onDurationChange={() => { const a = ref.current; if (a && isFinite(a.duration)) setDur(a.duration); }}
+        onTimeUpdate={() => setCur(ref.current?.currentTime || 0)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setCur(0); if (ref.current) ref.current.currentTime = 0; }} style={{ display: 'none' }} />
+      <button type="button" onClick={toggle} aria-label={playing ? 'إيقاف مؤقت' : 'تشغيل'} style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', border: 0, background: th.btn, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 5px rgba(0,0,0,.28)' }}>
+        {playing
+          ? <svg width="14" height="14" viewBox="0 0 24 24" fill={th.ic}><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
+          : <svg width="14" height="14" viewBox="0 0 24 24" fill={th.ic} style={{ marginLeft: 2 }}><path d="M7 4.5v15l13-7.5z" /></svg>}
+      </button>
+      <div onClick={seek} style={{ flex: 1, minWidth: 0, height: 26, display: 'flex', alignItems: 'center', gap: 2, cursor: 'pointer' }}>
+        {Array.from({ length: VOICE_BARS }).map((_, i) => {
+          const h = 6 + Math.round(Math.abs(Math.sin((i + seed) * 1.7) * 0.6 + Math.sin((i + seed) * 0.55) * 0.4) * 16);
+          return <span key={i} style={{ flex: 1, height: h, minWidth: 2, borderRadius: 2, background: (i + 0.5) / VOICE_BARS <= ratio ? th.on : th.off, transition: 'background .12s' }} />;
+        })}
+      </div>
+      <span style={{ fontSize: 11, fontWeight: 700, color: th.tx, minWidth: 30, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{playing || cur > 0 ? fmtVoiceTime(cur) : fmtVoiceTime(dur)}</span>
+      <button type="button" onClick={cycleRate} aria-label="سرعة التشغيل" style={{ border: 0, borderRadius: 9, padding: '2px 6px', background: 'rgba(255,255,255,.16)', color: th.tx, fontSize: 10, fontWeight: 800, cursor: 'pointer' }}>{rate}x</button>
+    </div>
+  );
+};
+
+const FloatingYouTube = ({ url, tick, onClose }: { url: string; tick: number; onClose: () => void }) => {
+  const [mini, setMini] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const [pos, setPos] = useState(() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 400;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return { x: Math.max(8, Math.round((w - Math.min(w - 16, 420)) / 2)), y: Math.round(h * 0.34) };
+  });
+  const clampPos = (x: number, y: number) => {
+    const el = boxRef.current; const w = el?.offsetWidth || 140; const h = el?.offsetHeight || 48;
+    return { x: Math.min(Math.max(0, x), Math.max(0, window.innerWidth - w)), y: Math.min(Math.max(0, y), Math.max(0, window.innerHeight - h)) };
+  };
+  useEffect(() => { setMini(false); }, [tick]);
+  useEffect(() => { const id = window.requestAnimationFrame(() => setPos(p => clampPos(p.x, p.y))); return () => window.cancelAnimationFrame(id); }, [mini]);
+  useEffect(() => { const onR = () => setPos(p => clampPos(p.x, p.y)); window.addEventListener('resize', onR); return () => window.removeEventListener('resize', onR); }, []);
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => { if (drag.current) setPos(clampPos(e.clientX - drag.current.dx, e.clientY - drag.current.dy)); };
+  const onUp = () => { drag.current = null; };
+  const btn: React.CSSProperties = { width: 34, height: 34, border: 0, background: 'transparent', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10 };
+  return (
+    <div ref={boxRef} style={{ position: 'fixed', left: pos.x, top: pos.y, zIndex: 500, width: mini ? 132 : 'min(calc(100vw - 16px), 420px)', background: '#151517', borderRadius: 18, overflow: 'hidden', boxShadow: '0 14px 34px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.16) inset', border: '1px solid rgba(255,255,255,.12)', direction: 'ltr', transition: 'width .18s' }}>
+      <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ height: 46, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px', cursor: 'grab', touchAction: 'none', userSelect: 'none', background: 'linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0))' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <button type="button" onClick={onClose} aria-label="إغلاق" style={btn}>✕</button>
+          <button type="button" onClick={() => setMini(v => !v)} aria-label={mini ? 'تكبير' : 'تصغير'} style={btn}>{mini ? '+' : '—'}</button>
+        </div>
+        {mini && <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 22, borderRadius: 7, background: '#e60000', marginRight: 4, animation: 'ytMiniPulse 1.6s ease-in-out infinite' }}><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z" /></svg></span>}
+      </div>
+      <div style={{ position: 'relative', width: '100%', height: mini ? 2 : undefined, aspectRatio: mini ? undefined : '16 / 9', background: '#000', overflow: 'hidden' }}>
+        <iframe key={url} src={`${url}?autoplay=1&playsinline=1&rel=0&modestbranding=1`} title="YouTube player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen
+          style={{ position: 'absolute', top: 0, left: 0, width: mini ? 2 : '100%', height: mini ? 2 : '100%', border: 0, opacity: mini ? 0.01 : 1, pointerEvents: mini ? 'none' : 'auto' }} />
+      </div>
+    </div>
+  );
+};
+
+
 const THEME_3D_CSS = `
 :root{--nav:#0b2a3a;--nav-2:#123f57;--row-1:#ffffff;--row-2:#f2f2f2;--line:#e6e8eb;--ink:#1f2933;--muted:#6b7280;--accent:#2196d3;--mint:#cdeedd}
 .video-theme,.video-theme *,.auth-screen,.auth-screen *{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',Tahoma,Arial,sans-serif!important}
@@ -531,6 +651,7 @@ const THEME_3D_CSS = `
 /* ===== Crystal names (بلوري) for ranked members ===== */
 .crystal-name{position:relative;isolation:isolate}
 .crystal-name::after{content:attr(data-t);content:attr(data-t) / "";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;font:inherit;letter-spacing:inherit;white-space:inherit;text-align:inherit;direction:inherit;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.34) 40%,rgba(255,255,255,0) 54%,rgba(0,0,0,.14) 100%),linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%);background-size:100% 100%,250% 100%;background-repeat:no-repeat;background-position:0% 0,-10% 0;-webkit-background-clip:text;background-clip:text;animation:crystalSweep 4.6s ease-in-out infinite}
+@keyframes ytMiniPulse{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes crystalSweepBox{0%{background-position:-10% 0}55%,100%{background-position:110% 0}}
 .crystal-box{position:relative}
 .crystal-box::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;background-image:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%);background-size:250% 100%;background-repeat:no-repeat;background-position:-10% 0;animation:crystalSweepBox 5s ease-in-out infinite}
@@ -1012,6 +1133,8 @@ export default function App() {
   const [kickTimeLeft, setKickTimeLeft] = useState<number>(0);
 
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+  const [ytOpenTick, setYtOpenTick] = useState(0);
+  const openYouTube = (embedUrl: string) => { setActiveVideoUrl(embedUrl); setYtOpenTick(t => t + 1); };
   const [isVideoMinimized, setIsVideoMinimized] = useState(false);
   const [videoPos, setVideoPos] = useState({ x: 20, y: 100 });
   const isDraggingVideo = useRef(false);
@@ -2404,7 +2527,7 @@ export default function App() {
   };
 
   const extractYouTubeEmbedUrl = (text: string) => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/|live\/)([^#\&\?]*).*/;
     const match = text.match(regExp);
     return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
   };
@@ -3403,6 +3526,20 @@ export default function App() {
   const totalUnreadMessages = privateConversations.reduce((acc, curr) => acc + (curr.unreadCount || 0), 0);
   const unreadNotificationsCount = notificationsList.filter(n => !n.isRead).length;
 
+  const renderYouTubeText = (text: string) => {
+    const re = new RegExp(YT_LINK_SRC, 'gi');
+    const out: React.ReactNode[] = [];
+    let last = 0; let k = 0; let mt: RegExpExecArray | null;
+    while ((mt = re.exec(text)) !== null) {
+      const embed = extractYouTubeEmbedUrl(mt[0]);
+      if (!embed) continue;
+      if (mt.index > last) out.push(<React.Fragment key={'t' + (k++)}>{renderBadgeText(text.slice(last, mt.index))}</React.Fragment>);
+      out.push(<React.Fragment key={'y' + (k++)}><YouTubeChip onClick={() => openYouTube(embed)} /></React.Fragment>);
+      last = mt.index + mt[0].length;
+    }
+    if (last < text.length) out.push(<React.Fragment key={'t' + (k++)}>{renderBadgeText(text.slice(last))}</React.Fragment>);
+    return out;
+  };
   const renderBadgeText = (text: string) => {
     const badgeRegex = /\(#\s*([^#]+)\s*#\)/g;
     const parts: (string | React.ReactNode)[] = [];
@@ -4143,98 +4280,6 @@ export default function App() {
         {currentView === 'chat' && selectedRoom && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative' }}>
             
-            {activeVideoUrl && (
-              <div 
-                style={{
-                  position: 'absolute',
-                  top: `${videoPos.y}px`,
-                  left: `${videoPos.x}px`,
-                  zIndex: 140,
-                  backgroundColor: '#0f172a',
-                  borderRadius: '10px',
-                  boxShadow: '0 8px 25px rgba(0,0,0,0.5)',
-                  border: '2px solid #ef4444',
-                  overflow: 'hidden',
-                  width: isVideoMinimized ? '180px' : '300px',
-                  transition: isDraggingVideo.current ? 'none' : 'width 0.2s'
-                }}
-              >
-                <div 
-                  onMouseDown={(e) => {
-                    isDraggingVideo.current = true;
-                    dragOffset.current = { x: e.clientX - videoPos.x, y: e.clientY - videoPos.y };
-                    const onMouseMove = (ev: MouseEvent) => {
-                      if (!isDraggingVideo.current) return;
-                      setVideoPos({ x: ev.clientX - dragOffset.current.x, y: ev.clientY - dragOffset.current.y });
-                    };
-                    const onMouseUp = () => {
-                      isDraggingVideo.current = false;
-                      window.removeEventListener('mousemove', onMouseMove);
-                      window.removeEventListener('mouseup', onMouseUp);
-                    };
-                    window.addEventListener('mousemove', onMouseMove);
-                    window.addEventListener('mouseup', onMouseUp);
-                  }}
-                  onTouchStart={(e) => {
-                    const touch = e.touches[0];
-                    isDraggingVideo.current = true;
-                    dragOffset.current = { x: touch.clientX - videoPos.x, y: touch.clientY - videoPos.y };
-                    const onTouchMove = (ev: TouchEvent) => {
-                      if (!isDraggingVideo.current) return;
-                      const t = ev.touches[0];
-                      setVideoPos({ x: t.clientX - dragOffset.current.x, y: t.clientY - dragOffset.current.y });
-                    };
-                    const onTouchEnd = () => {
-                      isDraggingVideo.current = false;
-                      window.removeEventListener('touchmove', onTouchMove);
-                      window.removeEventListener('touchend', onTouchEnd);
-                    };
-                    window.addEventListener('touchmove', onTouchMove);
-                    window.addEventListener('touchend', onTouchEnd);
-                  }}
-                  style={{
-                    backgroundColor: '#1e293b',
-                    color: '#fff',
-                    padding: '6px 10px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    cursor: 'grab',
-                    fontSize: '11px',
-                    fontWeight: 'bold'
-                  }}
-                >
-                  <span>📺 مشغل يوتيوب</span>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button 
-                      onClick={() => setIsVideoMinimized(!isVideoMinimized)}
-                      style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '14px', cursor: 'pointer', fontWeight: 'bold' }}
-                    >
-                      {isVideoMinimized ? '+' : '-'}
-                    </button>
-                    <button 
-                      onClick={() => setActiveVideoUrl(null)}
-                      style={{ background: 'transparent', border: 'none', color: '#ef4444', fontSize: '14px', cursor: 'pointer', fontWeight: 'bold' }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-
-                {!isVideoMinimized && (
-                  <div style={{ width: '100%', height: '170px', background: '#000' }}>
-                    <iframe 
-                      src={`${activeVideoUrl}?autoplay=1`} 
-                      title="YouTube player" 
-                      style={{ width: '100%', height: '100%', border: 'none' }}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                      allowFullScreen
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
             <div className="video-chat-scroll" style={{ flex: 1, padding: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', direction: 'rtl', background: '#ffffff' }}>
               
               {messages.length === 0 ? (
@@ -4435,33 +4480,11 @@ export default function App() {
                         <span style={{ color: '#111827' }}>:</span>
 
                         {m.mediaType === 'image' ? (
-                          <div style={{display:'flex',flexDirection:'column',gap:'4px',maxWidth:'220px'}}>
-                            <img src={m.mediaData} alt={m.mediaName || 'صورة'} style={{maxWidth:'220px',maxHeight:'220px',borderRadius:'8px',objectFit:'cover',display:'block'}} />
-                            <a href={m.mediaData} download={m.mediaName || 'chat-image.jpg'} style={{fontSize:'10px',color:'#0284c7',textDecoration:'none'}}>⬇ تنزيل الصورة</a>
-                          </div>
+                          <ImageChip onClick={() => setPreviewImage(m.mediaData)} />
                         ) : m.mediaType === 'voice' ? (
-                          <audio controls src={m.mediaData} style={{width:'190px',height:'34px'}} />
+                          <VoiceMessage src={m.mediaData} variant="chat" />
                         ) : youtubeEmbedUrl ? (
-                          <button 
-                            onClick={() => setActiveVideoUrl(youtubeEmbedUrl)}
-                            style={{ 
-                              backgroundColor: '#ef4444', 
-                              color: '#fff', 
-                              border: 'none', 
-                              padding: '4px 12px', 
-                              borderRadius: '16px', 
-                              fontSize: '11px', 
-                              fontWeight: 'bold', 
-                              cursor: 'pointer', 
-                              display: 'inline-flex', 
-                              alignItems: 'center', 
-                              gap: '4px',
-                              boxShadow: '0 2px 4px rgba(239, 68, 68, 0.3)'
-                            }}
-                          >
-                            <span>▶</span>
-                            <span>يوتيوب</span>
-                          </button>
+                          <span style={{ color: '#1e293b', fontWeight: '500' }}>{renderYouTubeText(String(m.text))}</span>
                         ) : (
                           <span style={{ color: '#1e293b', fontWeight: '500' }}>
                             {renderBadgeText(m.text)}
@@ -4509,7 +4532,7 @@ export default function App() {
             {(pendingChatImage || isRecording || recordingData) && (
               <div style={{background:'#f8fafc',borderTop:'1px solid #ddd',padding:'7px 10px',display:'flex',alignItems:'center',gap:'8px',direction:'rtl'}}>
                 {pendingChatImage && <img src={pendingChatImage} alt="preview" style={{width:'52px',height:'52px',objectFit:'cover',borderRadius:'7px',border:'1px solid #ccc'}} />}
-                {recordingData && <audio controls src={recordingData} style={{width:'190px',height:'34px'}} />}
+                {recordingData && <VoiceMessage src={recordingData} variant="chat" />}
                 {isRecording && <span style={{fontSize:'12px',color:'#dc2626',fontWeight:'bold'}}>● تسجيل {recordingSeconds}s</span>}
                 <div style={{marginRight:'auto',display:'flex',gap:'5px'}}>
                   {!isRecording && (pendingChatImage || recordingData) && <button type="button" onClick={() => {setPendingChatImage(null);setRecordingData(null);}} style={{border:'1px solid #fecaca',background:'#fff1f2',color:'#dc2626',borderRadius:'6px',padding:'5px 8px',fontSize:'10px'}}>حذف</button>}
@@ -4582,7 +4605,7 @@ export default function App() {
                 return (
                   <div key={msg.id || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', gap: 3 }}>
                     {ytEmbed ? (
-                      <div onClick={() => setActiveVideoUrl(ytEmbed)} style={{ position: 'relative', width: 'min(78%, 320px)', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', cursor: 'pointer', border: '3px solid ' + bubbleBg, background: '#111', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
+                      <div onClick={() => openYouTube(ytEmbed)} style={{ position: 'relative', width: 'min(78%, 320px)', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', cursor: 'pointer', border: '3px solid ' + bubbleBg, background: '#111', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
                         <img src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`} alt="YouTube" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 62, height: 44, borderRadius: 12, background: '#e00', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
@@ -4596,9 +4619,9 @@ export default function App() {
                     ) : (
                       <div style={{ maxWidth: '80%', background: bubbleBg, color: isMe ? '#ffffff' : '#1f2937', borderRadius: 18, padding: isMedia ? '5px' : '7px 14px', boxShadow: '0 1px 1px rgba(0,0,0,0.12)', display: 'flex', flexDirection: isMedia ? 'column' : 'row', alignItems: isMedia ? 'flex-start' : 'flex-end', gap: isMedia ? 4 : 12 }}>
                         {msg.mediaType === 'image' && msg.mediaData
-                          ? <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} style={{ display: 'block', maxWidth: 220, maxHeight: 220, borderRadius: 14, objectFit: 'contain' }} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{ fontSize: 11, color: isMe ? '#e3f6fc' : '#0284c7', padding: '0 6px' }}>تنزيل الصورة</a></div>
+                          ? <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} onClick={() => setPreviewImage(msg.mediaData)} style={{ display: 'block', maxWidth: 220, maxHeight: 220, borderRadius: 14, objectFit: 'contain', cursor: 'pointer' }} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{ fontSize: 11, color: isMe ? '#e3f6fc' : '#0284c7', padding: '0 6px' }}>تنزيل الصورة</a></div>
                           : msg.mediaType === 'voice' && msg.mediaData
-                            ? <audio controls preload="metadata" src={msg.mediaData} style={{ width: 220, maxWidth: '100%', height: 38 }} />
+                            ? <VoiceMessage src={msg.mediaData} variant={isMe ? 'me' : 'peer'} />
                             : <div style={{ fontSize: 15, lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap', textAlign: 'right' }}>{msg.text}</div>}
                         <div style={isMedia ? { alignSelf: 'flex-start', padding: '0 8px 3px' } : undefined}>{meta}</div>
                       </div>
@@ -5631,12 +5654,15 @@ export default function App() {
         </div>
       )}
 
+      {activeVideoUrl && user && <FloatingYouTube url={activeVideoUrl} tick={ytOpenTick} onClose={() => setActiveVideoUrl(null)} />}
+
       {previewImage && (
         <div 
           onClick={() => setPreviewImage(null)} 
-          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 600, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '16px', cursor: 'pointer' }}
+          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 600, display: 'flex', flexDirection: 'column', gap: 14, justifyContent: 'center', alignItems: 'center', padding: '16px', cursor: 'pointer' }}
         >
-          <img src={previewImage} alt="معاينة" style={{ maxWidth: '90%', maxHeight: '80dvh', borderRadius: '8px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', objectFit: 'contain' }} />
+          <img src={previewImage} alt="معاينة" style={{ maxWidth: '90%', maxHeight: '76dvh', borderRadius: '8px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', objectFit: 'contain' }} />
+          <a href={previewImage} download="chat-image.jpg" onClick={(e) => e.stopPropagation()} style={{ color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 700, padding: '8px 18px', borderRadius: 20, border: '1px solid rgba(255,255,255,.4)', background: 'rgba(255,255,255,.14)' }}>⬇ تنزيل الصورة</a>
         </div>
       )}
 
