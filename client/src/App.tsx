@@ -880,9 +880,9 @@ const SettingsSwitch = ({ checked, onChange }: { checked: boolean; onChange: (c:
     role="switch"
     aria-checked={checked}
     onClick={() => onChange(!checked)}
-    style={{ position: 'relative', width: 58, height: 32, borderRadius: 16, border: 0, padding: 0, cursor: 'pointer', background: checked ? '#06a9d9' : '#e4e4e4', flexShrink: 0, transition: 'background .2s', boxShadow: checked ? 'none' : 'inset 0 1px 2px rgba(0,0,0,.08)' }}
+    style={{ position: 'relative', width: 44, height: 24, borderRadius: 12, border: 0, padding: 0, cursor: 'pointer', background: checked ? '#06a9d9' : '#e4e4e4', flexShrink: 0, transition: 'background .2s', boxShadow: checked ? 'none' : 'inset 0 1px 2px rgba(0,0,0,.08)' }}
   >
-    <span style={{ position: 'absolute', top: 3, left: checked ? 3 : 29, width: 26, height: 26, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.3)', transition: 'left .2s' }} />
+    <span style={{ position: 'absolute', top: 3, left: checked ? 3 : 23, width: 18, height: 18, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.3)', transition: 'left .2s' }} />
   </button>
 );
 
@@ -893,22 +893,22 @@ const SettingsSelect = ({ value, options, onChange, renderLeading }: { value: st
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        style={{ width: '100%', height: 50, border: 0, borderRadius: 14, background: '#f3f3f3', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', color: '#222', fontSize: 16 }}
+        style={{ width: '100%', height: 38, border: 0, borderRadius: 11, background: '#f3f3f3', display: 'flex', alignItems: 'center', gap: 8, padding: '0 11px', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', color: '#222', fontSize: 13 }}
       >
         {renderLeading ? renderLeading(value) : null}
         <span style={{ flex: 1, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" style={{ transform: open ? 'rotate(180deg)' : 'none', flexShrink: 0, transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" fill="none" stroke="#777" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" style={{ transform: open ? 'rotate(180deg)' : 'none', flexShrink: 0, transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" fill="none" stroke="#777" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 30 }} />
-          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, minWidth: '100%', width: 'max-content', maxWidth: '78vw', maxHeight: 260, overflowY: 'auto', background: '#fff', borderRadius: 16, boxShadow: '0 6px 22px rgba(0,0,0,.22)', zIndex: 31, padding: 6, direction: 'rtl' }}>
+          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, minWidth: '100%', width: 'max-content', maxWidth: '78vw', maxHeight: 260, overflowY: 'auto', background: '#fff', borderRadius: 12, boxShadow: '0 6px 22px rgba(0,0,0,.22)', zIndex: 31, padding: 4, direction: 'rtl' }}>
             {options.map(o => (
               <button
                 key={o}
                 type="button"
                 onClick={() => { onChange(o); setOpen(false); }}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px', border: 0, borderRadius: 12, background: o === value ? '#e0f2fb' : 'transparent', color: o === value ? '#0aa9d4' : '#222', fontSize: 16, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 11px', border: 0, borderRadius: 9, background: o === value ? '#e0f2fb' : 'transparent', color: o === value ? '#0aa9d4' : '#222', fontSize: 13, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' }}
               >
                 {renderLeading ? renderLeading(o) : null}
                 <span>{o}</span>
@@ -5440,10 +5440,10 @@ export default function App() {
         const selfLevel = getMemberLevelInfo(viewerLive.points, viewerLive.levelUnlocked10 === true).level;
         const selfTarget: any = user ? { userId: user.uid, email: user.email || '', role: currentUserRole } : null;
         const canRenameSelf = Boolean(selfTarget && canRenameProfileUser(selfTarget));
-        const fieldLabel: React.CSSProperties = { color: '#777', fontSize: 15, margin: '14px 0 6px', textAlign: 'right' };
-        const sectionTitle: React.CSSProperties = { color: '#8a8a8a', fontSize: 15, margin: '22px 0 8px', textAlign: 'right' };
-        const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 62, borderBottom: '1px solid #e8e8e8' };
-        const rowLabel: React.CSSProperties = { color: '#222', fontSize: 16, flex: 1, textAlign: 'right' };
+        const fieldLabel: React.CSSProperties = { color: '#777', fontSize: 12, margin: '10px 0 5px', textAlign: 'right' };
+        const sectionTitle: React.CSSProperties = { color: '#8a8a8a', fontSize: 12, margin: '16px 0 2px', textAlign: 'right' };
+        const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 48, borderBottom: '1px solid #e8e8e8' };
+        const rowLabel: React.CSSProperties = { color: '#222', fontSize: 13, flex: 1, textAlign: 'right' };
         const isOn = (v: string) => v === 'تشغيل';
         const setOpt = (field: string, setter: (v: string) => void, v: string) => { setter(v); void saveSettingToFirebase(field, v); };
         const selectRow = (label: string, field: string, value: string, setter: (v: string) => void, options: string[]) => (
@@ -5473,14 +5473,14 @@ export default function App() {
             }} />
           </div>
         );
-        const inputS: React.CSSProperties = { width: '100%', height: 48, border: 0, borderRadius: 12, background: '#f3f3f3', padding: '0 14px', fontSize: 15, boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none', marginBottom: 8 };
-        const panelBtn = (bg: string): React.CSSProperties => ({ width: '100%', height: 46, border: 0, borderRadius: 12, background: bg, color: '#fff', fontSize: 15, fontWeight: 700, cursor: acctBusy ? 'default' : 'pointer', opacity: acctBusy ? 0.6 : 1, fontFamily: 'inherit' });
-        const chevronL = <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M15 5l-7 7 7 7" fill="none" stroke="#9a9a9a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+        const inputS: React.CSSProperties = { width: '100%', height: 40, border: 0, borderRadius: 10, background: '#f3f3f3', padding: '0 12px', fontSize: 13, boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none', marginBottom: 8 };
+        const panelBtn = (bg: string): React.CSSProperties => ({ width: '100%', height: 40, border: 0, borderRadius: 10, background: bg, color: '#fff', fontSize: 13, fontWeight: 700, cursor: acctBusy ? 'default' : 'pointer', opacity: acctBusy ? 0.6 : 1, fontFamily: 'inherit' });
+        const chevronL = <svg width="17" height="17" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M15 5l-7 7 7 7" fill="none" stroke="#9a9a9a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
         const moreRow = (key: 'email' | 'password' | 'delete', icon: React.ReactNode, label: string, danger: boolean, panel: React.ReactNode) => (
           <div key={key}>
-            <button type="button" onClick={() => { setAcctErr(''); setAcctMsg(''); setMoreAction(moreAction === key ? null : key); }} style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', height: 64, border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', borderBottom: '1px solid #e8e8e8', padding: '0 4px' }}>
+            <button type="button" onClick={() => { setAcctErr(''); setAcctMsg(''); setMoreAction(moreAction === key ? null : key); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: 50, border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', borderBottom: '1px solid #e8e8e8', padding: '0 4px' }}>
               <span style={{ display: 'flex', width: 28, justifyContent: 'center' }}>{icon}</span>
-              <span style={{ flex: 1, textAlign: 'right', fontSize: 17, color: danger ? '#dc2626' : '#222' }}>{label}</span>
+              <span style={{ flex: 1, textAlign: 'right', fontSize: 14, color: danger ? '#dc2626' : '#222' }}>{label}</span>
               {chevronL}
             </button>
             {moreAction === key && <div style={{ padding: '14px 4px 6px' }}>
@@ -5493,35 +5493,35 @@ export default function App() {
         return (
           <div className="video-profile-backdrop" onClick={() => setShowSettingsModal(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'stretch', direction: 'rtl', padding: 0 }}>
             <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: '664px', background: '#fff', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(0,0,0,.35)', height: '100dvh', maxHeight: '100dvh' }}>
-              <div style={{ position: 'relative', background: '#002630', color: '#fff', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '26px 12px 14px' }}>
-                <button type="button" aria-label="إغلاق" onClick={() => setShowSettingsModal(false)} style={{ position: 'absolute', top: 14, left: 12, zIndex: 4, width: 34, height: 34, borderRadius: '50%', border: 0, background: '#00161d', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
+              <div style={{ position: 'relative', background: '#002630', color: '#fff', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '16px 12px 10px' }}>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowSettingsModal(false)} style={{ position: 'absolute', top: 10, left: 10, zIndex: 4, width: 28, height: 28, borderRadius: '50%', border: 0, background: '#00161d', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
                 </button>
-                <div style={{ position: 'relative', width: 80, height: 80 }}>
-                  <div style={{ width: 80, height: 80, borderRadius: '50%', overflow: 'hidden', border: '2px solid #fff', background: '#334155', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {profileAvatar ? <img src={profileAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 40 }}>👤</span>}
+                <div style={{ position: 'relative', width: 62, height: 62 }}>
+                  <div style={{ width: 62, height: 62, borderRadius: '50%', overflow: 'hidden', border: '2px solid #fff', background: '#334155', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {profileAvatar ? <img src={profileAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 30 }}>👤</span>}
                   </div>
                   {canEditAvatar && (
-                    <button type="button" aria-label={profileAvatar ? 'تغيير الصورة' : 'إضافة صورة'} onClick={() => avatarInputRef.current?.click()} style={{ position: 'absolute', left: -10, bottom: -4, width: 32, height: 32, borderRadius: '50%', background: BLUE, border: '2px solid #fff', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
+                    <button type="button" aria-label={profileAvatar ? 'تغيير الصورة' : 'إضافة صورة'} onClick={() => avatarInputRef.current?.click()} style={{ position: 'absolute', left: -8, bottom: -3, width: 25, height: 25, borderRadius: '50%', background: BLUE, border: '2px solid #fff', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
                     </button>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 15, fontWeight: 600 }}>
-                  {!user?.isAnonymous && <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#6cb52d" /><path d="M6.5 12.5l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                  {hasRankForCustomization && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M9 3l-2 6 5 12M15 3l2 6-5 12" /></svg>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 6, fontSize: 12, fontWeight: 600 }}>
+                  {!user?.isAnonymous && <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#6cb52d" /><path d="M6.5 12.5l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                  {hasRankForCustomization && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M9 3l-2 6 5 12M15 3l2 6-5 12" /></svg>}
                   <span>{rankText}</span>
                   {!user?.isAnonymous && <span>{selfLevel}</span>}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, maxWidth: '100%' }}>
-                  <span {...(hasRankForCustomization ? crystalProps(myName) : {})} style={hasRankForCustomization ? { display: 'inline-block', ...getNameStyleProps(nameStyle || 'normal', nameColor), fontSize: 26, fontWeight: 800, letterSpacing: 3 } : { color: nameColor, fontSize: 26, fontWeight: 800, letterSpacing: 3 }}>{myName}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, maxWidth: '100%' }}>
+                  <span {...(hasRankForCustomization ? crystalProps(myName) : {})} style={hasRankForCustomization ? { display: 'inline-block', ...getNameStyleProps(nameStyle || 'normal', nameColor), fontSize: 20, fontWeight: 800, letterSpacing: 2 } : { color: nameColor, fontSize: 20, fontWeight: 800, letterSpacing: 2 }}>{myName}</span>
                   {canRenameSelf && (
                     <button type="button" aria-label="تغيير الاسم" onClick={() => { const nn = window.prompt('اكتب الاسم الجديد', String(myName)); if (nn && nn.trim()) void handleUpdateUserName(nn, selfTarget); }} style={{ border: 0, background: 'transparent', padding: 2, cursor: 'pointer', display: 'flex' }}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
                     </button>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 28, maxWidth: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, minHeight: 22, maxWidth: '100%' }}>
                   {editingStatus ? (
                     <input
                       autoFocus
@@ -5530,22 +5530,22 @@ export default function App() {
                       onChange={(e) => setProfileStatus(e.target.value)}
                       onBlur={() => { setEditingStatus(false); const s = profileStatus.trim(); setProfileStatus(s); void saveSettingToFirebase('profileStatus', s); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid rgba(255,255,255,.4)', color: '#fff', textAlign: 'center', fontSize: 15, outline: 'none', width: 230, fontFamily: 'inherit' }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid rgba(255,255,255,.4)', color: '#fff', textAlign: 'center', fontSize: 12.5, outline: 'none', width: 210, fontFamily: 'inherit' }}
                     />
                   ) : (
                     <>
-                      <span onClick={() => setEditingStatus(true)} style={{ fontStyle: 'italic', fontSize: 15, color: profileStatus ? '#d5e0e4' : '#8aa0a8', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profileStatus || 'ضع حالتك هنا'}</span>
+                      <span onClick={() => setEditingStatus(true)} style={{ fontStyle: 'italic', fontSize: 12.5, color: profileStatus ? '#d5e0e4' : '#8aa0a8', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profileStatus || 'ضع حالتك هنا'}</span>
                       <button type="button" aria-label="تعديل الحالة" onClick={() => setEditingStatus(true)} style={{ border: 0, background: 'transparent', padding: 2, cursor: 'pointer', display: 'flex' }}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
                       </button>
                     </>
                   )}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', borderBottom: '1px solid #e2e2e2', background: '#fff', direction: 'rtl', flexShrink: 0, overflowX: 'auto', padding: '0 10px', scrollbarWidth: 'none' as any }}>
+              <div style={{ display: 'flex', borderBottom: '1px solid #e2e2e2', background: '#fff', direction: 'rtl', flexShrink: 0, overflowX: 'auto', padding: '0 6px', scrollbarWidth: 'none' as any }}>
                 {tabsList.map(([key, label]) => (
-                  <div key={key} onClick={() => { setSettingsTab(key as any); setMoreAction(null); }} style={{ padding: '0 14px', height: 46, display: 'flex', alignItems: 'center', fontSize: 16, whiteSpace: 'nowrap', cursor: 'pointer', flexShrink: 0, fontWeight: settingsTab === key ? 800 : 500, color: settingsTab === key ? '#222' : '#777', borderBottom: settingsTab === key ? `3px solid ${BLUE}` : '3px solid transparent', marginBottom: -1 }}>{label}</div>
+                  <div key={key} onClick={() => { setSettingsTab(key as any); setMoreAction(null); }} style={{ padding: '0 11px', height: 38, display: 'flex', alignItems: 'center', fontSize: 13, whiteSpace: 'nowrap', cursor: 'pointer', flexShrink: 0, fontWeight: settingsTab === key ? 800 : 500, color: settingsTab === key ? '#222' : '#777', borderBottom: settingsTab === key ? `3px solid ${BLUE}` : '3px solid transparent', marginBottom: -1 }}>{label}</div>
                 ))}
               </div>
 
@@ -5564,7 +5564,7 @@ export default function App() {
                           value={value}
                           options={options}
                           onChange={(v) => { setter(v); void saveSettingToFirebase(field, v); }}
-                          renderLeading={field === 'country' ? (o: string) => <CircleFlag country={o} flag={getCountryFlag(o)} size={28} /> : undefined}
+                          renderLeading={field === 'country' ? (o: string) => <CircleFlag country={o} flag={getCountryFlag(o)} size={22} /> : undefined}
                         />
                       </div>
                     ))}
@@ -5573,10 +5573,10 @@ export default function App() {
                       value={profileBio}
                       maxLength={800}
                       onChange={(e) => setProfileBio(e.target.value)}
-                      style={{ width: '100%', height: 150, border: 0, borderRadius: 16, background: '#f3f3f3', padding: 14, fontSize: 15, direction: 'rtl', resize: 'none', boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none' }}
+                      style={{ width: '100%', height: 110, border: 0, borderRadius: 12, background: '#f3f3f3', padding: 11, fontSize: 13, direction: 'rtl', resize: 'none', boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none' }}
                     />
-                    <div style={{ textAlign: 'left', direction: 'ltr', color: '#8a8a8a', fontSize: 15, marginTop: 6 }}>{profileBio.length} / 800</div>
-                    <button type="button" onClick={() => { saveSettingToFirebase('age', profileAge); saveSettingToFirebase('gender', profileGender); saveSettingToFirebase('country', profileCountry); saveSettingToFirebase('relationship', profileRelationship); saveSettingToFirebase('bio', profileBio); setSuccessMessage('تم حفظ المعلومات'); setTimeout(() => setSuccessMessage(''), 1800); }} style={{ marginTop: 14, minWidth: 110, height: 46, padding: '0 28px', border: 0, borderRadius: 23, background: BLUE, color: '#fff', fontSize: 17, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>حفظ</button>
+                    <div style={{ textAlign: 'left', direction: 'ltr', color: '#8a8a8a', fontSize: 12, marginTop: 4 }}>{profileBio.length} / 800</div>
+                    <button type="button" onClick={() => { saveSettingToFirebase('age', profileAge); saveSettingToFirebase('gender', profileGender); saveSettingToFirebase('country', profileCountry); saveSettingToFirebase('relationship', profileRelationship); saveSettingToFirebase('bio', profileBio); setSuccessMessage('تم حفظ المعلومات'); setTimeout(() => setSuccessMessage(''), 1800); }} style={{ marginTop: 10, minWidth: 84, height: 36, padding: '0 22px', border: 0, borderRadius: 18, background: BLUE, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>حفظ</button>
                   </div>
                 )}
 
@@ -5605,7 +5605,7 @@ export default function App() {
                     <div style={sectionTitle}>عام</div>
                     {selectRow('لغة الدردشة', 'chatLanguageSetting', chatLanguageSetting, setChatLanguageSetting, ['Arabic', 'English'])}
                     {selectRow('منطقة التوقيت الزمني', 'timezoneSetting', timezoneSetting, setTimezoneSetting, ['Asia/Amman', 'Asia/Damascus', 'UTC'])}
-                    <button onClick={async () => { await updateLastSeenOnExit(); await signOut(auth); setShowSettingsModal(false); localStorage.clear(); window.location.reload(); }} style={{ marginTop: 22, background: '#dc2626', color: '#fff', border: 0, padding: '10px 14px', borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>تسجيل الخروج 🚪</button>
+                    <button onClick={async () => { await updateLastSeenOnExit(); await signOut(auth); setShowSettingsModal(false); localStorage.clear(); window.location.reload(); }} style={{ marginTop: 18, background: '#dc2626', color: '#fff', border: 0, padding: '10px 14px', borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: 12.5, fontFamily: 'inherit' }}>تسجيل الخروج 🚪</button>
                   </div>
                 )}
 
@@ -5642,13 +5642,13 @@ export default function App() {
                 {settingsTab === 'friends' && (
                   <div style={{ padding: '10px 14px 28px' }}>
                     {filteredFriendsList.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '60px 10px', color: '#9a9a9a', fontSize: 18 }}>
-                        <svg width="56" height="56" viewBox="0 0 24 24" fill="#d6d6d6" style={{ marginBottom: 14 }}><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+                      <div style={{ textAlign: 'center', padding: '44px 10px', color: '#9a9a9a', fontSize: 14 }}>
+                        <svg width="44" height="44" viewBox="0 0 24 24" fill="#d6d6d6" style={{ marginBottom: 14 }}><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
                         <div>قائمة أصدقائك فارغة</div>
                       </div>
                     ) : filteredFriendsList.map((f: any) => (
                       <div key={f.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 4px', borderBottom: '1px solid #eee' }}>
-                        <div style={{ fontWeight: 700, fontSize: 15 }}>{f.name}</div>
+                        <div style={{ fontWeight: 700, fontSize: 13 }}>{f.name}</div>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button onClick={() => openPrivateChatWithUser(f.friendUid, f.name)} style={{ border: 0, borderRadius: 8, padding: '7px 12px', background: '#159db9', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>خاص</button>
                           <button onClick={() => handleRemoveFriend(f.friendUid)} style={{ border: 0, borderRadius: 8, padding: '7px 12px', background: '#ef4444', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>حذف</button>
@@ -5659,25 +5659,25 @@ export default function App() {
                 )}
 
                 {settingsTab === 'ignore' && (
-                  <div style={{ textAlign: 'center', padding: '60px 10px', color: '#9a9a9a', fontSize: 18 }}>
-                    <div style={{ fontSize: 52, marginBottom: 10 }}>🚫</div>قائمة التجاهل فارغة
+                  <div style={{ textAlign: 'center', padding: '44px 10px', color: '#9a9a9a', fontSize: 14 }}>
+                    <div style={{ fontSize: 40, marginBottom: 10 }}>🚫</div>قائمة التجاهل فارغة
                   </div>
                 )}
 
                 {settingsTab === 'more' && (
                   <div style={{ padding: '6px 14px 28px' }}>
                     {user?.isAnonymous ? (
-                      <div style={{ textAlign: 'center', padding: '50px 10px', color: '#9a9a9a', fontSize: 16 }}>هذه الخيارات متاحة للأعضاء المسجلين فقط</div>
+                      <div style={{ textAlign: 'center', padding: '44px 10px', color: '#9a9a9a', fontSize: 13 }}>هذه الخيارات متاحة للأعضاء المسجلين فقط</div>
                     ) : (
                       <>
-                        {moreRow('email', <svg width="26" height="26" viewBox="0 0 24 24" fill="#777"><path d="M3 5h18a1 1 0 0 1 1 1v.5l-10 6.5L2 6.5V6a1 1 0 0 1 1-1zm-1 4l10 6.5L22 9v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9z" /></svg>, 'تعديل البريد الإلكتروني', false, (
+                        {moreRow('email', <svg width="21" height="21" viewBox="0 0 24 24" fill="#777"><path d="M3 5h18a1 1 0 0 1 1 1v.5l-10 6.5L2 6.5V6a1 1 0 0 1 1-1zm-1 4l10 6.5L22 9v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9z" /></svg>, 'تعديل البريد الإلكتروني', false, (
                           <>
                             <input type="email" dir="ltr" placeholder="البريد الإلكتروني الجديد" value={acctNewEmail} onChange={(e) => setAcctNewEmail(e.target.value)} style={inputS} />
                             <input type="password" dir="ltr" placeholder="كلمة المرور الحالية" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
                             <button type="button" disabled={acctBusy} onClick={() => void handleChangeEmail()} style={panelBtn(BLUE)}>{acctBusy ? 'جارٍ الإرسال...' : 'إرسال رابط التأكيد'}</button>
                           </>
                         ))}
-                        {moreRow('password', <svg width="26" height="26" viewBox="0 0 24 24" fill="#777"><path d="M14.5 2a6.5 6.5 0 0 0-6.2 8.4L2 16.7V22h5.3v-2.2H9.5v-2.2h2.2l2.2-2.2A6.5 6.5 0 1 0 14.5 2zm2.2 3.3a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z" /></svg>, 'تغيير الباسوورد', false, (
+                        {moreRow('password', <svg width="21" height="21" viewBox="0 0 24 24" fill="#777"><path d="M14.5 2a6.5 6.5 0 0 0-6.2 8.4L2 16.7V22h5.3v-2.2H9.5v-2.2h2.2l2.2-2.2A6.5 6.5 0 1 0 14.5 2zm2.2 3.3a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z" /></svg>, 'تغيير الباسوورد', false, (
                           <>
                             <input type="password" dir="ltr" placeholder="كلمة المرور الحالية" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
                             <input type="password" dir="ltr" placeholder="كلمة المرور الجديدة" value={acctNewPass} onChange={(e) => setAcctNewPass(e.target.value)} style={inputS} />
@@ -5685,7 +5685,7 @@ export default function App() {
                             <button type="button" disabled={acctBusy} onClick={() => void handleChangePassword()} style={panelBtn(BLUE)}>{acctBusy ? 'جارٍ التغيير...' : 'تغيير الباسوورد'}</button>
                           </>
                         ))}
-                        {moreRow('delete', <svg width="26" height="26" viewBox="0 0 24 24" fill="#e53935"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM5 9h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 9z" /></svg>, 'حذف عضوية', true, (
+                        {moreRow('delete', <svg width="21" height="21" viewBox="0 0 24 24" fill="#e53935"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM5 9h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 9z" /></svg>, 'حذف عضوية', true, (
                           <>
                             <div style={{ color: '#b91c1c', fontSize: 13, lineHeight: 1.7, marginBottom: 10, textAlign: 'right' }}>تحذير: سيتم حذف عضويتك وبياناتك نهائياً ولا يمكن التراجع عن ذلك.</div>
                             <input type="password" dir="ltr" placeholder="أدخل كلمة المرور للتأكيد" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
