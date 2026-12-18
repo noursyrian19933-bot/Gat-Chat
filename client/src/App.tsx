@@ -572,6 +572,17 @@ const VideoIcon = ({ type, size = 20, stroke = 2.2 }: { type: string; size?: num
 // ===== أيقونات الرتب الموحّدة: تظهر بنفس الشكل في الشات والمتصلين والأصدقاء والملف الشخصي =====
 const RANK_STAR_PATH = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
 const RankIcon = ({ rank, size = 20 }: { rank: string; size?: number }) => {
+  if (rank === 'Site Owner' || rank === 'Owner') return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-label="كأس">
+      <path d="M7 5H4.2c0 3.3 1.5 5.3 3.9 5.7" fill="none" stroke="#e8a900" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M17 5h2.8c0 3.3-1.5 5.3-3.9 5.7" fill="none" stroke="#e8a900" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M6.5 2.8h11v6.4c0 3.1-2.4 5.4-5.5 5.4s-5.5-2.3-5.5-5.4z" fill="#fbbf24" />
+      <path d="M8.3 4.1h2.1v5.6c0 1.3.7 2.4 1.6 3-2.2-.3-3.7-1.7-3.7-3.7z" fill="#fde68a" />
+      <rect x="10.7" y="14.4" width="2.6" height="3.4" fill="#e8a900" />
+      <rect x="7.3" y="17.6" width="9.4" height="3.4" rx="1.1" fill="#b45309" />
+      <rect x="8.4" y="17.6" width="7.2" height="1.4" rx=".7" fill="#d97706" />
+    </svg>
+  );
   if (rank === 'Premium') return (
     <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }} aria-label="Premium">
       <circle cx="12" cy="9" r="6" fill="none" stroke="#facc15" strokeWidth="3.2" />
@@ -3452,7 +3463,7 @@ export default function App() {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: compact ? 5 : 6, color: '#fff', fontWeight: 700, fontSize: compact ? 14 : 16, lineHeight: 1, whiteSpace: 'nowrap' }}>
         <span>{rank === 'Site Owner' ? 'صاحب الموقع' : rank}</span>
-        {isOwnerRank ? <span style={{ fontSize: compact ? 20 : 24, lineHeight: 1, flexShrink: 0 }}>🏆</span> : <RankIcon rank={rank} size={compact ? 22 : 26} />}
+        <RankIcon rank={rank} size={compact ? 22 : 26} />
         <VerifiedCheck size={compact ? 18 : 22} />
       </span>
     );
@@ -3461,8 +3472,7 @@ export default function App() {
   const getRoleTag = (profileUser: any) => {
     const email = String(profileUser?.email || '').trim().toLowerCase();
     const role = email === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(profileUser?.role);
-    if (role === 'Site Owner') return '🏆';
-    if (role === 'Owner') return '🏆';
+    if (role === 'Site Owner' || role === 'Owner') return <RankBadge rank={role} size={20} />;
     if (role === 'Super Admin' || role === 'Admin' || role === 'Premium') return <RankBadge rank={role} size={20} />;
     return '';
   };
@@ -5183,10 +5193,10 @@ export default function App() {
                   <button onClick={()=>{setShowKickDurationModal(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🚫 طرد...</button>
                 </>}
                 {isOwner && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner 🏆</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin 👑</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Super Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Super Admin 🛡️</button>
-                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Premium');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Premium 💎</button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner <RankIcon rank="Owner" size={18} /></button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin <RankIcon rank="Admin" size={18} /></button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Super Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Super Admin <RankIcon rank="Super Admin" size={18} /></button>
+                  <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Premium');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Premium <RankIcon rank="Premium" size={18} /></button>
                   <button onClick={()=>{setShowRevokeRoleConfirm(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>↩️ سحب الرتبة</button>
                 </>}
                 {!isOwner && !['Owner','Super Admin','Admin'].includes(normalizedCurrentRole) && <div style={{padding:13,fontSize:12,color:'#64748b'}}>لا تملك صلاحية إدارة الرتب أو الطرد.</div>}
