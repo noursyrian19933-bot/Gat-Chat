@@ -5671,21 +5671,21 @@ export default function App() {
 
       {settingsDropdownTop !== null && (() => {
         const BL = '#1da1d8';
-        const rowS: React.CSSProperties = { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 54, border: 0, borderBottom: '1px solid #e5e5e5', background: '#fff', color: '#7a7a7a', fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl' };
-        const icS: React.CSSProperties = { position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', display: 'flex' };
+        const rowS: React.CSSProperties = { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 38, border: 0, borderBottom: '1px solid #e5e5e5', background: '#fff', color: '#7a7a7a', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl' };
+        const icS: React.CSSProperties = { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', display: 'flex' };
         return (
           <div onClick={() => setSettingsDropdownTop(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'transparent' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: settingsDropdownTop, right: 6, width: 232, background: '#fff', border: '1px solid #ddd', borderRadius: 4, boxShadow: '0 4px 14px rgba(0,0,0,.2)', overflow: 'hidden' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: settingsDropdownTop, right: 6, width: 164, background: '#fff', border: '1px solid #ddd', borderRadius: 4, boxShadow: '0 4px 14px rgba(0,0,0,.2)', overflow: 'hidden' }}>
               <button type="button" onClick={() => { setSettingsDropdownTop(null); setShowSettingsModal(true); setSettingsTab('info'); }} style={rowS}>
-                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill={BL} /><circle cx="12" cy="9.5" r="3.6" fill="#fff" /><path d="M5.2 19c1.2-3 3.7-4.4 6.8-4.4s5.6 1.4 6.8 4.4A10 10 0 0 1 12 22a10 10 0 0 1-6.8-3z" fill="#fff" /></svg></span>
+                <span style={icS}><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill={BL} /><circle cx="12" cy="9.5" r="3.6" fill="#fff" /><path d="M5.2 19c1.2-3 3.7-4.4 6.8-4.4s5.6 1.4 6.8 4.4A10 10 0 0 1 12 22a10 10 0 0 1-6.8-3z" fill="#fff" /></svg></span>
                 <span>ملف الشخصي</span>
               </button>
               <button type="button" onClick={() => { setSettingsDropdownTop(null); void leaveRoomToLobby(); }} style={rowS}>
-                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24" fill={BL}><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg></span>
+                <span style={icS}><svg width="18" height="18" viewBox="0 0 24 24" fill={BL}><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg></span>
                 <span>قائمة الغرف</span>
               </button>
               <button type="button" onClick={() => { setSettingsDropdownTop(null); setShowLogoutConfirm(true); }} style={{ ...rowS, borderBottom: 0 }}>
-                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={BL} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M9 12h12M17 7l5 5-5 5" transform="rotate(180 15.5 12)" /></svg></span>
+                <span style={icS}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={BL} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M9 12h12M17 7l5 5-5 5" transform="rotate(180 15.5 12)" /></svg></span>
                 <span>خروج</span>
               </button>
             </div>
@@ -5695,11 +5695,11 @@ export default function App() {
 
       {showLogoutConfirm && (
         <div onClick={() => setShowLogoutConfirm(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, direction: 'rtl' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 320, background: '#fff', borderRadius: 14, padding: '22px 18px 16px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,.35)' }}>
-            <div style={{ fontSize: 17, fontWeight: 700, color: '#222', lineHeight: 1.7, marginBottom: 18 }}>هل أنت متأكد من الخروج من العضوية؟</div>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 250, background: '#fff', borderRadius: 12, padding: '16px 14px 12px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,.35)' }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#222', lineHeight: 1.6, marginBottom: 12 }}>هل أنت متأكد من الخروج من العضوية؟</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={async () => { setShowLogoutConfirm(false); try { await updateLastSeenOnExit(); await signOut(auth); } catch (e) { console.error(e); } localStorage.clear(); window.location.reload(); }} style={{ flex: 1, padding: '11px 0', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>نعم</button>
-              <button type="button" onClick={() => setShowLogoutConfirm(false)} style={{ flex: 1, padding: '11px 0', border: 0, borderRadius: 8, background: '#e5e7eb', color: '#333', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>لا</button>
+              <button type="button" onClick={async () => { setShowLogoutConfirm(false); try { await updateLastSeenOnExit(); await signOut(auth); } catch (e) { console.error(e); } localStorage.clear(); window.location.reload(); }} style={{ flex: 1, padding: '8px 0', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>نعم</button>
+              <button type="button" onClick={() => setShowLogoutConfirm(false)} style={{ flex: 1, padding: '8px 0', border: 0, borderRadius: 8, background: '#e5e7eb', color: '#333', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>لا</button>
             </div>
           </div>
         </div>
