@@ -1076,6 +1076,7 @@ export default function App() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
+  const [userTapMenu, setUserTapMenu] = useState<{ rowTop: number; rowBottom: number; left: number; u: any; before?: () => void } | null>(null);
   const [profileModalTab, setProfileModalTab] = useState<'info' | 'gift'>('info');
   const [giftAmount, setGiftAmount] = useState('0');
   const [giftBusy, setGiftBusy] = useState(false);
@@ -3375,6 +3376,18 @@ export default function App() {
     }
   }, [user, liveUserProfiles]);
 
+  // قائمة صغيرة عند الضغط على أي مستخدم: محادثة خاصة / عرض الملف الشخصي
+  const showUserTapMenu = (e: React.MouseEvent, uData: any, before?: () => void) => {
+    const targetId = uData?.userId || uData?.uid || uData?.id;
+    if (!targetId || targetId === 'guest_id' || targetId === user?.uid) {
+      if (before) before();
+      void openUserProfile(uData);
+      return;
+    }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setUserTapMenu({ rowTop: r.top, rowBottom: r.bottom, left: r.left, u: uData, before });
+  };
+
   const openUserProfile = async (uData: any) => {
     const targetId = uData.userId || uData.uid || uData.id || 'guest_id';
     let userEmail = uData.email || '';
@@ -4775,7 +4788,7 @@ export default function App() {
             <div style={{flex:1,fontSize:'21px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>البحث عن أشخاص <span style={{color:'#16a6d4',fontSize:'32px'}}>⌕</span></div><button type="button" onClick={()=>{setShowTopSearch(false);setShowVipModal(true)}} title="كبار الشخصيات" style={{border:0,background:'transparent',fontSize:'24px',cursor:'pointer'}}>⭐</button>
           </div>
           <div style={{textAlign:'center',fontSize:'18px',padding:'24px'}}>إعلان ترويجي</div>
-          <div style={{flex:1,overflowY:'auto'}}>{onlineUsersList.filter(u=>u.name.toLowerCase().includes(searchQuery.toLowerCase())).map(u=><div key={u.id} onClick={()=>{setShowTopSearch(false);openUserProfile(u)}} style={{height:'86px',borderBottom:'1px solid #e5e5e5',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',cursor:'pointer'}}><div style={{display:'flex',alignItems:'center',gap:'12px'}}><span style={{fontSize:'20px',fontWeight:'700',color:'#333'}}>{u.name}</span></div><div style={{width:'58px',height:'58px',borderRadius:'50%',overflow:'hidden',border:'3px solid #17a7d2',background:'#eee'}}>{u.avatarUrl?<img src={u.avatarUrl} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%'}}>👤</span>}</div></div>)}</div>
+          <div style={{flex:1,overflowY:'auto'}}>{onlineUsersList.filter(u=>u.name.toLowerCase().includes(searchQuery.toLowerCase())).map(u=><div key={u.id} onClick={(e)=>showUserTapMenu(e,u,()=>setShowTopSearch(false))} style={{height:'86px',borderBottom:'1px solid #e5e5e5',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',cursor:'pointer'}}><div style={{display:'flex',alignItems:'center',gap:'12px'}}><span style={{fontSize:'20px',fontWeight:'700',color:'#333'}}>{u.name}</span></div><div style={{width:'58px',height:'58px',borderRadius:'50%',overflow:'hidden',border:'3px solid #17a7d2',background:'#eee'}}>{u.avatarUrl?<img src={u.avatarUrl} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:<span style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%'}}>👤</span>}</div></div>)}</div>
         </div>
       )}
 
@@ -4942,7 +4955,7 @@ export default function App() {
                   const rs = rowStyleFor(i);
                   const uid = liveU.id || liveU.userId || u.id;
                   return (
-                    <div key={u.id || i} className={liveU.profileBgColor ? 'crystal-box' : undefined} onClick={() => { setShowVipModal(false); openUserProfile({ ...liveU, userId: uid }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: liveU.profileBgColor ? crystalBg(liveU.profileBgColor) : rs.bg, border: liveU.profileBgColor ? '1px solid rgba(255,255,255,.35)' : rs.border, boxShadow: liveU.profileBgColor ? CRYSTAL_BOX_SHADOW : rs.glow, cursor: 'pointer', flexShrink: 0 }}>
+                    <div key={u.id || i} className={liveU.profileBgColor ? 'crystal-box' : undefined} onClick={(e) => showUserTapMenu(e, { ...liveU, userId: uid }, () => setShowVipModal(false))} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '4px 10px', borderRadius: 14, background: liveU.profileBgColor ? crystalBg(liveU.profileBgColor) : rs.bg, border: liveU.profileBgColor ? '1px solid rgba(255,255,255,.35)' : rs.border, boxShadow: liveU.profileBgColor ? CRYSTAL_BOX_SHADOW : rs.glow, cursor: 'pointer', flexShrink: 0 }}>
                       <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         {i < 3 ? medal(i + 1) : <span style={{ fontSize: 19, fontWeight: 800, color: liveU.profileBgColor ? getContrastTextColor(liveU.profileBgColor) : (rs.dim ? '#8d8d8d' : '#ffffff') }}>{i + 1}</span>}
                       </div>
@@ -5132,7 +5145,7 @@ export default function App() {
                   const dim = !st.connected;
                   const subText = st.onlineNow ? bioText : (st.lastSeenAt ? `آخر تواجد ${fmtLastSeenFull(st.lastSeenAt)}` : bioText);
                   return (
-                    <div key={friend.id} onClick={() => { setShowFriendsModal(false); openUserProfile({ ...fp, userId: friend.friendUid, id: friend.friendUid, name: fName }); }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid #f1f1f1', cursor: 'pointer', background: '#fff' }}>
+                    <div key={friend.id} onClick={(e) => showUserTapMenu(e, { ...fp, userId: friend.friendUid, id: friend.friendUid, name: fName }, () => setShowFriendsModal(false))} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid #f1f1f1', cursor: 'pointer', background: '#fff' }}>
                       <div style={{ position: 'relative', width: 40, height: 40, flexShrink: 0, opacity: dim ? 0.55 : 1, filter: dim ? 'grayscale(1)' : 'none' }}>
                         {renderPrivateAvatar(friend.friendUid, 40)}
                         {(gMale || gFemale) && (
@@ -5196,7 +5209,7 @@ export default function App() {
                   <div 
                     key={u.id} 
                     className={uCanCustomize ? 'crystal-box' : undefined}
-                    onClick={() => openUserProfile(liveU)}
+                    onClick={(e) => showUserTapMenu(e, liveU)}
                     style={{ 
                       padding: uCanCustomize ? '8px 12px' : '7px 12px', 
                       borderRadius: uCanCustomize ? '14px' : '0px', 
@@ -5653,6 +5666,28 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {userTapMenu && (() => {
+        const t = userTapMenu;
+        const tid = t.u?.userId || t.u?.uid || t.u?.id;
+        const tname = liveUserProfiles[tid]?.displayName || t.u?.name || t.u?.userName || t.u?.user || 'مستخدم';
+        const above = t.rowBottom + 130 > window.innerHeight;
+        const itemStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 16px', border: 0, background: 'transparent', color: '#333', fontSize: 16, cursor: 'pointer', direction: 'rtl', textAlign: 'right', fontFamily: 'inherit' };
+        return (
+          <div onClick={() => setUserTapMenu(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'transparent' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: Math.max(8, Math.min(t.left + 8, window.innerWidth - 196)), top: above ? Math.max(8, t.rowTop - 118) : t.rowBottom - 6, width: 188, background: '#fff', borderRadius: 14, boxShadow: '0 6px 22px rgba(0,0,0,.28)', overflow: 'hidden' }}>
+              <button type="button" onClick={() => { setUserTapMenu(null); if (t.before) t.before(); void openPrivateChatWithUser(tid, tname); }} style={itemStyle}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#444"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.3 1.2 4.4 3.2 5.8L4.5 21l4.3-2.2c1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /></svg>
+                <span>محادثة خاصة</span>
+              </button>
+              <button type="button" onClick={() => { setUserTapMenu(null); if (t.before) t.before(); void openUserProfile(t.u); }} style={itemStyle}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#444"><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+                <span>عرض الملف الشخصي</span>
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {activeVideoUrl && user && <FloatingYouTube url={activeVideoUrl} tick={ytOpenTick} onClose={() => setActiveVideoUrl(null)} />}
 
