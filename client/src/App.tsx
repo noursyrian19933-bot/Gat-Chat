@@ -160,7 +160,7 @@ const CircleFlag = ({ flag, country, size = 24 }: { flag?: string; country?: str
     ? FLAG_ART[key]()
     : (<><rect width="60" height="60" fill="#d7eaf3" /><g fill="none" stroke="#1f6f93" strokeWidth="3.2" strokeLinecap="round"><circle cx="30" cy="30" r="17" /><path d="M13 30h34M30 13c9 8 9 26 0 34M30 13c-9 8-9 26 0 34" /></g></>);
   return (
-    <span style={{ display: 'inline-flex', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxSizing: 'border-box', border: '2px solid #fff', background: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' }}>
+    <span style={{ display: 'inline-flex', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxSizing: 'border-box' }}>
       <svg width="100%" height="100%" viewBox="0 0 60 60" preserveAspectRatio="none" style={{ display: 'block' }}>{art}</svg>
     </span>
   );
@@ -5068,7 +5068,7 @@ export default function App() {
                           </div>
                           {(parts.flag || parts.tag) && (
                             <div style={{ position:'absolute', left:'10px', top:'50%', transform:'translateY(-50%)', paddingLeft:'0px', paddingRight:'0px', display:'inline-flex', alignItems:'center', gap:'10px', direction:'ltr', unicodeBidi:'isolate', flexShrink:0 }}>
-                              {parts.flag && <span style={{ display:'inline-flex', alignItems:'center' }}><CircleFlag flag={parts.flag} country={parts.country} size={26} /></span>}
+                              {parts.flag && <span style={{ display:'inline-flex', alignItems:'center' }}><CircleFlag flag={parts.flag} country={parts.country} size={20} /></span>}
                               {parts.tag && <span style={{ display:'inline-flex', alignItems:'center' }}>{parts.tag}</span>}
                             </div>
                           )}
