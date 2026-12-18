@@ -33,7 +33,8 @@ import {
   limit,
   limitToLast,
   startAfter,
-  endBefore
+  endBefore,
+  runTransaction
 } from 'firebase/firestore';
 
 import { getDatabase, ref, child, get, set, update, onValue, onDisconnect, serverTimestamp as rtdbServerTimestamp, query as rtdbQuery, orderByChild as rtdbOrderByChild, equalTo as rtdbEqualTo } from 'firebase/database';
@@ -908,6 +909,10 @@ export default function App() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
+  const [profileModalTab, setProfileModalTab] = useState<'info' | 'gift'>('info');
+  const [giftAmount, setGiftAmount] = useState('0');
+  const [giftBusy, setGiftBusy] = useState(false);
+  useEffect(() => { setProfileModalTab('info'); setGiftAmount('0'); }, [selectedProfileUser?.userId]);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileFlagMenu, setShowProfileFlagMenu] = useState(false);
   const [profileFlagMenuPosition, setProfileFlagMenuPosition] = useState({ x: 58, y: 130 });
@@ -3556,11 +3561,52 @@ export default function App() {
     return normalizeRole(live.role || u?.role);
   };
 
+  // مستوى العضو من نقاطه: كل 100 نقطة = مستوى جديد (المستوى 1 عند 0 نقطة).
+  const getMemberLevel = (points: any) => Math.floor(Math.max(0, Number(points) || 0) / 100) + 1;
+  const viewerLevel = user && !user.isAnonymous ? getMemberLevel((liveUserProfiles[user.uid] || {}).points) : 0;
+  // خيار إهداء النقاط: للأعضاء المسجلين من المستوى 20 وما فوق فقط.
+  const canGiftPoints = Boolean(user && !user.isAnonymous && viewerLevel >= 20);
+
+  const sendGiftPoints = async () => {
+    const amount = Number(giftAmount);
+    const targetUid = selectedProfileUser?.userId;
+    if (!user || user.isAnonymous || !canGiftPoints || !targetUid || targetUid === user.uid || !(amount > 0)) return;
+    const cost = Math.ceil(amount * 1.5);
+    setGiftBusy(true);
+    try {
+      await runTransaction(db, async (tx) => {
+        const senderRef = doc(db, 'users', user.uid);
+        const targetRef = doc(db, 'users', targetUid);
+        const senderSnap = await tx.get(senderRef);
+        const targetSnap = await tx.get(targetRef);
+        const senderPoints = Number((senderSnap.data() as any)?.points || 0);
+        if (senderPoints < cost) throw new Error('NOT_ENOUGH_POINTS');
+        tx.update(senderRef, { points: senderPoints - cost });
+        tx.update(targetRef, { points: Number((targetSnap.data() as any)?.points || 0) + amount });
+      });
+      setGiftAmount('0');
+      setSuccessMessage(`✅ تم إهداء ${amount} نقطة (خُصم ${cost} من نقاطك)`);
+    } catch (e: any) {
+      setErrorMessage(e?.message === 'NOT_ENOUGH_POINTS' ? `⚠️ نقاطك لا تكفي، تحتاج ${cost} نقطة.` : '❌ تعذر إهداء النقاط.');
+    } finally {
+      setGiftBusy(false);
+    }
+  };
+
   const profileAvatarRight = (u: any) => canDisplayProfileCustomization(u) && !['Premium', 'Admin'].includes(getProfileRank(u));
 
   // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + نفس أيقونة الرتبة + علامة التوثيق (نفس المكونات المستخدمة في كل الأماكن)
   const renderProfileRankLine = (u: any) => {
     const rank = getProfileRank(u);
+    if (rank === 'Member') {
+      const lvl = getMemberLevel((liveUserProfiles[u?.userId] || {}).points ?? u?.points);
+      return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1, whiteSpace: 'nowrap' }}>
+          <span>عضو رتبة {lvl}</span>
+          <VerifiedCheck size={22} />
+        </span>
+      );
+    }
     if (!['Premium', 'Super Admin', 'Admin', 'Site Owner', 'Owner'].includes(rank)) return getRoleLabel(u);
     const compact = profileAvatarRight(u);
     const isOwnerRank = rank === 'Site Owner' || rank === 'Owner';
@@ -5429,12 +5475,16 @@ export default function App() {
               if (sp.joinedDate && sp.joinedDate !== 'عدم إظهار') rows.push(['joined', icPerson, 'تاريخ الإنضمام', String(sp.joinedDate)]);
               if (roomText) rows.push(['room', icHome, 'الغرفة الحالية', roomText]);
               if (lastSeenText) rows.push(['seen', icEye, 'آخر تواجد', lastSeenText]);
+              const showGiftTab = canGiftPoints && !isSelfProfile && !!targetUid;
+              const tab = showGiftTab ? profileModalTab : 'info';
               return (
                 <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: bodyBg, color: fg }}>
                   <div style={{ display: 'flex', gap: 26, padding: '0 18px 0', borderBottom: `1px solid ${lineColor}` }}>
-                    <div style={{ padding: '8px 4px', fontWeight: 800, fontSize: 14, borderBottom: '3px solid #13acd0', marginBottom: -1 }}>معلوماتي</div>
+                    {(showGiftTab ? [['info', 'معلوماتي'], ['gift', 'إهداء النقاط']] : [['info', 'معلوماتي']]).map(([k, l]) => (
+                      <div key={k} onClick={() => setProfileModalTab(k as any)} style={{ padding: '8px 4px', fontWeight: tab === k ? 800 : 500, fontSize: 14, cursor: 'pointer', opacity: tab === k ? 1 : 0.65, borderBottom: tab === k ? '3px solid #13acd0' : '3px solid transparent', marginBottom: -1 }}>{l}</div>
+                    ))}
                   </div>
-                  <div style={{ padding: '0 14px 10px' }}>
+                  {tab === 'info' && (<div style={{ padding: '0 14px 10px' }}>
                     {rows.map(([key, icon, label, value]) => (
                       <div key={key} style={rowBox}>
                         <div style={labelBox}>{icon}<span>{label}</span></div>
@@ -5449,7 +5499,7 @@ export default function App() {
                         </div>
                         <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div>{sp.points ?? 0}</div>
-                          <div>{Math.max(0, Number(sp.nextLevelPoints ?? 2000) - Number(sp.points ?? 0))}</div>
+                          <div>{Math.max(0, getMemberLevel(sp.points) * 100 - Number(sp.points ?? 0))}</div>
                         </div>
                       </div>
                     )}
@@ -5464,7 +5514,20 @@ export default function App() {
                         <span>{num}</span>
                       </div>
                     </div>
-                  </div>
+                  </div>)}
+                  {tab === 'gift' && (
+                    <div style={{ padding: '14px 14px 20px', direction: 'rtl' }}>
+                      <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 18 }}>إهداء النقاط</div>
+                      <div style={{ fontSize: 14, marginBottom: 8 }}>النقاط</div>
+                      <select value={giftAmount} onChange={(e) => setGiftAmount(e.target.value)} style={{ width: '100%', height: 52, borderRadius: 6, border: `1px solid ${lineColor}`, background: '#f3f3f3', color: '#333', fontSize: 18, textAlign: 'center', textAlignLast: 'center', padding: '0 12px', direction: 'rtl' }}>
+                        {[0, 50, 100, 150, 200, 300, 500, 1000].map(n => <option key={n} value={String(n)}>{n}</option>)}
+                      </select>
+                      <div style={{ fontSize: 13, lineHeight: 1.7, marginTop: 10 }}>ملاحظة سيتم خصم النقاط التي تقوم بارسالها من نقاطك الشخصية مع زيادة بنسبة 50% مثال لو ارسالنا 100 نقطة الى الشخص سيتم خصم 150 نقطة من نقاطك</div>
+                      {Number(giftAmount) > 0 && (
+                        <button type="button" disabled={giftBusy} onClick={() => void sendGiftPoints()} style={{ marginTop: 16, width: '100%', padding: '12px 10px', border: 0, borderRadius: 8, background: '#13acd0', color: '#fff', fontSize: 16, fontWeight: 700, cursor: giftBusy ? 'default' : 'pointer', opacity: giftBusy ? 0.6 : 1 }}>{giftBusy ? 'جارٍ الإرسال...' : `إهداء ${giftAmount} نقطة`}</button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })()}
