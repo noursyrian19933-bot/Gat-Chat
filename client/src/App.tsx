@@ -1076,6 +1076,8 @@ export default function App() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
+  const [settingsDropdownTop, setSettingsDropdownTop] = useState<number | null>(null);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [userTapMenu, setUserTapMenu] = useState<{ rowTop: number; rowBottom: number; left: number; u: any; before?: () => void } | null>(null);
   const [profileModalTab, setProfileModalTab] = useState<'info' | 'gift'>('info');
   const [giftAmount, setGiftAmount] = useState('0');
@@ -4245,7 +4247,7 @@ export default function App() {
                 <div onClick={()=>setShowMessagesModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="mail" size={24}/>{totalUnreadMessages>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{totalUnreadMessages>99?'99+':totalUnreadMessages}</b>}</span><span>رسالة</span></div>
                 <div onClick={()=>setShowRequestsModal(true)} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="request" size={24}/>{pendingRequests.length>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{pendingRequests.length>99?'99+':pendingRequests.length}</b>}</span><span>طلب</span></div>
                 <div onClick={handleOpenNotifications} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff',position:'relative'}}><span style={{display:'flex',position:'relative'}}><VideoIcon type="bell" size={24}/>{unreadNotificationsCount>0&&<b style={{position:'absolute',top:'-5px',left:'-8px',minWidth:'18px',height:'18px',boxSizing:'border-box',padding:'0 4px',borderRadius:'4px',background:'#e11d1d',color:'#fff',fontSize:'12px',lineHeight:'14px',textAlign:'center',fontWeight:800,border:'2px solid #fff',pointerEvents:'none',zIndex:2}}>{unreadNotificationsCount>99?'99+':unreadNotificationsCount}</b>}</span><span>إشعار</span></div>
-                <div onClick={()=>{setShowSettingsModal(true);setSettingsTab('info')}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
+                <div onClick={(e)=>{const h=(e.currentTarget as HTMLElement).closest('header');setSettingsDropdownTop(h?h.getBoundingClientRect().bottom:56)}} style={{cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',fontSize:'11px',color:'#fff'}}><span style={{display:'flex'}}><VideoIcon type="account" size={24}/></span><span>اعدادات</span></div>
               </div>
             </>
           )}
@@ -5667,21 +5669,57 @@ export default function App() {
         </div>
       )}
 
+      {settingsDropdownTop !== null && (() => {
+        const BL = '#1da1d8';
+        const rowS: React.CSSProperties = { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: 54, border: 0, borderBottom: '1px solid #e5e5e5', background: '#fff', color: '#7a7a7a', fontSize: 17, cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl' };
+        const icS: React.CSSProperties = { position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', display: 'flex' };
+        return (
+          <div onClick={() => setSettingsDropdownTop(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'transparent' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: settingsDropdownTop, right: 6, width: 232, background: '#fff', border: '1px solid #ddd', borderRadius: 4, boxShadow: '0 4px 14px rgba(0,0,0,.2)', overflow: 'hidden' }}>
+              <button type="button" onClick={() => { setSettingsDropdownTop(null); setShowSettingsModal(true); setSettingsTab('info'); }} style={rowS}>
+                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill={BL} /><circle cx="12" cy="9.5" r="3.6" fill="#fff" /><path d="M5.2 19c1.2-3 3.7-4.4 6.8-4.4s5.6 1.4 6.8 4.4A10 10 0 0 1 12 22a10 10 0 0 1-6.8-3z" fill="#fff" /></svg></span>
+                <span>ملف الشخصي</span>
+              </button>
+              <button type="button" onClick={() => { setSettingsDropdownTop(null); void leaveRoomToLobby(); }} style={rowS}>
+                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24" fill={BL}><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg></span>
+                <span>قائمة الغرف</span>
+              </button>
+              <button type="button" onClick={() => { setSettingsDropdownTop(null); setShowLogoutConfirm(true); }} style={{ ...rowS, borderBottom: 0 }}>
+                <span style={icS}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={BL} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" /><path d="M9 12h12M17 7l5 5-5 5" transform="rotate(180 15.5 12)" /></svg></span>
+                <span>خروج</span>
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {showLogoutConfirm && (
+        <div onClick={() => setShowLogoutConfirm(false)} style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, direction: 'rtl' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 320, background: '#fff', borderRadius: 14, padding: '22px 18px 16px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,.35)' }}>
+            <div style={{ fontSize: 17, fontWeight: 700, color: '#222', lineHeight: 1.7, marginBottom: 18 }}>هل أنت متأكد من الخروج من العضوية؟</div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="button" onClick={async () => { setShowLogoutConfirm(false); try { await updateLastSeenOnExit(); await signOut(auth); } catch (e) { console.error(e); } localStorage.clear(); window.location.reload(); }} style={{ flex: 1, padding: '11px 0', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>نعم</button>
+              <button type="button" onClick={() => setShowLogoutConfirm(false)} style={{ flex: 1, padding: '11px 0', border: 0, borderRadius: 8, background: '#e5e7eb', color: '#333', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>لا</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {userTapMenu && (() => {
         const t = userTapMenu;
         const tid = t.u?.userId || t.u?.uid || t.u?.id;
         const tname = liveUserProfiles[tid]?.displayName || t.u?.name || t.u?.userName || t.u?.user || 'مستخدم';
-        const above = t.rowBottom + 130 > window.innerHeight;
-        const itemStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 16px', border: 0, background: 'transparent', color: '#333', fontSize: 16, cursor: 'pointer', direction: 'rtl', textAlign: 'right', fontFamily: 'inherit' };
+        const above = t.rowBottom + 100 > window.innerHeight;
+        const itemStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '11px 14px', border: 0, background: 'transparent', color: '#333', fontSize: 14, whiteSpace: 'nowrap', cursor: 'pointer', direction: 'rtl', textAlign: 'right', fontFamily: 'inherit' };
         return (
           <div onClick={() => setUserTapMenu(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'transparent' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: Math.max(8, Math.min(t.left + 8, window.innerWidth - 196)), top: above ? Math.max(8, t.rowTop - 118) : t.rowBottom - 6, width: 188, background: '#fff', borderRadius: 14, boxShadow: '0 6px 22px rgba(0,0,0,.28)', overflow: 'hidden' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: Math.max(8, Math.min(t.left + 8, window.innerWidth - 184)), top: above ? Math.max(8, t.rowTop - 92) : t.rowBottom - 6, width: 176, background: '#fff', borderRadius: 14, boxShadow: '0 6px 22px rgba(0,0,0,.28)', overflow: 'hidden' }}>
               <button type="button" onClick={() => { setUserTapMenu(null); if (t.before) t.before(); void openPrivateChatWithUser(tid, tname); }} style={itemStyle}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="#444"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.3 1.2 4.4 3.2 5.8L4.5 21l4.3-2.2c1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#444" style={{ flexShrink: 0 }}><path d="M12 3C6.5 3 2 6.6 2 11c0 2.3 1.2 4.4 3.2 5.8L4.5 21l4.3-2.2c1 .3 2.1.4 3.2.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z" /></svg>
                 <span>محادثة خاصة</span>
               </button>
               <button type="button" onClick={() => { setUserTapMenu(null); if (t.before) t.before(); void openUserProfile(t.u); }} style={itemStyle}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="#444"><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#444" style={{ flexShrink: 0 }}><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
                 <span>عرض الملف الشخصي</span>
               </button>
             </div>
