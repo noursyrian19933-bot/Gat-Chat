@@ -107,6 +107,91 @@ const COUNTRIES_LIST = [
   "تونس", "الجزائر", "المغرب", "موريتانيا"
 ];
 
+
+// ===== أعلام دائرية (SVG) لكل الدول، بنفس شكل الدوائر البيضاء المحيطة بالعلم =====
+const flagStar = (cx: number, cy: number, r: number, fill: string, n = 5, key?: any) => {
+  const pts: string[] = [];
+  const inner = n === 5 ? r * 0.382 : r * 0.5;
+  for (let i = 0; i < n * 2; i++) {
+    const rad = i % 2 === 0 ? r : inner;
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    pts.push(`${(cx + rad * Math.cos(a)).toFixed(2)},${(cy + rad * Math.sin(a)).toFixed(2)}`);
+  }
+  return <polygon key={key} points={pts.join(' ')} fill={fill} />;
+};
+const flagPentagram = (cx: number, cy: number, r: number, stroke: string, w: number) => {
+  const order = [0, 2, 4, 1, 3];
+  const pts = order.map(i => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
+  });
+  return <polygon points={pts.join(' ')} fill="none" stroke={stroke} strokeWidth={w} strokeLinejoin="round" />;
+};
+const FLAG_ZIGZAG = '0,0 18,0 25,6 18,12 25,18 18,24 25,30 18,36 25,42 18,48 25,54 18,60 0,60';
+const FLAG_ART: Record<string, () => React.ReactNode> = {
+  'الأردن': () => (<><rect width="60" height="20" fill="#000" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#007a3d" /><polygon points="0,0 38,30 0,60" fill="#ce1126" />{flagStar(11, 30, 6, '#fff', 7)}</>),
+  'سوريا': () => (<><rect width="60" height="20" fill="#007a3d" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" />{flagStar(14, 30, 5.6, '#ce1126', 5, 'a')}{flagStar(30, 30, 5.6, '#ce1126', 5, 'b')}{flagStar(46, 30, 5.6, '#ce1126', 5, 'c')}</>),
+  'مصر': () => (<><rect width="60" height="20" fill="#ce1126" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" /><circle cx="30" cy="30" r="4.6" fill="#c8a415" /></>),
+  'السودان': () => (<><rect width="60" height="20" fill="#d21034" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" /><polygon points="0,0 34,30 0,60" fill="#007229" /></>),
+  'السعودية': () => (<><rect width="60" height="60" fill="#006c35" /><rect x="14" y="22" width="32" height="4" rx="2" fill="#fff" /><rect x="14" y="35" width="32" height="3" rx="1.5" fill="#fff" /></>),
+  'العراق': () => (<><rect width="60" height="20" fill="#ce1126" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" /><rect x="19" y="28" width="22" height="4" rx="2" fill="#007a3d" /></>),
+  'الإمارات': () => (<><rect width="60" height="20" fill="#00732f" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" /><rect width="16" height="60" fill="#ff0000" /></>),
+  'الكويت': () => (<><rect width="60" height="20" fill="#007a3d" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#ce1126" /><polygon points="0,0 16,19 16,41 0,60" fill="#000" /></>),
+  'قطر': () => (<><rect width="60" height="60" fill="#8a1538" /><polygon points={FLAG_ZIGZAG} fill="#fff" /></>),
+  'البحرين': () => (<><rect width="60" height="60" fill="#ce1126" /><polygon points={FLAG_ZIGZAG} fill="#fff" /></>),
+  'عمان': () => (<><rect width="60" height="20" fill="#fff" /><rect y="20" width="60" height="20" fill="#db161b" /><rect y="40" width="60" height="20" fill="#008000" /><rect width="17" height="60" fill="#db161b" /><circle cx="8.5" cy="12" r="3.2" fill="#fff" /></>),
+  'فلسطين': () => (<><rect width="60" height="20" fill="#000" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#007a3d" /><polygon points="0,0 38,30 0,60" fill="#ce1126" /></>),
+  'لبنان': () => (<><rect width="60" height="60" fill="#ed1c24" /><rect y="15" width="60" height="30" fill="#fff" /><polygon points="30,18 38,34 22,34" fill="#00a651" /><polygon points="30,24 41,40 19,40" fill="#00a651" /><rect x="28.6" y="38" width="2.8" height="6" fill="#7a4a1a" /></>),
+  'اليمن': () => (<><rect width="60" height="20" fill="#ce1126" /><rect y="20" width="60" height="20" fill="#fff" /><rect y="40" width="60" height="20" fill="#000" /></>),
+  'ليبيا': () => (<><rect width="60" height="15" fill="#e70013" /><rect y="15" width="60" height="30" fill="#000" /><rect y="45" width="60" height="15" fill="#239e46" /><circle cx="27" cy="30" r="8" fill="#fff" /><circle cx="29.8" cy="30" r="6.4" fill="#000" />{flagStar(35, 30, 4, '#fff')}</>),
+  'تونس': () => (<><rect width="60" height="60" fill="#e70013" /><circle cx="30" cy="30" r="16" fill="#fff" /><circle cx="30" cy="30" r="11.5" fill="#e70013" /><circle cx="32.8" cy="30" r="9.2" fill="#fff" />{flagStar(33.2, 30, 5.4, '#e70013')}</>),
+  'الجزائر': () => (<><defs><linearGradient id="dzHalf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0"><stop offset="0.5" stopColor="#006233" /><stop offset="0.5" stopColor="#fff" /></linearGradient></defs><rect width="30" height="60" fill="#006233" /><rect x="30" width="30" height="60" fill="#fff" /><circle cx="29" cy="30" r="12" fill="#d21034" /><circle cx="33" cy="30" r="9.6" fill="url(#dzHalf)" />{flagStar(34, 30, 5.6, '#d21034')}</>),
+  'المغرب': () => (<><rect width="60" height="60" fill="#c1272d" />{flagPentagram(30, 31, 15, '#006233', 2.4)}</>),
+  'موريتانيا': () => (<><rect width="60" height="60" fill="#006233" /><rect width="60" height="8" fill="#d01c1f" /><rect y="52" width="60" height="8" fill="#d01c1f" /><circle cx="30" cy="31" r="13" fill="#ffd700" /><circle cx="30" cy="26.5" r="13" fill="#006233" />{flagStar(30, 24, 4.6, '#ffd700')}</>),
+};
+const FLAG_EMOJI_TO_COUNTRY: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  COUNTRIES_LIST.forEach(c => { if (FLAG_ART[c]) map[getCountryFlag(c)] = c; });
+  return map;
+})();
+const CircleFlag = ({ flag, country, size = 24 }: { flag?: string; country?: string; size?: number }) => {
+  const key = country && FLAG_ART[country] ? country : (FLAG_EMOJI_TO_COUNTRY[String(flag || '').trim()] || '');
+  const art = key
+    ? FLAG_ART[key]()
+    : (<><rect width="60" height="60" fill="#d7eaf3" /><g fill="none" stroke="#1f6f93" strokeWidth="3.2" strokeLinecap="round"><circle cx="30" cy="30" r="17" /><path d="M13 30h34M30 13c9 8 9 26 0 34M30 13c-9 8-9 26 0 34" /></g></>);
+  return (
+    <span style={{ display: 'inline-flex', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxSizing: 'border-box', border: '2px solid #fff', background: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' }}>
+      <svg width="100%" height="100%" viewBox="0 0 60 60" preserveAspectRatio="none" style={{ display: 'block' }}>{art}</svg>
+    </span>
+  );
+};
+
+// ===== صورة رمزية عشوائية للزوار (وجه كرتوني على خلفية ملونة) =====
+const makeRandomAvatar = (): string => {
+  const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+  const bg = pick(['#cfeaf2', '#d9f0d3', '#f3d9e6', '#e0dcf5', '#fde7c9', '#d3e6f5', '#f6dcdc', '#dcefe4', '#e7e1f7', '#fbe9d0', '#d5eef0', '#eadff2']);
+  const skin = pick(['#f7d2b5', '#eab98f', '#d99a6c', '#b97a4f', '#8d5a3b', '#f2c7a0']);
+  const hair = pick(['#2b1b12', '#3b2a1d', '#5a3b22', '#111111', '#7a4a2a', '#a0662f']);
+  const shirt = pick(['#2a8f5a', '#2d7fd3', '#8a3ab9', '#d94f4f', '#e0932b', '#3a4a63', '#1e9bb0', '#c2447a']);
+  const female = Math.random() < 0.5;
+  let back = '', top = '', extra = '';
+  if (female) {
+    const st = pick(['long', 'bun', 'wavy']);
+    if (st === 'bun') back = `<circle cx="50" cy="16" r="9" fill="${hair}"/>`;
+    else back = `<path d="M27 50Q25 18 50 18Q75 18 73 50L77 86Q50 94 23 86Z" fill="${hair}"/>`;
+    top = `<path d="M30 46Q30 22 50 22Q70 22 70 46Q62 33 50 34Q38 33 30 46Z" fill="${hair}"/>`;
+  } else {
+    const st = pick(['short', 'curly', 'cap', 'fade']);
+    if (st === 'curly') top = [[34, 30], [42, 24], [50, 22], [58, 24], [66, 30], [30, 38], [70, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${hair}"/>`).join('');
+    else if (st === 'cap') top = `<path d="M29 40Q29 18 50 18Q71 18 71 40Z" fill="${shirt}"/><rect x="26" y="38" width="48" height="5" rx="2.5" fill="${shirt}"/>`;
+    else top = `<path d="M30 44Q29 20 50 20Q71 20 70 44Q64 31 50 32Q36 31 30 44Z" fill="${hair}"/>`;
+    if (Math.random() < 0.4) extra = `<path d="M31 50Q50 82 69 50Q65 69 50 71Q35 69 31 50Z" fill="${hair}" opacity=".92"/>`;
+  }
+  const glasses = Math.random() < 0.25 ? '<g fill="none" stroke="#222" stroke-width="1.6"><circle cx="42" cy="47" r="5"/><circle cx="58" cy="47" r="5"/><path d="M47 47h6"/></g>' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/>${back}<path d="M16 100Q50 64 84 100Z" fill="${shirt}"/><rect x="44" y="62" width="12" height="12" fill="${skin}"/><ellipse cx="50" cy="47" rx="19" ry="22" fill="${skin}"/>${top}${extra}<circle cx="42" cy="47" r="2" fill="#222"/><circle cx="58" cy="47" r="2" fill="#222"/>${glasses}<path d="M43 58Q50 64 57 58" stroke="#8a3f35" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+};
+
 const EMOJIS_LIST = `😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫡 🤭 🤫 🤥 😶 🫠 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💫 💥 💦 💨 🕳️ 💯 💢 💬 🗨️ 🗯️ 💭 💤 👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ ✍️ 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🫦 👶 🧒 👦 👧 🧑 👱 👨 🧔 👨‍🦰 👨‍🦱 👨‍🦳 👨‍🦲 👩 👩‍🦰 👩‍🦱 👩‍🦳 👩‍🦲 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 👷 💂 🕵️ 👩‍⚕️ 👨‍⚕️ 👩‍🎓 👨‍🎓 👩‍🏫 👨‍🏫 👩‍💻 👨‍💻 👩‍🍳 👨‍🍳 👩‍🚀 👨‍🚀 👩‍🚒 👨‍🚒 🧙 🧚 🧛 🧜 🧝 🧞 🧟 💃 🕺 🕴️ 👯 🚶 🏃 🧘 🛀 🛌 ❤️‍🔥 ❤️‍🩹 🩷 🩵 🩶 🫶 🫂 🤍‍🔥 ⭐ 🌟 ✨ ⚡ 🔥 🎉 🎊 🎁 🎈 💎 👑 🏆 🥇 🥈 🥉 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🪀 🪁 🎮 🎯 🎲 🎸 🎹 🎺 🎻 📱 💻 🖥️ ⌨️ 🖱️ 📷 📸 🎥 📺 ☎️ 📞 💡 🔔 🔕 📌 📍 ✏️ 📝 📚 📖 🔑 🔒 🔓 ⚙️ 🛠️ 🔧 🔨 🧰 💰 💵 💳 📦 🚗 🚕 🚌 🚓 🚑 ✈️ 🚀 🚲 🏠 🏡 🏢 🌍 🌎 🌏 ☀️ 🌙 ⭐ 🌈 ☁️ ❄️ ☔ 🌧️ 🌊 🌴 🌹 🌷 🌺 🌸 🌼 🌻 🍎 🍓 🍉 🍌 🍇 🍒 🍑 🍍 🥝 🍕 🍔 🍟 🌭 🌮 🍿 🍩 🍪 ☕ 🥤 🍺 🍰 🎂 🍫 🍭 🧃`.split(' ').filter(Boolean);
 
 const getContrastTextColor = (hex: string) => {
@@ -982,6 +1067,10 @@ export default function App() {
     return isProfileOwner || ['Site Owner', 'Owner', 'Admin', 'Super Admin', 'Premium'].includes(role);
   };
 
+  // لون الاسم فقط (بدون زخرفة أو خلفية) لغير أصحاب الرتب، إذا اختاروه بأنفسهم.
+  const hasPlainNameColor = (profileUser: any) =>
+    !canDisplayProfileCustomization(profileUser) && profileUser?.nameColorChosen === true && !!profileUser?.nameColor;
+
   const hasCurrentPermission = (permission: string) =>
     isOwner || (rolePermissions[normalizedCurrentRole] || []).includes(permission);
 
@@ -1054,7 +1143,7 @@ export default function App() {
             nameStyle: 'normal',
             profileBgColor: '#ffffff',
             points: 0,
-            avatarUrl: '',
+            avatarUrl: currentUser.isAnonymous ? makeRandomAvatar() : '',
             coverUrl: '',
             profileSongUrl: '',
             joinedDate: todayDate,
@@ -1063,6 +1152,11 @@ export default function App() {
           setUserJoinedDate(todayDate);
         } else {
           const data = userSnap.data();
+          if (currentUser.isAnonymous && !data.avatarUrl) {
+            const guestAvatar = makeRandomAvatar();
+            await updateDoc(userRef, { avatarUrl: guestAvatar }).catch(() => {});
+            setProfileAvatar(guestAvatar);
+          }
           if (data.joinedDate) {
             setUserJoinedDate(data.joinedDate);
           } else {
@@ -1386,10 +1480,11 @@ export default function App() {
   const saveSettingToFirebase = async (field: string, value: any) => {
     if (!user) return;
     // Name colour, name decoration and profile background are only for Site Owner, Super Admin, Admin and Premium.
-    if (['nameColor', 'nameStyle', 'profileBgColor'].includes(field) && !hasRankForCustomization) return;
+    if (['nameStyle', 'profileBgColor'].includes(field) && !hasRankForCustomization) return;
     try {
       const userRef = doc(db, 'users', user.uid);
       const updateData: any = { [field]: value };
+      if (field === 'nameColor') updateData.nameColorChosen = true;
       if (field === 'country') {
         const newFlag = getCountryFlag(value);
         setCurrentFlag(newFlag);
@@ -1400,11 +1495,15 @@ export default function App() {
       // لذلك تبقى الرسائل القديمة مرتبطة باللون الحالي للمستخدم بعد تحديث الصفحة.
       await setDoc(userRef, updateData, { merge: true });
 
+      if (field === 'nameColorChosen') {
+        setLiveUserProfiles(prev => ({ ...prev, [user.uid]: { ...(prev[user.uid] || {}), userId: user.uid, nameColorChosen: value === true } }));
+      }
+
       // حدّث نسخة الملف الحية فوراً حتى لا ننتظر إعادة تحميل قائمة المستخدمين.
       if (field === 'nameColor' || field === 'profileBgColor' || field === 'nameStyle') {
         setLiveUserProfiles(prev => ({
           ...prev,
-          [user.uid]: { ...(prev[user.uid] || {}), userId: user.uid, [field]: value }
+          [user.uid]: { ...(prev[user.uid] || {}), userId: user.uid, [field]: value, ...(field === 'nameColor' ? { nameColorChosen: true } : {}) }
         }));
 
         // التحديث فوري في كل القوائم والرسائل المفتوحة، وليس فقط الرسائل الجديدة.
@@ -1415,10 +1514,10 @@ export default function App() {
             : m
         ));
         setOnlineUsersList(prev => prev.map((u: any) =>
-          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) } : u
+          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value, nameColorChosen: true } : {}) } : u
         ));
         setRankedUsers(prev => prev.map((u: any) =>
-          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) } : u
+          (u.id === user.uid || u.userId === user.uid) ? { ...u, [field]: value, ...(field === 'nameColor' ? { color: value, nameColorChosen: true } : {}) } : u
         ));
         setNotificationsList(prev => prev.map((n: any) =>
           (n.userId || n.authorId || n.authorUid || n.uid) === user.uid && field === 'nameColor'
@@ -1427,7 +1526,7 @@ export default function App() {
         ));
         setSelectedProfileUser((prev: any) =>
           prev && prev.userId === user.uid
-            ? { ...prev, [field]: value, ...(field === 'nameColor' ? { color: value } : {}) }
+            ? { ...prev, [field]: value, ...(field === 'nameColor' ? { color: value, nameColorChosen: true } : {}) }
             : prev
         );
       }
@@ -1805,6 +1904,7 @@ export default function App() {
           coverUrl: data.coverUrl || '',
           profileSongUrl: data.profileSongUrl || '',
           nameColor: data.nameColor || '#2563eb',
+          nameColorChosen: data.nameColorChosen === true,
           nameStyle: data.nameStyle || undefined,
           profileBgColor: data.profileBgColor || '#ffffff',
           joinedDate: data.joinedDate || '',
@@ -2049,6 +2149,7 @@ export default function App() {
               displayName: d.displayName || d.userName || d.name || '',
               role: String(d.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(d.role),
               nameColor: d.nameColor || '#2563eb',
+              nameColorChosen: d.nameColorChosen === true,
               nameStyle: d.nameStyle || undefined,
               profileBgColor: d.profileBgColor || '#ffffff',
               avatarUrl: d.avatarUrl || '',
@@ -3116,6 +3217,7 @@ export default function App() {
       coverUrl: uData.coverUrl || '',
       profileSongUrl: uData.profileSongUrl || '',
       nameColor: uData.nameColor || '#2563eb',
+      nameColorChosen: uData.nameColorChosen === true,
       nameStyle: uData.nameStyle || 'normal',
       profileBgColor: uData.profileBgColor || '#ffffff'
     };
@@ -3148,6 +3250,7 @@ export default function App() {
             coverUrl: data.coverUrl || fetchedData.coverUrl,
             profileSongUrl: data.profileSongUrl || fetchedData.profileSongUrl || '',
             nameColor: data.nameColor || fetchedData.nameColor,
+            nameColorChosen: data.nameColorChosen === true || fetchedData.nameColorChosen === true,
             nameStyle: data.nameStyle || fetchedData.nameStyle,
             profileBgColor: data.profileBgColor || fetchedData.profileBgColor
           };
@@ -3206,6 +3309,7 @@ export default function App() {
           coverUrl: data.coverUrl || '',
           profileSongUrl: data.profileSongUrl || '',
           nameColor: data.nameColor || '',
+          nameColorChosen: data.nameColorChosen === true,
           nameStyle: data.nameStyle || undefined,
           profileBgColor: data.profileBgColor || ''
         };
@@ -3486,9 +3590,9 @@ export default function App() {
   const getOnlineNameParts = (profileUser: any) => {
     const name = String(profileUser?.name || 'مستخدم').trim();
     const country = getCountryLabel(profileUser);
-    const flag = country ? String(profileUser?.flag || '').trim() : '';
+    const flag = country ? (String(profileUser?.flag || '').trim() || getCountryFlag(country)) : '';
     const tag = getRoleTag(profileUser);
-    return { name, flag, tag };
+    return { name, flag, country, tag };
   };
 
   // تخصيص الوسائط الشخصية (الصورة/الغلاف/الأغنية) متاح فقط لصاحب الموقع
@@ -3531,7 +3635,7 @@ export default function App() {
     const prof: any = liveUserProfiles[peerId] || {};
     const shownName = prof.displayName || prof.userName || prof.name || fallback || 'مستخدم';
     const styled = canDisplayProfileCustomization(prof);
-    const sp: any = styled ? getNameStyleProps(prof.nameStyle || 'normal', prof.nameColor || '#2563eb') : { color: plainColor };
+    const sp: any = styled ? getNameStyleProps(prof.nameStyle || 'normal', prof.nameColor || '#2563eb') : (hasPlainNameColor(prof) ? { color: prof.nameColor } : { color: plainColor });
     return <span style={{ fontSize: size, fontWeight: 700, display: 'inline-block', maxWidth: '100%', whiteSpace: 'nowrap', ...sp }}>{shownName}</span>;
   };
   const renderPrivateAvatar = (peerId: string, size: number, fallbackUrl?: string) => {
@@ -4015,12 +4119,15 @@ export default function App() {
                   const liveProfile = (isJoinMsg && joinUid && liveUserProfiles[joinUid]) || liveUserProfiles[m.userId] || liveUserProfiles[m.uid] || liveUserProfiles[m.senderId] || liveUserProfiles[m.authorId] || liveUserProfiles[m.senderUid] || {};
                   const displayMessage = { ...m, ...liveProfile, userId: (isJoinMsg && joinUid) ? joinUid : (m.userId || m.uid || m.senderId || m.authorId || m.senderUid), name: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), user: liveProfile.displayName || liveProfile.userName || liveProfile.name || (isJoinMsg ? joinName : m.user), role: normalizeRole(liveProfile.role || (isJoinMsg ? joinRoleRaw : m.role)), color: liveProfile.nameColor || (isJoinMsg ? undefined : m.color), nameColor: liveProfile.nameColor || m.nameColor, nameStyle: liveProfile.nameStyle || m.nameStyle || 'normal', profileBgColor: liveProfile.profileBgColor || m.profileBgColor, avatarUrl: liveProfile.avatarUrl || m.avatarUrl };
                   const mCanCustomize = canDisplayProfileCustomization(displayMessage);
+                  const mPlainColor = hasPlainNameColor(displayMessage);
                   const effectiveNameColor = displayMessage.nameColor || displayMessage.color || '#2563eb';
                   const effectiveNameStyle = displayMessage.nameStyle || 'normal';
                   // Use the saved profile background color consistently as the role-name box color; use the selected decoration everywhere.
                   const styleProps = mCanCustomize
                     ? getNameStyleProps(effectiveNameStyle, effectiveNameColor)
-                    : { color: '#111827', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                    : (mPlainColor
+                      ? { color: effectiveNameColor, fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' }
+                      : { color: '#111827', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' });
                   const hasCustomBg = mCanCustomize && !!displayMessage.profileBgColor;
 
                   if (isJoinMsg && mCanCustomize) {
@@ -4048,7 +4155,7 @@ export default function App() {
                       const pp = liveUserProfiles[realUid] || {};
                       const person = { ...pp, userId: realUid, user: pp.displayName || pp.userName || pp.name || name, name: pp.displayName || pp.userName || pp.name || name, role: normalizeRole(pp.role), nameColor: pp.nameColor, nameStyle: pp.nameStyle || 'normal', profileBgColor: pp.profileBgColor, avatarUrl: pp.avatarUrl };
                       const custom = canDisplayProfileCustomization(person);
-                      const sp = custom ? getNameStyleProps(person.nameStyle, person.nameColor || pp.color || '#2563eb') : { color: '#111827', fontWeight: 'bold', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                      const sp = custom ? getNameStyleProps(person.nameStyle, person.nameColor || pp.color || '#2563eb') : { color: hasPlainNameColor(person) ? person.nameColor : '#111827', fontWeight: 'bold', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
                       return { person, custom, sp };
                     };
                     if (aName) {
@@ -4104,7 +4211,7 @@ export default function App() {
                               fontSize: '12px',
                               fontWeight: 'bold',
                               background: 'transparent',
-                              color: mCanCustomize ? effectiveNameColor : '#111827',
+                              color: (mCanCustomize || mPlainColor) ? effectiveNameColor : '#111827',
                               padding: 0,
                               border: 'none',
                               boxShadow: 'none',
@@ -4174,7 +4281,7 @@ export default function App() {
                             fontWeight: 'bold',
                             // Show the selected profile background as a box around the name in public chat.
                             background: hasCustomBg ? displayMessage.profileBgColor : 'transparent',
-                            color: mCanCustomize ? effectiveNameColor : '#111827',
+                            color: (mCanCustomize || mPlainColor) ? effectiveNameColor : '#111827',
                             padding: hasCustomBg ? '3px 8px' : 0,
                             borderRadius: hasCustomBg ? '4px' : 0,
                             boxShadow: 'none',
@@ -4926,9 +5033,10 @@ export default function App() {
                 const uCanCustomize = canDisplayProfileCustomization(liveU);
                 const uStyleColor = liveU.nameColor || liveU.color || '#2563eb';
                 const uStyleKind = liveU.nameStyle || 'normal';
+                const uPlainColor = hasPlainNameColor(liveU);
                 const uStyleProps = uCanCustomize
                   ? getNameStyleProps(uStyleKind, uStyleColor)
-                  : { color: '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                  : { color: uPlainColor ? uStyleColor : '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
                 return (
                   <div 
                     key={u.id} 
@@ -4954,13 +5062,13 @@ export default function App() {
                       {(() => { const parts = getOnlineNameParts(liveU); return (
                         <>
                           <div style={{ flex:1, minWidth:0, display:'flex', alignItems:'center', justifyContent:'flex-start', direction:'rtl', whiteSpace:'nowrap' }}>
-                            <span style={{ fontSize:'16px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.15px', lineHeight:1.3, backgroundColor:'transparent', color:uCanCustomize ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
+                            <span style={{ fontSize:'16px', fontWeight:uCanCustomize ? 800 : 600, letterSpacing:'.15px', lineHeight:1.3, backgroundColor:'transparent', color:(uCanCustomize || uPlainColor) ? uStyleColor : '#111827', padding:'2px 3px', borderRadius:0, border:'none', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', textAlign:'right', display:'inline-flex', alignItems:'center', transition:'color 0.2s ease' }}>
                               <span style={uStyleProps}>{parts.name}</span>
                             </span>
                           </div>
                           {(parts.flag || parts.tag) && (
                             <div style={{ position:'absolute', left:'10px', top:'50%', transform:'translateY(-50%)', paddingLeft:'0px', paddingRight:'0px', display:'inline-flex', alignItems:'center', gap:'10px', direction:'ltr', unicodeBidi:'isolate', flexShrink:0 }}>
-                              {parts.flag && <span style={{ display:'inline-flex', alignItems:'center' }}>{parts.flag}</span>}
+                              {parts.flag && <span style={{ display:'inline-flex', alignItems:'center' }}><CircleFlag flag={parts.flag} country={parts.country} size={26} /></span>}
                               {parts.tag && <span style={{ display:'inline-flex', alignItems:'center' }}>{parts.tag}</span>}
                             </div>
                           )}
@@ -5079,6 +5187,22 @@ export default function App() {
                     </div>
                   </div>
                 </>}
+                {!hasRankForCustomization && (
+                  <div style={{color:'#159db9',fontWeight:700}}>
+                    لون الاسم
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
+                      <div style={{width:34,height:34,borderRadius:8,background:nameColor,border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <input type="color" aria-label="اختيار أي لون" value={/^#[0-9a-f]{6}$/i.test(nameColor) ? nameColor : '#2563eb'} onChange={(e)=>applyNameColor(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>يتلوّن اسمك فقط</span>
+                      <button type="button" onClick={()=>{setNameColor('#2563eb');void saveSettingToFirebase('nameColorChosen', false);}} style={{marginRight:'auto',padding:'5px 10px',border:'1px solid #cbd5e1',borderRadius:6,background:'#fff',color:'#475569',fontSize:11,cursor:'pointer'}}>إلغاء اللون</button>
+                    </div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
+                      {NAME_COLOR_PALETTE.map(c => (
+                        <button key={'plain'+c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {hasRankForCustomization && <>
                   <div style={{color:'#159db9',fontWeight:700}}>
                     لون الاسم
@@ -5241,7 +5365,7 @@ export default function App() {
                   padding:0,
                   borderRadius:0,
                   backgroundColor:'transparent',
-                  color: canDisplayProfileCustomization(selectedProfileUser) ? (liveUserProfiles[selectedProfileUser.userId]?.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb') : '#000000'
+                  color: (canDisplayProfileCustomization(selectedProfileUser) || hasPlainNameColor({ ...selectedProfileUser, ...(liveUserProfiles[selectedProfileUser.userId] || {}) })) ? (liveUserProfiles[selectedProfileUser.userId]?.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb') : '#000000'
                 }}>
                   <span style={{
                     ...(() => {
@@ -5251,7 +5375,9 @@ export default function App() {
                         ? ((liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal') === 'normal'
                           ? { color: liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb' }
                           : getNameStyleProps(liveProfile.nameStyle || selectedProfileUser.nameStyle || 'normal', liveProfile.nameColor || selectedProfileUser.nameColor || selectedProfileUser.color || '#2563eb'))
-                        : { color: '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' };
+                        : (hasPlainNameColor({ ...profileForStyle, ...liveProfile })
+                          ? { color: liveProfile.nameColor || selectedProfileUser.nameColor, fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' }
+                          : { color: '#000000', fontWeight: 'normal', textShadow: 'none', background: 'none', WebkitTextFillColor: 'currentColor', filter: 'none' });
                     })()
                   }}>
                     {liveUserProfiles[selectedProfileUser.userId]?.displayName || liveUserProfiles[selectedProfileUser.userId]?.userName || liveUserProfiles[selectedProfileUser.userId]?.name || selectedProfileUser.name}
