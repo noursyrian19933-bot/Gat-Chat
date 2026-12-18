@@ -10,6 +10,11 @@ import {
   onAuthStateChanged,
   updateProfile,
   sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  updatePassword,
+  verifyBeforeUpdateEmail,
+  deleteUser,
   User 
 } from 'firebase/auth';
 import { 
@@ -868,6 +873,54 @@ const RankBadge = ({ rank, size = 20 }: { rank: string; size?: number }) => (
   </span>
 );
 
+// ===== مكوّنات نافذة الملف الشخصي / الخيارات (قائمة منسدلة + مفتاح تشغيل) =====
+const SettingsSwitch = ({ checked, onChange }: { checked: boolean; onChange: (c: boolean) => void }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    style={{ position: 'relative', width: 58, height: 32, borderRadius: 16, border: 0, padding: 0, cursor: 'pointer', background: checked ? '#06a9d9' : '#e4e4e4', flexShrink: 0, transition: 'background .2s', boxShadow: checked ? 'none' : 'inset 0 1px 2px rgba(0,0,0,.08)' }}
+  >
+    <span style={{ position: 'absolute', top: 3, left: checked ? 3 : 29, width: 26, height: 26, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.3)', transition: 'left .2s' }} />
+  </button>
+);
+
+const SettingsSelect = ({ value, options, onChange, renderLeading }: { value: string; options: string[]; onChange: (v: string) => void; renderLeading?: (o: string) => React.ReactNode }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position: 'relative', width: '100%' }}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        style={{ width: '100%', height: 50, border: 0, borderRadius: 14, background: '#f3f3f3', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', color: '#222', fontSize: 16 }}
+      >
+        {renderLeading ? renderLeading(value) : null}
+        <span style={{ flex: 1, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" style={{ transform: open ? 'rotate(180deg)' : 'none', flexShrink: 0, transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" fill="none" stroke="#777" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && (
+        <>
+          <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 30 }} />
+          <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, minWidth: '100%', width: 'max-content', maxWidth: '78vw', maxHeight: 260, overflowY: 'auto', background: '#fff', borderRadius: 16, boxShadow: '0 6px 22px rgba(0,0,0,.22)', zIndex: 31, padding: 6, direction: 'rtl' }}>
+            {options.map(o => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => { onChange(o); setOpen(false); }}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px', border: 0, borderRadius: 12, background: o === value ? '#e0f2fb' : 'transparent', color: o === value ? '#0aa9d4' : '#222', fontSize: 16, textAlign: 'right', cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                {renderLeading ? renderLeading(o) : null}
+                <span>{o}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 export default function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [loading, setLoading] = useState(true);
@@ -1072,7 +1125,7 @@ export default function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'info' | 'friends' | 'ignore' | 'options' | 'more'>('info');
+  const [settingsTab, setSettingsTab] = useState<'info' | 'friends' | 'ignore' | 'options' | 'more' | 'look' | 'edit'>('info');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
@@ -1115,6 +1168,21 @@ export default function App() {
   const [autoOpenUnreadSetting, setAutoOpenUnreadSetting] = useState('إيقاف');
   const [chatLanguageSetting, setChatLanguageSetting] = useState('Arabic');
   const [timezoneSetting, setTimezoneSetting] = useState('Asia/Amman');
+  const [muteUnwantedSetting, setMuteUnwantedSetting] = useState('إيقاف');
+  const [chatSoundsSetting, setChatSoundsSetting] = useState('إيقاف');
+  const [privateSoundsSetting, setPrivateSoundsSetting] = useState('إيقاف');
+  const [notifSoundsSetting, setNotifSoundsSetting] = useState('إيقاف');
+  const [mentionSoundSetting, setMentionSoundSetting] = useState('إيقاف');
+  const [profileStatus, setProfileStatus] = useState('');
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [moreAction, setMoreAction] = useState<null | 'email' | 'password' | 'delete'>(null);
+  const [acctNewEmail, setAcctNewEmail] = useState('');
+  const [acctCurPass, setAcctCurPass] = useState('');
+  const [acctNewPass, setAcctNewPass] = useState('');
+  const [acctNewPass2, setAcctNewPass2] = useState('');
+  const [acctBusy, setAcctBusy] = useState(false);
+  const [acctErr, setAcctErr] = useState('');
+  const [acctMsg, setAcctMsg] = useState('');
   const [currentFlag, setCurrentFlag] = useState('🇯🇴');
   const [nameColor, setNameColor] = useState('#2563eb');
   const [nameStyle, setNameStyle] = useState('normal'); 
@@ -1409,6 +1477,12 @@ export default function App() {
       if (data.autoOpenUnreadSetting) setAutoOpenUnreadSetting(data.autoOpenUnreadSetting);
       if (data.chatLanguageSetting) setChatLanguageSetting(data.chatLanguageSetting);
       if (data.timezoneSetting) setTimezoneSetting(data.timezoneSetting);
+      if (data.muteUnwantedSetting) setMuteUnwantedSetting(data.muteUnwantedSetting);
+      if (data.chatSoundsSetting) setChatSoundsSetting(data.chatSoundsSetting);
+      if (data.privateSoundsSetting) setPrivateSoundsSetting(data.privateSoundsSetting);
+      if (data.notifSoundsSetting) setNotifSoundsSetting(data.notifSoundsSetting);
+      if (data.mentionSoundSetting) setMentionSoundSetting(data.mentionSoundSetting);
+      if (typeof data.profileStatus === 'string') setProfileStatus(data.profileStatus);
       if (data.country) {
         setProfileCountry(data.country);
         setCurrentFlag(getCountryFlag(data.country));
@@ -1653,6 +1727,74 @@ export default function App() {
       setFriendsList(prev => [...prev, ...snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }))]);
       setHasMoreFriends(snap.docs.length === 20);
     } finally { setLoadingMoreFriends(false); }
+  };
+
+  // ===== إدارة الحساب (تعديل البريد / تغيير الباسوورد / حذف العضوية) =====
+  const reauthCurrentUser = async (pwd: string) => {
+    const cu = auth.currentUser;
+    if (!cu || !cu.email) throw new Error('no-email-user');
+    if (!pwd) throw new Error('empty-password');
+    await reauthenticateWithCredential(cu, EmailAuthProvider.credential(cu.email, pwd));
+  };
+  const accountErrorText = (e: any): string => {
+    const code = String(e?.code || e?.message || '');
+    if (code.includes('empty-password')) return 'أدخل كلمة المرور الحالية.';
+    if (code.includes('wrong-password') || code.includes('invalid-credential') || code.includes('invalid-login')) return 'كلمة المرور الحالية غير صحيحة.';
+    if (code.includes('weak-password')) return 'كلمة المرور الجديدة ضعيفة (6 أحرف على الأقل).';
+    if (code.includes('invalid-email')) return 'البريد الإلكتروني غير صالح.';
+    if (code.includes('email-already-in-use')) return 'هذا البريد مستخدم لحساب آخر.';
+    if (code.includes('too-many-requests')) return 'محاولات كثيرة، حاول لاحقاً.';
+    if (code.includes('requires-recent-login')) return 'سجّل الخروج ثم الدخول مجدداً وأعد المحاولة.';
+    if (code.includes('no-email-user')) return 'هذه الميزة للحسابات المسجلة بالبريد فقط.';
+    return 'تعذر تنفيذ العملية، حاول مرة أخرى.';
+  };
+  const handleChangeEmail = async () => {
+    if (!auth.currentUser || acctBusy) return;
+    setAcctErr(''); setAcctMsg('');
+    if (isOwner) { setAcctErr('لا يمكن تغيير بريد صاحب الموقع من هنا.'); return; }
+    const newMail = acctNewEmail.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(newMail)) { setAcctErr('اكتب بريداً إلكترونياً صحيحاً.'); return; }
+    setAcctBusy(true);
+    try {
+      await reauthCurrentUser(acctCurPass);
+      await verifyBeforeUpdateEmail(auth.currentUser, newMail);
+      setAcctMsg('تم إرسال رابط التأكيد إلى البريد الجديد. بعد تأكيده سجّل الدخول به.');
+      setAcctCurPass('');
+    } catch (e) { console.error(e); setAcctErr(accountErrorText(e)); }
+    setAcctBusy(false);
+  };
+  const handleChangePassword = async () => {
+    if (!auth.currentUser || acctBusy) return;
+    setAcctErr(''); setAcctMsg('');
+    if (acctNewPass.length < 6) { setAcctErr('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.'); return; }
+    if (acctNewPass !== acctNewPass2) { setAcctErr('تأكيد كلمة المرور غير مطابق.'); return; }
+    setAcctBusy(true);
+    try {
+      await reauthCurrentUser(acctCurPass);
+      await updatePassword(auth.currentUser, acctNewPass);
+      setAcctMsg('تم تغيير كلمة المرور بنجاح.');
+      setAcctCurPass(''); setAcctNewPass(''); setAcctNewPass2('');
+    } catch (e) { console.error(e); setAcctErr(accountErrorText(e)); }
+    setAcctBusy(false);
+  };
+  const handleDeleteAccount = async () => {
+    if (!auth.currentUser || !user || acctBusy) return;
+    setAcctErr(''); setAcctMsg('');
+    if (isOwner) { setAcctErr('لا يمكن حذف عضوية صاحب الموقع.'); return; }
+    if (!window.confirm('هل أنت متأكد من حذف عضويتك نهائياً؟')) return;
+    setAcctBusy(true);
+    try {
+      await reauthCurrentUser(acctCurPass);
+      const uid = user.uid;
+      try { await deleteDoc(doc(db, 'users', uid)); } catch (e) { console.warn(e); }
+      try { await deleteDoc(doc(db, 'room_presence', uid)); } catch (e) { console.warn(e); }
+      try { await set(ref(rdb, `presence/${uid}`), null); } catch (e) { console.warn(e); }
+      await deleteUser(auth.currentUser);
+      localStorage.clear();
+      window.location.reload();
+      return;
+    } catch (e) { console.error(e); setAcctErr(accountErrorText(e)); }
+    setAcctBusy(false);
   };
 
   const saveSettingToFirebase = async (field: string, value: any) => {
@@ -2799,6 +2941,17 @@ export default function App() {
     const chatId = [user.uid, activePrivateChat.peerId].sort().join('_');
     const { senderName } = getSenderInfo();
     const preview = mediaType === 'image' ? '📷 صورة' : '🎙 رسالة صوتية';
+    if (mediaType === 'image') {
+      try {
+        const peerImgSnap = await getDoc(doc(db, 'users', activePrivateChat.peerId));
+        const imgSetting = peerImgSnap.exists() ? (peerImgSnap.data().privateImagesSetting || 'الجميع') : 'الجميع';
+        const isPeerFriend = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === activePrivateChat.peerId);
+        if (imgSetting === 'أنا فقط' || (imgSetting === 'الأصدقاء فقط' && !isPeerFriend)) {
+          setErrorMessage('🔒 هذا المستخدم لا يستقبل صوراً في الخاص منك.');
+          return;
+        }
+      } catch (e) { console.warn(e); }
+    }
     try {
       await addDoc(collection(db, 'private_messages', chatId, 'messages'), {
         senderId: user.uid, senderName, text: '', mediaType, mediaData, mediaName,
@@ -2861,6 +3014,10 @@ export default function App() {
       const peerData = peerSnap.exists() ? peerSnap.data() : {};
       const peerPrivateSetting = peerData.privateChatSetting || 'تشغيل';
       const isFriend = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === peerId);
+      if (peerPrivateSetting === 'عضو' && user.isAnonymous) {
+        setErrorMessage('🔒 المحادثة الخاصة متاحة للأعضاء المسجلين فقط.');
+        return;
+      }
       if (peerPrivateSetting === 'الأصدقاء فقط' && !isFriend) {
         setErrorMessage('🔒 المحادثة الخاصة متاحة للأصدقاء فقط.');
         return;
@@ -3266,17 +3423,18 @@ export default function App() {
     }
   };
 
-  const handleUpdateUserName = async (requestedName?: string) => {
-    if (!selectedProfileUser) return;
-    const targetUid = selectedProfileUser.userId;
-    const canRename = canRenameProfileUser(selectedProfileUser);
+  const handleUpdateUserName = async (requestedName?: string, targetOverride?: any) => {
+    const renameTarget = targetOverride || selectedProfileUser;
+    if (!renameTarget) return;
+    const targetUid = renameTarget.userId;
+    const canRename = canRenameProfileUser(renameTarget);
     if (!canRename) { alert('لا تملك صلاحية تغيير الأسماء'); return; }
     const cleanNewName = String(requestedName ?? editingUserName).trim();
     if (!cleanNewName) return;
     if (nameLen(cleanNewName) > MAX_NAME_LEN) { alert(`أقصى طول للاسم ${MAX_NAME_LEN} حرفاً`); return; }
     if (await isDisplayNameTaken(cleanNewName, targetUid)) { alert('الاسم مستخدم'); return; }
     
-    const targetEmail = String(selectedProfileUser.email || '').trim().toLowerCase();
+    const targetEmail = String(renameTarget.email || '').trim().toLowerCase();
     const ownerEmail = ADMIN_EMAIL.trim().toLowerCase();
     const isTargetOwner = targetEmail === ownerEmail;
     const isCurrentOwner = user && (user.email || '').trim().toLowerCase() === ownerEmail;
@@ -3412,6 +3570,7 @@ export default function App() {
       friendsVisibilitySetting: uData.friendsVisibilitySetting || 'الجميع',
       pointsVisibilitySetting: uData.pointsVisibilitySetting || 'الجميع',
       privateChatSetting: uData.privateChatSetting || 'تشغيل',
+      friendRequestsSetting: uData.friendRequestsSetting || 'تشغيل',
       email: userEmail,
       avatarUrl: uData.avatarUrl || '',
       coverUrl: uData.coverUrl || '',
@@ -3445,6 +3604,7 @@ export default function App() {
             friendsVisibilitySetting: data.friendsVisibilitySetting || fetchedData.friendsVisibilitySetting,
             pointsVisibilitySetting: data.pointsVisibilitySetting || fetchedData.pointsVisibilitySetting,
             privateChatSetting: data.privateChatSetting || fetchedData.privateChatSetting,
+            friendRequestsSetting: data.friendRequestsSetting || fetchedData.friendRequestsSetting,
             email: data.email || fetchedData.email || '',
             avatarUrl: data.avatarUrl || fetchedData.avatarUrl,
             coverUrl: data.coverUrl || fetchedData.coverUrl,
@@ -3505,6 +3665,7 @@ export default function App() {
           friendsVisibilitySetting: data.friendsVisibilitySetting || prev.friendsVisibilitySetting,
           pointsVisibilitySetting: data.pointsVisibilitySetting || prev.pointsVisibilitySetting,
           privateChatSetting: data.privateChatSetting || prev.privateChatSetting,
+          friendRequestsSetting: data.friendRequestsSetting || prev.friendRequestsSetting,
           avatarUrl: data.avatarUrl || '',
           coverUrl: data.coverUrl || '',
           profileSongUrl: data.profileSongUrl || '',
@@ -4316,6 +4477,7 @@ export default function App() {
               ) : (
                 messages.map((m, idx) => {
                   const isJoinMsg = m.userId === 'system' && typeof m.text === 'string' && m.text.includes('تم الانضمام');
+                  if (isJoinMsg && joinMessagesSetting === 'إيقاف') return null;
                   const joinMatch = isJoinMsg ? m.text.match(/^(.*?)\s*تم الانضمام\s*(?:\((.*?)\))?\s*$/) : null;
                   const joinName = joinMatch ? String(joinMatch[1] || '').trim() : '';
                   const joinRoleRaw = joinMatch ? joinMatch[2] : '';
@@ -5268,67 +5430,275 @@ export default function App() {
         </div>
       )}
 
-      {showSettingsModal && (
-        <div className="video-profile-backdrop" onClick={() => setShowSettingsModal(false)} style={{ position:'fixed', inset:0, backgroundColor:'rgba(0,0,0,0.65)', zIndex:110, display:'flex', justifyContent:'center', alignItems:'center', direction:'rtl', padding:'14px' }}>
-          <div onClick={(e)=>e.stopPropagation()} style={{ width:'100%', maxWidth:'664px', background:'#fff', borderRadius:'5px', overflow:'hidden', display:'flex', flexDirection:'column', boxShadow:'0 12px 32px rgba(0,0,0,.35)', maxHeight:'90dvh' }}>
-            <div style={{ position:'relative', height:'180px', background:'#003d43', color:'#fff', flexShrink:0 }}>
-              <button onClick={()=>setShowSettingsModal(false)} style={{position:'absolute',top:10,left:12,zIndex:4,border:0,background:'transparent',color:'#fff',fontSize:22,cursor:'pointer',lineHeight:1}}>✕</button>
-              <div style={{position:'absolute',top:18,right:20,width:120,height:120,borderRadius:5,overflow:'hidden',background:'#334155'}}>
-                {profileAvatar ? <img src={profileAvatar} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',fontSize:64}}>👤</div>}
-                {canEditAvatar && <div style={{position:'absolute',bottom:0,left:0,right:0,height:34,background:'rgba(0,0,0,.55)',display:'flex',alignItems:'center',justifyContent:'center',gap:10}}>
-                  <button onClick={()=>avatarInputRef.current?.click()} title={profileAvatar ? 'تغيير الصورة' : 'إضافة صورة'} style={{border:0,background:'transparent',color:'#fff',fontSize:18,cursor:'pointer'}}>📷</button>
-                  {profileAvatar && <button onClick={handleDeleteAvatar} title="حذف الصورة" style={{border:0,background:'transparent',color:'#fff',fontSize:18,cursor:'pointer'}}>🗑️</button>}
-                </div>}
+      {showSettingsModal && (() => {
+        const BLUE = '#0aa9d4';
+        const tabsList: [string, string][] = [['info', 'معلوماتي'], ['options', 'خيارات'], ['look', 'المظهر'], ['friends', 'الأصدقاء'], ['ignore', 'تجاهل'], ['more', 'المزيد'], ['edit', 'تعديل']];
+        const myName = user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر';
+        const selfRankKey = isOwner ? 'Site Owner' : normalizeRole(currentUserRole);
+        const rankNames: Record<string, string> = { 'Site Owner': 'صاحب الموقع', 'Owner': 'Owner', 'Super Admin': 'سوبر أدمن', 'Admin': 'أدمن', 'Premium': 'عضو مميز', 'Member': 'عضو', 'Guest': 'زائر' };
+        const rankText = user?.isAnonymous ? 'زائر' : (rankNames[selfRankKey] || 'عضو');
+        const selfLevel = getMemberLevelInfo(viewerLive.points, viewerLive.levelUnlocked10 === true).level;
+        const selfTarget: any = user ? { userId: user.uid, email: user.email || '', role: currentUserRole } : null;
+        const canRenameSelf = Boolean(selfTarget && canRenameProfileUser(selfTarget));
+        const fieldLabel: React.CSSProperties = { color: '#777', fontSize: 15, margin: '14px 0 6px', textAlign: 'right' };
+        const sectionTitle: React.CSSProperties = { color: '#8a8a8a', fontSize: 15, margin: '22px 0 8px', textAlign: 'right' };
+        const rowS: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 62, borderBottom: '1px solid #e8e8e8' };
+        const rowLabel: React.CSSProperties = { color: '#222', fontSize: 16, flex: 1, textAlign: 'right' };
+        const isOn = (v: string) => v === 'تشغيل';
+        const setOpt = (field: string, setter: (v: string) => void, v: string) => { setter(v); void saveSettingToFirebase(field, v); };
+        const selectRow = (label: string, field: string, value: string, setter: (v: string) => void, options: string[]) => (
+          <div key={field} style={rowS}>
+            <span style={rowLabel}>{label}</span>
+            <div style={{ width: '44%', flexShrink: 0 }}><SettingsSelect value={value} options={options} onChange={(v) => setOpt(field, setter, v)} /></div>
+          </div>
+        );
+        const switchRow = (label: string, field: string, value: string, setter: (v: string) => void) => (
+          <div key={field} style={rowS}>
+            <span style={rowLabel}>{label}</span>
+            <SettingsSwitch checked={isOn(value)} onChange={(c) => setOpt(field, setter, c ? 'تشغيل' : 'إيقاف')} />
+          </div>
+        );
+        const soundRow = (label: string, field: string, value: string, setter: (v: string) => void) => (
+          <div key={field} style={rowS}>
+            <span style={rowLabel}>{label}</span>
+            <SettingsSwitch checked={isOn(value)} onChange={(c) => {
+              const nv = c ? 'تشغيل' : 'إيقاف';
+              setter(nv);
+              void saveSettingToFirebase(field, nv);
+              const cur: Record<string, string> = { chatSoundsSetting, privateSoundsSetting, notifSoundsSetting, mentionSoundSetting };
+              cur[field] = nv;
+              const legacy = Object.values(cur).some(isOn) ? 'تشغيل' : 'صامت';
+              setSoundSetting(legacy);
+              void saveSettingToFirebase('soundSetting', legacy);
+            }} />
+          </div>
+        );
+        const inputS: React.CSSProperties = { width: '100%', height: 48, border: 0, borderRadius: 12, background: '#f3f3f3', padding: '0 14px', fontSize: 15, boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none', marginBottom: 8 };
+        const panelBtn = (bg: string): React.CSSProperties => ({ width: '100%', height: 46, border: 0, borderRadius: 12, background: bg, color: '#fff', fontSize: 15, fontWeight: 700, cursor: acctBusy ? 'default' : 'pointer', opacity: acctBusy ? 0.6 : 1, fontFamily: 'inherit' });
+        const chevronL = <svg width="20" height="20" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="M15 5l-7 7 7 7" fill="none" stroke="#9a9a9a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+        const moreRow = (key: 'email' | 'password' | 'delete', icon: React.ReactNode, label: string, danger: boolean, panel: React.ReactNode) => (
+          <div key={key}>
+            <button type="button" onClick={() => { setAcctErr(''); setAcctMsg(''); setMoreAction(moreAction === key ? null : key); }} style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', height: 64, border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', direction: 'rtl', borderBottom: '1px solid #e8e8e8', padding: '0 4px' }}>
+              <span style={{ display: 'flex', width: 28, justifyContent: 'center' }}>{icon}</span>
+              <span style={{ flex: 1, textAlign: 'right', fontSize: 17, color: danger ? '#dc2626' : '#222' }}>{label}</span>
+              {chevronL}
+            </button>
+            {moreAction === key && <div style={{ padding: '14px 4px 6px' }}>
+              {panel}
+              {acctErr && <div style={{ color: '#dc2626', fontSize: 13, marginTop: 8, textAlign: 'right' }}>{acctErr}</div>}
+              {acctMsg && <div style={{ color: '#16a34a', fontSize: 13, marginTop: 8, textAlign: 'right' }}>{acctMsg}</div>}
+            </div>}
+          </div>
+        );
+        return (
+          <div className="video-profile-backdrop" onClick={() => setShowSettingsModal(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', zIndex: 110, display: 'flex', justifyContent: 'center', alignItems: 'stretch', direction: 'rtl', padding: 0 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: '664px', background: '#fff', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(0,0,0,.35)', height: '100dvh', maxHeight: '100dvh' }}>
+              <div style={{ position: 'relative', background: '#002630', color: '#fff', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '26px 12px 14px' }}>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowSettingsModal(false)} style={{ position: 'absolute', top: 14, left: 12, zIndex: 4, width: 34, height: 34, borderRadius: '50%', border: 0, background: '#00161d', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
+                </button>
+                <div style={{ position: 'relative', width: 80, height: 80 }}>
+                  <div style={{ width: 80, height: 80, borderRadius: '50%', overflow: 'hidden', border: '2px solid #fff', background: '#334155', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {profileAvatar ? <img src={profileAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 40 }}>👤</span>}
+                  </div>
+                  {canEditAvatar && (
+                    <button type="button" aria-label={profileAvatar ? 'تغيير الصورة' : 'إضافة صورة'} onClick={() => avatarInputRef.current?.click()} style={{ position: 'absolute', left: -10, bottom: -4, width: 32, height: 32, borderRadius: '50%', background: BLUE, border: '2px solid #fff', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 15, fontWeight: 600 }}>
+                  {!user?.isAnonymous && <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#6cb52d" /><path d="M6.5 12.5l4 4 7-8" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                  {hasRankForCustomization && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M6 3h12l4 6-10 12L2 9z" /><path d="M2 9h20M9 3l-2 6 5 12M15 3l2 6-5 12" /></svg>}
+                  <span>{rankText}</span>
+                  {!user?.isAnonymous && <span>{selfLevel}</span>}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, maxWidth: '100%' }}>
+                  <span {...(hasRankForCustomization ? crystalProps(myName) : {})} style={hasRankForCustomization ? { display: 'inline-block', ...getNameStyleProps(nameStyle || 'normal', nameColor), fontSize: 26, fontWeight: 800, letterSpacing: 3 } : { color: nameColor, fontSize: 26, fontWeight: 800, letterSpacing: 3 }}>{myName}</span>
+                  {canRenameSelf && (
+                    <button type="button" aria-label="تغيير الاسم" onClick={() => { const nn = window.prompt('اكتب الاسم الجديد', String(myName)); if (nn && nn.trim()) void handleUpdateUserName(nn, selfTarget); }} style={{ border: 0, background: 'transparent', padding: 2, cursor: 'pointer', display: 'flex' }}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, minHeight: 28, maxWidth: '100%' }}>
+                  {editingStatus ? (
+                    <input
+                      autoFocus
+                      value={profileStatus}
+                      maxLength={60}
+                      onChange={(e) => setProfileStatus(e.target.value)}
+                      onBlur={() => { setEditingStatus(false); const s = profileStatus.trim(); setProfileStatus(s); void saveSettingToFirebase('profileStatus', s); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                      style={{ background: 'transparent', border: 0, borderBottom: '1px solid rgba(255,255,255,.4)', color: '#fff', textAlign: 'center', fontSize: 15, outline: 'none', width: 230, fontFamily: 'inherit' }}
+                    />
+                  ) : (
+                    <>
+                      <span onClick={() => setEditingStatus(true)} style={{ fontStyle: 'italic', fontSize: 15, color: profileStatus ? '#d5e0e4' : '#8aa0a8', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profileStatus || 'ضع حالتك هنا'}</span>
+                      <button type="button" aria-label="تعديل الحالة" onClick={() => setEditingStatus(true)} style={{ border: 0, background: 'transparent', padding: 2, cursor: 'pointer', display: 'flex' }}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="#8a9aa0"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-              <div style={{position:'absolute',right:155,bottom:20,fontSize:15,fontWeight:700}}><span {...(hasRankForCustomization ? crystalProps(user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر') : {})} style={hasRankForCustomization ? { display:'inline-block', ...getNameStyleProps(nameStyle || 'normal', nameColor) } : undefined}>{user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر'}</span> <span style={{fontSize:20}}>✎</span></div>
-            </div>
 
-            <div style={{display:'flex',borderBottom:'1px solid #ddd',background:'#f5f5f5',direction:'rtl',flexShrink:0}}>
-              {[
-                ['info','معلوماتي'],['friends','الأصدقاء'],['ignore','تجاهل'],['options','خيارات'],['more','المزيد']
-              ].map(([key,label])=><button key={key} onClick={()=>setSettingsTab(key as any)} style={{flex:1,padding:'8px 4px',border:0,background:settingsTab===key?'#003d43':'#f5f5f5',color:settingsTab===key?'#fff':'#666',fontSize:12,cursor:'pointer'}}>{label}</button>)}
-            </div>
+              <div style={{ display: 'flex', borderBottom: '1px solid #e2e2e2', background: '#fff', direction: 'rtl', flexShrink: 0, overflowX: 'auto', padding: '0 10px', scrollbarWidth: 'none' as any }}>
+                {tabsList.map(([key, label]) => (
+                  <div key={key} onClick={() => { setSettingsTab(key as any); setMoreAction(null); }} style={{ padding: '0 14px', height: 46, display: 'flex', alignItems: 'center', fontSize: 16, whiteSpace: 'nowrap', cursor: 'pointer', flexShrink: 0, fontWeight: settingsTab === key ? 800 : 500, color: settingsTab === key ? '#222' : '#777', borderBottom: settingsTab === key ? `3px solid ${BLUE}` : '3px solid transparent', marginBottom: -1 }}>{label}</div>
+                ))}
+              </div>
 
-            <div style={{flex:1,overflowY:'auto',padding:'12px 24px',background:'#fff'}}>
-              {settingsTab==='info' && <>
-                {[
-                  ['تحديد العمر','profileAge',profileAge,setProfileAge,['عدم إظهار','18 سنة','20 سنة','25 سنة','30 سنة','34 سنة','40 سنة','50 سنة']],
-                  ['تحديد الجنس','profileGender',profileGender,setProfileGender,['غير محدد','ذكر','أنثى']],
-                  ['البلد','profileCountry',profileCountry,setProfileCountry,COUNTRIES_LIST],
-                  ['العلاقة','profileRelationship',profileRelationship,setProfileRelationship,['عدم إظهار','أعزب','متزوج','مرتبط','مطلق','أرمل']]
-                ].map(([label,field,value,setter,options]:any)=><div key={field} style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,alignItems:'center',marginBottom:10}}>
-                  <label style={{color:'#159db9',fontSize:12,fontWeight:700}}>{label}</label>
-                  <select value={value} onChange={(e)=>{setter(e.target.value);saveSettingToFirebase(field==='profileAge'?'age':field==='profileGender'?'gender':field==='profileCountry'?'country':'relationship',e.target.value)}} style={{width:'100%',height:38,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,padding:'0 10px',fontSize:12,color:'#666'}}>{options.map((o:string)=><option key={o} value={o}>{o}</option>)}</select>
-                </div>)}
-                <button onClick={()=>{saveSettingToFirebase('age',profileAge);saveSettingToFirebase('gender',profileGender);saveSettingToFirebase('country',profileCountry);saveSettingToFirebase('relationship',profileRelationship);setSuccessMessage('تم حفظ المعلومات');setTimeout(()=>setSuccessMessage(''),1800)}} style={{width:130,height:40,border:0,borderRadius:7,background:'#13acd0',color:'#fff',fontSize:14,cursor:'pointer',fontWeight:700}}>حفظ 💾</button>
-                {profileBio && <div style={{marginTop:12,color:'#777',fontSize:12}}>{profileBio}</div>}
-              </>}
+              <div style={{ flex: 1, overflowY: 'auto', background: '#fff' }}>
+                {settingsTab === 'info' && (
+                  <div style={{ padding: '4px 14px 28px' }}>
+                    {([
+                      ['تحديد العمر', 'age', profileAge, setProfileAge, ['عدم إظهار', '18 سنة', '20 سنة', '25 سنة', '30 سنة', '34 سنة', '40 سنة', '50 سنة']],
+                      ['تحديد الجنس', 'gender', profileGender, setProfileGender, ['غير محدد', 'ذكر', 'أنثى']],
+                      ['البلد', 'country', profileCountry, setProfileCountry, COUNTRIES_LIST],
+                      ['العلاقة', 'relationship', profileRelationship, setProfileRelationship, ['عدم إظهار', 'أعزب', 'متزوج', 'مرتبط', 'مطلق', 'أرمل']]
+                    ] as any[]).map(([label, field, value, setter, options]: any) => (
+                      <div key={field}>
+                        <div style={fieldLabel}>{label}</div>
+                        <SettingsSelect
+                          value={value}
+                          options={options}
+                          onChange={(v) => { setter(v); void saveSettingToFirebase(field, v); }}
+                          renderLeading={field === 'country' ? (o: string) => <CircleFlag country={o} flag={getCountryFlag(o)} size={28} /> : undefined}
+                        />
+                      </div>
+                    ))}
+                    <div style={fieldLabel}>معلوماتي</div>
+                    <textarea
+                      value={profileBio}
+                      maxLength={800}
+                      onChange={(e) => setProfileBio(e.target.value)}
+                      style={{ width: '100%', height: 150, border: 0, borderRadius: 16, background: '#f3f3f3', padding: 14, fontSize: 15, direction: 'rtl', resize: 'none', boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none' }}
+                    />
+                    <div style={{ textAlign: 'left', direction: 'ltr', color: '#8a8a8a', fontSize: 15, marginTop: 6 }}>{profileBio.length} / 800</div>
+                    <button type="button" onClick={() => { saveSettingToFirebase('age', profileAge); saveSettingToFirebase('gender', profileGender); saveSettingToFirebase('country', profileCountry); saveSettingToFirebase('relationship', profileRelationship); saveSettingToFirebase('bio', profileBio); setSuccessMessage('تم حفظ المعلومات'); setTimeout(() => setSuccessMessage(''), 1800); }} style={{ marginTop: 14, minWidth: 110, height: 46, padding: '0 28px', border: 0, borderRadius: 23, background: BLUE, color: '#fff', fontSize: 17, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>حفظ</button>
+                  </div>
+                )}
 
-              {settingsTab==='friends' && <div>
-                {filteredFriendsList.length===0 ? <div style={{textAlign:'center',padding:'35px 10px',color:'#aaa',fontSize:12}}>قائمة أصدقائك فارغة</div> : filteredFriendsList.map((f:any)=><div key={f.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'7px 4px',borderBottom:'1px solid #eee'}}><div style={{fontWeight:700}}>{f.name}</div><div style={{display:'flex',gap:6}}><button onClick={()=>openPrivateChatWithUser(f.friendUid,f.name)} style={{border:0,borderRadius:5,padding:'5px 9px',background:'#159db9',color:'#fff',cursor:'pointer'}}>خاص</button><button onClick={()=>handleRemoveFriend(f.friendUid)} style={{border:0,borderRadius:5,padding:'5px 9px',background:'#ef4444',color:'#fff',cursor:'pointer'}}>حذف</button></div></div>)}
-              </div>}
+                {settingsTab === 'options' && (
+                  <div style={{ padding: '0 14px 28px' }}>
+                    <div style={sectionTitle}>الخصوصية</div>
+                    {selectRow('دردشة خاصة', 'privateChatSetting', privateChatSetting, setPrivateChatSetting, ['تشغيل', 'عضو', 'الأصدقاء فقط', 'إيقاف'])}
+                    {selectRow('الذين يمكنهم إرسال صور خاصة', 'privateImagesSetting', privateImagesSetting, setPrivateImagesSetting, ['الجميع', 'الأصدقاء فقط', 'أنا فقط'])}
+                    {selectRow('من يمكنه رؤية أصدقائي', 'friendsVisibilitySetting', friendsVisibilitySetting, setFriendsVisibilitySetting, ['الجميع', 'الأصدقاء فقط', 'أنا فقط'])}
+                    {selectRow('من يمكنه رؤية نقاطي', 'pointsVisibilitySetting', pointsVisibilitySetting, setPointsVisibilitySetting, ['الجميع', 'الأصدقاء فقط', 'أنا فقط'])}
+                    {switchRow('طلبات الصداقة', 'friendRequestsSetting', friendRequestsSetting, setFriendRequestsSetting)}
+                    {switchRow('طلبات التحدث', 'talkRequestsSetting', talkRequestsSetting, setTalkRequestsSetting)}
 
-              {settingsTab==='ignore' && <div style={{textAlign:'center',padding:'35px 10px',color:'#aaa',fontSize:12}}><div style={{fontSize:52,marginBottom:10}}>🚫</div>قائمة التجاهل فارغة</div>}
+                    <div style={sectionTitle}>الدردشة</div>
+                    {switchRow('ظهور رسائل الانضمام', 'joinMessagesSetting', joinMessagesSetting, setJoinMessagesSetting)}
+                    {switchRow('كتم الرسائل غير المرغوبة', 'muteUnwantedSetting', muteUnwantedSetting, setMuteUnwantedSetting)}
+                    {switchRow('فتح الخاص تلقائيًا للرسائل غير المقروءة', 'autoOpenUnreadSetting', autoOpenUnreadSetting, setAutoOpenUnreadSetting)}
+                    {selectRow('الثيم', 'themeSetting', themeSetting, setThemeSetting, ['الثيم الافتراضي', 'فاتح', 'داكن'])}
 
-              {settingsTab==='options' && <div style={{display:'flex',flexDirection:'column',gap:16}}>
-                {[
-                  ['لغة الدردشة','chatLanguageSetting',chatLanguageSetting,setChatLanguageSetting,['Arabic','English']],
-                  ['منطقة التوقيت الزمني','timezoneSetting',timezoneSetting,setTimezoneSetting,['Asia/Amman','Asia/Damascus','UTC']],
-                  ['دردشة خاصة','privateChatSetting',privateChatSetting,setPrivateChatSetting,['تشغيل','الأصدقاء فقط','بطلب','إيقاف']],
-                  ['الذين يمكنهم إرسال صور خاصة','privateImagesSetting',privateImagesSetting,setPrivateImagesSetting,['الجميع','الأصدقاء فقط','أنا فقط']],
-                  ['طلبات الصداقة','friendRequestsSetting',friendRequestsSetting,setFriendRequestsSetting,['تشغيل','إيقاف']],
-                  ['طلبات التحدث','talkRequestsSetting',talkRequestsSetting,setTalkRequestsSetting,['تشغيل','إيقاف']],
-                  ['من يمكنه رؤية أصدقائي','friendsVisibilitySetting',friendsVisibilitySetting,setFriendsVisibilitySetting,['الجميع','الأصدقاء فقط','أنا فقط']],
-                  ['من يمكنه رؤية نقاطي','pointsVisibilitySetting',pointsVisibilitySetting,setPointsVisibilitySetting,['الجميع','الأصدقاء فقط','أنا فقط']],
-                  ['ظهور رسائل الانضمام','joinMessagesSetting',joinMessagesSetting,setJoinMessagesSetting,['تشغيل','إيقاف']],
-                  ['الأصوات','soundSetting',soundSetting,setSoundSetting,['صامت','تشغيل']],
-                  ['الثيم','themeSetting',themeSetting,setThemeSetting,['الثيم الافتراضي','فاتح','داكن']],
-                  ['فتح الخاص تلقائيًا للرسائل غير المقروءة','autoOpenUnreadSetting',autoOpenUnreadSetting,setAutoOpenUnreadSetting,['تشغيل','إيقاف']]
-                ].map(([label,field,value,setter,options]:any)=><div key={field} style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,alignItems:'center'}}><label style={{color:'#159db9',fontSize:12,fontWeight:700}}>{label}</label><select value={value} onChange={(e)=>{setter(e.target.value);saveSettingToFirebase(field,e.target.value)}} style={{height:38,border:'1px solid #ddd',background:'#f5f5f5',borderRadius:5,padding:'0 12px',fontSize:14,color:'#666'}}>{options.map((o:string)=><option key={o} value={o}>{o}</option>)}</select></div>)}
-                <button onClick={async()=>{await updateLastSeenOnExit();await signOut(auth);setShowSettingsModal(false);localStorage.clear();window.location.reload()}} style={{background:'#dc2626',color:'#fff',border:0,padding:'8px 10px',borderRadius:5,fontWeight:700,cursor:'pointer',fontSize:12}}>تسجيل الخروج 🚪</button>
-              </div>}
+                    <div style={sectionTitle}>الأصوات</div>
+                    {soundRow('أصوات الدردشة', 'chatSoundsSetting', chatSoundsSetting, setChatSoundsSetting)}
+                    {soundRow('أصوات الرسائل الخاصة', 'privateSoundsSetting', privateSoundsSetting, setPrivateSoundsSetting)}
+                    {soundRow('أصوات الإشعارات', 'notifSoundsSetting', notifSoundsSetting, setNotifSoundsSetting)}
+                    {soundRow('صوت ذكر اسمي', 'mentionSoundSetting', mentionSoundSetting, setMentionSoundSetting)}
 
-              {settingsTab==='more' && <div style={{display:'flex',flexDirection:'column',gap:8,fontSize:12}}>
+                    <div style={sectionTitle}>عام</div>
+                    {selectRow('لغة الدردشة', 'chatLanguageSetting', chatLanguageSetting, setChatLanguageSetting, ['Arabic', 'English'])}
+                    {selectRow('منطقة التوقيت الزمني', 'timezoneSetting', timezoneSetting, setTimezoneSetting, ['Asia/Amman', 'Asia/Damascus', 'UTC'])}
+                    <button onClick={async () => { await updateLastSeenOnExit(); await signOut(auth); setShowSettingsModal(false); localStorage.clear(); window.location.reload(); }} style={{ marginTop: 22, background: '#dc2626', color: '#fff', border: 0, padding: '10px 14px', borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: 14, fontFamily: 'inherit' }}>تسجيل الخروج 🚪</button>
+                  </div>
+                )}
+
+                {settingsTab === 'look' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, padding: '10px 14px 28px' }}>
+                    {hasRankForCustomization ? (
+                      <div style={{ padding: '14px', borderRadius: 12, background: '#f3f9fb', color: '#335', fontSize: 14, lineHeight: 1.8, textAlign: 'right' }}>
+                        تخصيصات الاسم واللون والخلفية والزخرفة والصور موجودة كلها في تبويب
+                        {' '}<button type="button" onClick={() => setSettingsTab('edit')} style={{ border: 0, background: 'transparent', color: BLUE, fontWeight: 800, cursor: 'pointer', fontSize: 14, padding: 0, fontFamily: 'inherit' }}>تعديل</button>.
+                      </div>
+                    ) : (
+                      <>
+                {!hasRankForCustomization && (
+                  <div style={{color:'#159db9',fontWeight:700}}>
+                    لون الاسم
+                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
+                      <div style={{width:34,height:34,borderRadius:8,background:nameColor,border:'2px solid #cbd5e1',flexShrink:0}} />
+                      <input type="color" aria-label="اختيار أي لون" value={/^#[0-9a-f]{6}$/i.test(nameColor) ? nameColor : '#2563eb'} onChange={(e)=>applyNameColor(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
+                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>يتلوّن اسمك فقط</span>
+                      <button type="button" onClick={()=>{setNameColor('#2563eb');void saveSettingToFirebase('nameColorChosen', false);}} style={{marginRight:'auto',padding:'5px 10px',border:'1px solid #cbd5e1',borderRadius:6,background:'#fff',color:'#475569',fontSize:11,cursor:'pointer'}}>إلغاء اللون</button>
+                    </div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
+                      {NAME_COLOR_PALETTE.map(c => (
+                        <button key={'plain'+c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {settingsTab === 'friends' && (
+                  <div style={{ padding: '10px 14px 28px' }}>
+                    {filteredFriendsList.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '60px 10px', color: '#9a9a9a', fontSize: 18 }}>
+                        <svg width="56" height="56" viewBox="0 0 24 24" fill="#d6d6d6" style={{ marginBottom: 14 }}><circle cx="12" cy="8" r="4.2" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+                        <div>قائمة أصدقائك فارغة</div>
+                      </div>
+                    ) : filteredFriendsList.map((f: any) => (
+                      <div key={f.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 4px', borderBottom: '1px solid #eee' }}>
+                        <div style={{ fontWeight: 700, fontSize: 15 }}>{f.name}</div>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button onClick={() => openPrivateChatWithUser(f.friendUid, f.name)} style={{ border: 0, borderRadius: 8, padding: '7px 12px', background: '#159db9', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>خاص</button>
+                          <button onClick={() => handleRemoveFriend(f.friendUid)} style={{ border: 0, borderRadius: 8, padding: '7px 12px', background: '#ef4444', color: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>حذف</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {settingsTab === 'ignore' && (
+                  <div style={{ textAlign: 'center', padding: '60px 10px', color: '#9a9a9a', fontSize: 18 }}>
+                    <div style={{ fontSize: 52, marginBottom: 10 }}>🚫</div>قائمة التجاهل فارغة
+                  </div>
+                )}
+
+                {settingsTab === 'more' && (
+                  <div style={{ padding: '6px 14px 28px' }}>
+                    {user?.isAnonymous ? (
+                      <div style={{ textAlign: 'center', padding: '50px 10px', color: '#9a9a9a', fontSize: 16 }}>هذه الخيارات متاحة للأعضاء المسجلين فقط</div>
+                    ) : (
+                      <>
+                        {moreRow('email', <svg width="26" height="26" viewBox="0 0 24 24" fill="#777"><path d="M3 5h18a1 1 0 0 1 1 1v.5l-10 6.5L2 6.5V6a1 1 0 0 1 1-1zm-1 4l10 6.5L22 9v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9z" /></svg>, 'تعديل البريد الإلكتروني', false, (
+                          <>
+                            <input type="email" dir="ltr" placeholder="البريد الإلكتروني الجديد" value={acctNewEmail} onChange={(e) => setAcctNewEmail(e.target.value)} style={inputS} />
+                            <input type="password" dir="ltr" placeholder="كلمة المرور الحالية" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
+                            <button type="button" disabled={acctBusy} onClick={() => void handleChangeEmail()} style={panelBtn(BLUE)}>{acctBusy ? 'جارٍ الإرسال...' : 'إرسال رابط التأكيد'}</button>
+                          </>
+                        ))}
+                        {moreRow('password', <svg width="26" height="26" viewBox="0 0 24 24" fill="#777"><path d="M14.5 2a6.5 6.5 0 0 0-6.2 8.4L2 16.7V22h5.3v-2.2H9.5v-2.2h2.2l2.2-2.2A6.5 6.5 0 1 0 14.5 2zm2.2 3.3a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z" /></svg>, 'تغيير الباسوورد', false, (
+                          <>
+                            <input type="password" dir="ltr" placeholder="كلمة المرور الحالية" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
+                            <input type="password" dir="ltr" placeholder="كلمة المرور الجديدة" value={acctNewPass} onChange={(e) => setAcctNewPass(e.target.value)} style={inputS} />
+                            <input type="password" dir="ltr" placeholder="تأكيد كلمة المرور الجديدة" value={acctNewPass2} onChange={(e) => setAcctNewPass2(e.target.value)} style={inputS} />
+                            <button type="button" disabled={acctBusy} onClick={() => void handleChangePassword()} style={panelBtn(BLUE)}>{acctBusy ? 'جارٍ التغيير...' : 'تغيير الباسوورد'}</button>
+                          </>
+                        ))}
+                        {moreRow('delete', <svg width="26" height="26" viewBox="0 0 24 24" fill="#e53935"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM5 9h14l-1 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 9z" /></svg>, 'حذف عضوية', true, (
+                          <>
+                            <div style={{ color: '#b91c1c', fontSize: 13, lineHeight: 1.7, marginBottom: 10, textAlign: 'right' }}>تحذير: سيتم حذف عضويتك وبياناتك نهائياً ولا يمكن التراجع عن ذلك.</div>
+                            <input type="password" dir="ltr" placeholder="أدخل كلمة المرور للتأكيد" value={acctCurPass} onChange={(e) => setAcctCurPass(e.target.value)} style={inputS} />
+                            <button type="button" disabled={acctBusy} onClick={() => void handleDeleteAccount()} style={panelBtn('#dc2626')}>{acctBusy ? 'جارٍ الحذف...' : 'حذف عضويتي نهائياً'}</button>
+                          </>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {settingsTab === 'edit' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, padding: '6px 14px 28px' }}>
                 {canEditAvatar && <>
                   <div style={{padding:'7px 0',borderBottom:'1px solid #ddd'}}>
                     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
@@ -5371,22 +5741,11 @@ export default function App() {
                     </div>
                   </div>
                 </>}
-                {!hasRankForCustomization && (
-                  <div style={{color:'#159db9',fontWeight:700}}>
-                    لون الاسم
-                    <div style={{display:'flex',alignItems:'center',gap:8,marginTop:6}}>
-                      <div style={{width:34,height:34,borderRadius:8,background:nameColor,border:'2px solid #cbd5e1',flexShrink:0}} />
-                      <input type="color" aria-label="اختيار أي لون" value={/^#[0-9a-f]{6}$/i.test(nameColor) ? nameColor : '#2563eb'} onChange={(e)=>applyNameColor(e.target.value)} style={{width:54,height:34,padding:0,border:0,background:'transparent',cursor:'pointer'}} />
-                      <span style={{fontSize:11,color:'#64748b',fontWeight:500}}>يتلوّن اسمك فقط</span>
-                      <button type="button" onClick={()=>{setNameColor('#2563eb');void saveSettingToFirebase('nameColorChosen', false);}} style={{marginRight:'auto',padding:'5px 10px',border:'1px solid #cbd5e1',borderRadius:6,background:'#fff',color:'#475569',fontSize:11,cursor:'pointer'}}>إلغاء اللون</button>
-                    </div>
-                    <div style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',gap:4,marginTop:8}}>
-                      {NAME_COLOR_PALETTE.map(c => (
-                        <button key={'plain'+c} type="button" aria-label={c} onClick={()=>applyNameColor(c)} style={{aspectRatio:'1',width:'100%',padding:0,borderRadius:5,background:c,border:nameColor.toLowerCase()===c?'2px solid #0f172a':'1px solid rgba(0,0,0,.18)',cursor:'pointer'}} />
-                      ))}
-                    </div>
-                  </div>
-                )}
+                    {!hasRankForCustomization && (
+                      <div style={{ padding: '14px', borderRadius: 12, background: '#f3f9fb', color: '#335', fontSize: 13, lineHeight: 1.8, textAlign: 'right' }}>
+                        باقي ميزات التعديل (الغلاف، الأغنية، لون الاسم، لون الخلفية، زخرفة الاسم) متاحة لصاحب الموقع وAdmin وSuper Admin وPremium.
+                      </div>
+                    )}
                 {hasRankForCustomization && <>
                   <div style={{color:'#159db9',fontWeight:700}}>
                     لون الاسم
@@ -5452,15 +5811,15 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <label style={{color:'#159db9',fontWeight:700}}>النبذة الشخصية<textarea value={profileBio} onChange={(e)=>setProfileBio(e.target.value)} onBlur={()=>saveSettingToFirebase('bio',profileBio)} rows={3} style={{display:'block',width:'100%',marginTop:5,border:'1px solid #ddd',borderRadius:5,padding:6,boxSizing:'border-box'}}/></label>
                   <button onClick={()=>setSuccessMessage('إعدادات الملف محفوظة')} style={{padding:'8px 10px',border:0,borderRadius:5,background:'#13acd0',color:'#fff',fontWeight:700,cursor:'pointer'}}>حفظ التخصيصات 💾</button>
                 </>}
-                <button onClick={() => { setShowSettingsModal(false); setSettingsTab('info'); }} style={{padding:'10px',textAlign:'right',background:'#fff',border:0,cursor:'pointer'}}>✉️ إدارة البريد الإلكتروني</button>
-              </div>}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {confirmRemoveFriend && (
         <div onClick={() => setConfirmRemoveFriend(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',zIndex:400,display:'flex',alignItems:'center',justifyContent:'center',direction:'rtl',padding:16}}>
@@ -5490,7 +5849,7 @@ export default function App() {
                 <button onClick={()=>{openPrivateChatWithUser(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>✉️ محادثة خاصة</button>
                 {!isSelfProfile && (profileIsFriend
                   ? <button onClick={()=>{setConfirmRemoveFriend({uid:selectedProfileUser.userId,name:selectedProfileUser.name});setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer',color:'#b91c1c'}}>🚫 حذف الصداقة</button>
-                  : <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>)}
+                  : (selectedProfileUser.friendRequestsSetting === 'إيقاف' ? null : <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>))}
               </div>}
 
               {showProfileFlagMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'fixed',top:'20vh',left:'50%',transform:'translateX(-50%)',zIndex:250,width:'min(250px, calc(100vw - 32px))',maxHeight:'60dvh',overflowY:'auto',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch',background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',touchAction:'pan-y'}}>
