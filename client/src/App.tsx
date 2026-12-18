@@ -34,7 +34,8 @@ import {
   limitToLast,
   startAfter,
   endBefore,
-  runTransaction
+  runTransaction,
+  increment
 } from 'firebase/firestore';
 
 import { getDatabase, ref, child, get, set, update, onValue, onDisconnect, serverTimestamp as rtdbServerTimestamp, query as rtdbQuery, orderByChild as rtdbOrderByChild, equalTo as rtdbEqualTo } from 'firebase/database';
@@ -165,6 +166,28 @@ const CircleFlag = ({ flag, country, size = 24 }: { flag?: string; country?: str
       <svg width="100%" height="100%" viewBox="0 0 60 60" preserveAspectRatio="none" style={{ display: 'block' }}>{art}</svg>
     </span>
   );
+};
+
+// ===== نظام المستويات (للأعضاء المسجلين فقط، ولا يشمل أصحاب الرتب) =====
+// المستويات 1-9: كل 100 نقطة مستوى، وتتوقف عند 9 حتى يرفعه صاحب الموقع أو Super Admin إلى 10.
+// من المستوى 10 فما فوق: التكلفة بين كل مستوى والذي يليه حسب الجدول التالي.
+const LEVEL_COST_RANGES: Array<[number, number, number]> = [[10, 20, 5000], [20, 25, 7000], [25, 30, 10000], [30, 35, 20000], [35, 40, 40000], [40, 50, 100000]];
+const MAX_MEMBER_LEVEL = 50;
+const LEVEL_THRESHOLDS: Record<number, number> = (() => {
+  const t: Record<number, number> = { 10: 0 };
+  let acc = 0;
+  LEVEL_COST_RANGES.forEach(([from, to, cost]) => { for (let l = from; l < to; l++) { acc += cost; t[l + 1] = acc; } });
+  return t;
+})();
+const getMemberLevelInfo = (rawPoints: any, unlocked: boolean) => {
+  const points = Math.max(0, Math.floor(Number(rawPoints) || 0));
+  if (!unlocked) {
+    const level = Math.min(9, Math.floor(points / 100) + 1);
+    return { level, points, next: (level < 9 ? level * 100 - points : null) as number | null, needsStaff: level >= 9 };
+  }
+  let level = 10;
+  for (let l = 11; l <= MAX_MEMBER_LEVEL; l++) if (points >= LEVEL_THRESHOLDS[l]) level = l;
+  return { level, points, next: (level < MAX_MEMBER_LEVEL ? LEVEL_THRESHOLDS[level + 1] - points : null) as number | null, needsStaff: false };
 };
 
 // ===== صورة رمزية عشوائية للزوار (وجه كرتوني على خلفية ملونة) =====
@@ -912,6 +935,7 @@ export default function App() {
   const [profileModalTab, setProfileModalTab] = useState<'info' | 'gift'>('info');
   const [giftAmount, setGiftAmount] = useState('0');
   const [giftBusy, setGiftBusy] = useState(false);
+  const typingRemainderRef = useRef(0);
   useEffect(() => { setProfileModalTab('info'); setGiftAmount('0'); }, [selectedProfileUser?.userId]);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showProfileFlagMenu, setShowProfileFlagMenu] = useState(false);
@@ -2538,6 +2562,10 @@ export default function App() {
 
     let roleText = user.isAnonymous ? 'Guest' : (isOwner ? 'Site Owner' : normalizeRole(currentUserRole));
     const textMsg = inputText.trim();
+    if (extractYouTubeEmbedUrl(textMsg) && !canUseYouTube) {
+      alert('مشاركة روابط اليوتيوب متاحة للمستوى 20 وما فوق ولأصحاب الرتب فقط');
+      return;
+    }
 
     try {
       await addDoc(collection(db, 'rooms', selectedRoom.id, 'messages'), {
@@ -2552,6 +2580,7 @@ export default function App() {
         isSystemSpecial: false,
         createdAt: serverTimestamp()
       });
+      void awardTypingPoints(textMsg);
       setInputText('');
       setShowEmojiPicker(false);
     } catch (e) {
@@ -2570,6 +2599,10 @@ export default function App() {
 
     const chatId = [user.uid, activePrivateChat.peerId].sort().join('_');
     const textMsg = privateInputText.trim();
+    if (extractYouTubeEmbedUrl(textMsg) && !canUseYouTube) {
+      alert('مشاركة روابط اليوتيوب متاحة للمستوى 20 وما فوق ولأصحاب الرتب فقط');
+      return;
+    }
 
     try {
       await addDoc(collection(db, 'private_messages', chatId, 'messages'), {
@@ -2605,6 +2638,7 @@ export default function App() {
         unreadCount: currentUnread + 1
       }, { merge: true });
 
+      void awardTypingPoints(textMsg);
       setPrivateInputText('');
     } catch (e) {
       console.error(e);
@@ -3562,10 +3596,39 @@ export default function App() {
   };
 
   // مستوى العضو من نقاطه: كل 100 نقطة = مستوى جديد (المستوى 1 عند 0 نقطة).
-  const getMemberLevel = (points: any) => Math.floor(Math.max(0, Number(points) || 0) / 100) + 1;
-  const viewerLevel = user && !user.isAnonymous ? getMemberLevel((liveUserProfiles[user.uid] || {}).points) : 0;
-  // خيار إهداء النقاط: للأعضاء المسجلين من المستوى 20 وما فوق فقط.
-  const canGiftPoints = Boolean(user && !user.isAnonymous && viewerLevel >= 20);
+  const getUserLevelInfo = (u: any) => {
+    const live: any = { ...(u || {}), ...(liveUserProfiles[u?.userId || u?.id] || {}) };
+    return getMemberLevelInfo(live.points, live.levelUnlocked10 === true);
+  };
+  const viewerLive: any = user ? (liveUserProfiles[user.uid] || {}) : {};
+  const viewerLevel = user && !user.isAnonymous ? getMemberLevelInfo(viewerLive.points, viewerLive.levelUnlocked10 === true).level : 0;
+  // إهداء النقاط ومشاركة/فتح روابط اليوتيوب: لأصحاب الرتب، وللأعضاء المسجلين من المستوى 20 وما فوق.
+  const canGiftPoints = Boolean(user && !user.isAnonymous && (hasRankForCustomization || viewerLevel >= 20));
+  const canUseYouTube = Boolean(user && !user.isAnonymous && (hasRankForCustomization || viewerLevel >= 20));
+
+  // كل 3 أحرف تكتبها = نقطة واحدة (للأعضاء وأصحاب الرتب، وبدون احتساب الروابط والمسافات).
+  const awardTypingPoints = async (text: string) => {
+    if (!user || user.isAnonymous) return;
+    const chars = Array.from(String(text || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, '')).length;
+    const total = typingRemainderRef.current + chars;
+    const pts = Math.floor(total / 3);
+    typingRemainderRef.current = total % 3;
+    if (pts <= 0) return;
+    try { await updateDoc(doc(db, 'users', user.uid), { points: increment(pts) }); } catch (e) { console.error(e); }
+  };
+
+  // رفع عضو مسجل إلى المستوى 10 (أو إلغاء الرفع): صاحب الموقع وSuper Admin فقط.
+  const handleSetMemberLevel10 = async (targetUid: string, unlock: boolean) => {
+    if (!user || !(isOwner || normalizedCurrentRole === 'Super Admin') || !targetUid || targetUid === user.uid) return;
+    try {
+      await setDoc(doc(db, 'users', targetUid), { levelUnlocked10: unlock }, { merge: true });
+      setSelectedProfileUser((prev: any) => (prev && (prev.userId || prev.id) === targetUid) ? { ...prev, levelUnlocked10: unlock } : prev);
+      setSuccessMessage(unlock ? '✅ تم رفع العضو إلى المستوى 10' : '✅ تم إلغاء رفع المستوى');
+    } catch (e) {
+      console.error(e);
+      setErrorMessage('❌ تعذر تحديث المستوى.');
+    }
+  };
 
   const sendGiftPoints = async () => {
     const amount = Number(giftAmount);
@@ -3599,7 +3662,7 @@ export default function App() {
   const renderProfileRankLine = (u: any) => {
     const rank = getProfileRank(u);
     if (rank === 'Member') {
-      const lvl = getMemberLevel((liveUserProfiles[u?.userId] || {}).points ?? u?.points);
+      const lvl = getUserLevelInfo(u).level;
       return (
         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#fff', fontWeight: 700, fontSize: 16, lineHeight: 1, whiteSpace: 'nowrap' }}>
           <span>عضو رتبة {lvl}</span>
@@ -4288,7 +4351,7 @@ export default function App() {
                     );
                   }
 
-                  const youtubeEmbedUrl = extractYouTubeEmbedUrl(m.text);
+                  const youtubeEmbedUrl = canUseYouTube ? extractYouTubeEmbedUrl(m.text) : null;
 
                   return (
                     <div 
@@ -4480,7 +4543,7 @@ export default function App() {
                 const isMe = msg.senderId === user?.uid;
                 const peerId = activePrivateChat.peerId;
                 const tickState: 'sent' | 'delivered' | 'read' = msg.readByUid === peerId ? 'read' : (msg.deliveredToUid === peerId ? 'delivered' : 'sent');
-                const ytEmbed = msg.text ? extractYouTubeEmbedUrl(String(msg.text)) : null;
+                const ytEmbed = (msg.text && canUseYouTube) ? extractYouTubeEmbedUrl(String(msg.text)) : null;
                 const ytId = ytEmbed ? ytEmbed.split('/embed/')[1] : '';
                 const extraText = ytEmbed ? String(msg.text).replace(/https?:\/\/\S+/g, '').trim() : '';
                 const timeStr = fmtMsgTime(msg.createdAt);
@@ -5362,6 +5425,11 @@ export default function App() {
                 {(isOwner || ['Owner','Super Admin','Admin'].includes(normalizedCurrentRole)) && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
                   <button onClick={()=>{setShowKickDurationModal(true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🚫 طرد...</button>
                 </>}
+                {(isOwner || normalizedCurrentRole === 'Super Admin') && !isSelfProfile && getProfileRank(selectedProfileUser) === 'Member' && <>
+                  {getUserLevelInfo(selectedProfileUser).level < 10 || !(({ ...selectedProfileUser, ...(liveUserProfiles[selectedProfileUser.userId] || {}) }) as any).levelUnlocked10
+                    ? <button onClick={()=>{void handleSetMemberLevel10(selectedProfileUser.userId || selectedProfileUser.id, true);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>⭐ رفع العضو إلى المستوى 10</button>
+                    : <button onClick={()=>{void handleSetMemberLevel10(selectedProfileUser.userId || selectedProfileUser.id, false);setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>↩️ إلغاء رفع المستوى 10</button>}
+                </>}
                 {isOwner && !isSelfProfile && !isSiteOwnerProfile(selectedProfileUser) && <>
                   <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Owner');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Owner <RankIcon rank="Owner" size={18} /></button>
                   <button onClick={()=>{handleUpdateUserRole(selectedProfileUser.userId || selectedProfileUser.id,'Admin');setShowProfileFlagMenu(false)}} style={{width:'100%',padding:12,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>🎁 إهداء رتبة Admin <RankIcon rank="Admin" size={18} /></button>
@@ -5475,6 +5543,8 @@ export default function App() {
               if (sp.joinedDate && sp.joinedDate !== 'عدم إظهار') rows.push(['joined', icPerson, 'تاريخ الإنضمام', String(sp.joinedDate)]);
               if (roomText) rows.push(['room', icHome, 'الغرفة الحالية', roomText]);
               if (lastSeenText) rows.push(['seen', icEye, 'آخر تواجد', lastSeenText]);
+              const lvInfo = getUserLevelInfo(sp);
+              const isMemberTarget = getProfileRank(selectedProfileUser) === 'Member';
               const showGiftTab = canGiftPoints && !isSelfProfile && !!targetUid;
               const tab = showGiftTab ? profileModalTab : 'info';
               return (
@@ -5495,11 +5565,11 @@ export default function App() {
                       <div style={{ ...rowBox, alignItems: 'flex-start', padding: '6px 4px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div style={labelBox}>{icCoins}<span>النقاط</span></div>
-                          <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>
+                          {isMemberTarget && <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>}
                         </div>
                         <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <div>{sp.points ?? 0}</div>
-                          <div>{Math.max(0, getMemberLevel(sp.points) * 100 - Number(sp.points ?? 0))}</div>
+                          <div>{lvInfo.points}</div>
+                          {isMemberTarget && <div>{lvInfo.next !== null ? lvInfo.next : (lvInfo.needsStaff ? 'بانتظار رفع الإدارة' : '—')}</div>}
                         </div>
                       </div>
                     )}
