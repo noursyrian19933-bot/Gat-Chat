@@ -5544,7 +5544,8 @@ export default function App() {
               if (roomText) rows.push(['room', icHome, 'الغرفة الحالية', roomText]);
               if (lastSeenText) rows.push(['seen', icEye, 'آخر تواجد', lastSeenText]);
               const lvInfo = getUserLevelInfo(sp);
-              const isMemberTarget = getProfileRank(selectedProfileUser) === 'Member';
+              // النقاط المتبقية للوصول إلى المستوى التالي على سلّم النقاط الرئيسي (5000، 10000...)، تظهر للجميع.
+              const nextScalePts = (() => { for (let l = 11; l <= MAX_MEMBER_LEVEL; l++) if (lvInfo.points < LEVEL_THRESHOLDS[l]) return LEVEL_THRESHOLDS[l] - lvInfo.points; return null; })();
               const showGiftTab = canGiftPoints && !isSelfProfile && !!targetUid;
               const tab = showGiftTab ? profileModalTab : 'info';
               return (
@@ -5565,11 +5566,11 @@ export default function App() {
                       <div style={{ ...rowBox, alignItems: 'flex-start', padding: '6px 4px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div style={labelBox}>{icCoins}<span>النقاط</span></div>
-                          {isMemberTarget && <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>}
+                          <div style={labelBox}>{icTrend}<span>النقاط المطلوبة للمستوى التالي</span></div>
                         </div>
                         <div style={{ ...valueBox, display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <div>{lvInfo.points}</div>
-                          {isMemberTarget && <div>{lvInfo.next !== null ? lvInfo.next : (lvInfo.needsStaff ? 'بانتظار رفع الإدارة' : '—')}</div>}
+                          <div>{nextScalePts !== null ? nextScalePts : '—'}</div>
                         </div>
                       </div>
                     )}
