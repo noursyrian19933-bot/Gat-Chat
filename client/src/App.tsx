@@ -3067,9 +3067,11 @@ export default function App() {
   // فتح الملف مباشرة من رابطه: ...#id100315488
   useEffect(() => {
     if (!user || Object.keys(liveUserProfiles || {}).length === 0) return;
-    const m = String(window.location.hash || '').match(/^#id(\d{6,12})$/);
+    const m = String(window.location.hash || '').match(/^#id(\d{1,12})$/);
     if (!m || profileHashOpenedRef.current === m[1]) return;
-    const uid = Object.keys(liveUserProfiles).find(k => profileNumFor(k, (liveUserProfiles as any)[k]?.profileNumber) === m[1]);
+    const uid = m[1] === '1'
+      ? Object.keys(liveUserProfiles).find(k => String((liveUserProfiles as any)[k]?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase())
+      : Object.keys(liveUserProfiles).find(k => profileNumFor(k, (liveUserProfiles as any)[k]?.profileNumber) === m[1]);
     if (uid) {
       profileHashOpenedRef.current = m[1];
       void openUserProfile({ ...(liveUserProfiles as any)[uid], userId: uid, id: uid });
@@ -3444,12 +3446,13 @@ export default function App() {
   // سطر الرتبة في ترويسة الملف: الاسم الإنجليزي + نفس أيقونة الرتبة + علامة التوثيق (نفس المكونات المستخدمة في كل الأماكن)
   const renderProfileRankLine = (u: any) => {
     const rank = getProfileRank(u);
-    if (!['Premium', 'Super Admin', 'Admin'].includes(rank)) return getRoleLabel(u);
+    if (!['Premium', 'Super Admin', 'Admin', 'Site Owner', 'Owner'].includes(rank)) return getRoleLabel(u);
     const compact = profileAvatarRight(u);
+    const isOwnerRank = rank === 'Site Owner' || rank === 'Owner';
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: compact ? 5 : 6, color: '#fff', fontWeight: 700, fontSize: compact ? 14 : 16, lineHeight: 1, whiteSpace: 'nowrap' }}>
-        <span>{rank}</span>
-        <RankIcon rank={rank} size={compact ? 22 : 26} />
+        <span>{rank === 'Site Owner' ? 'صاحب الموقع' : rank}</span>
+        {isOwnerRank ? <span style={{ fontSize: compact ? 20 : 24, lineHeight: 1, flexShrink: 0 }}>🏆</span> : <RankIcon rank={rank} size={compact ? 22 : 26} />}
         <VerifiedCheck size={compact ? 18 : 22} />
       </span>
     );
@@ -5264,7 +5267,7 @@ export default function App() {
               const valid = (v: any) => !!v && !['عدم إظهار', 'غير محدد'].includes(String(v));
               const isFriendOfMe = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === targetUid);
               const pointsHidden = !isSelfProfile && (sp.pointsVisibilitySetting === 'أنا فقط' || (sp.pointsVisibilitySetting === 'الأصدقاء فقط' && !isFriendOfMe));
-              const num = profileNumFor(targetUid, sp.profileNumber);
+              const num = getProfileRank(selectedProfileUser) === 'Site Owner' ? '1' : profileNumFor(targetUid, sp.profileNumber);
               const profileLink = `${window.location.origin}${window.location.pathname}#id${num}`;
               const ic = (children: React.ReactNode) => (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{children}</svg>
