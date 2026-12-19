@@ -452,16 +452,16 @@ const YT_LINK_SRC = '(?:https?:\\/\\/)?(?:www\\.|m\\.|music\\.)?(?:youtube\\.com
 
 const YouTubeChip = ({ onClick }: { onClick: () => void }) => (
   <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label="تشغيل يوتيوب"
-    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 13px', margin: '0 3px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 11, background: crystalBg('#e60000'), boxShadow: CRYSTAL_BOX_SHADOW_SM, color: '#fff', fontSize: 14, fontWeight: 800, cursor: 'pointer', verticalAlign: 'middle', lineHeight: 1.2 }}>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z" /></svg>
+    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 9px', margin: '0 3px', border: '1px solid rgba(255,255,255,.35)', borderRadius: 8, background: crystalBg('#e60000'), boxShadow: CRYSTAL_BOX_SHADOW_SM, color: '#fff', fontSize: 11.5, fontWeight: 800, cursor: 'pointer', verticalAlign: 'middle', lineHeight: 1.2 }}>
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z" /></svg>
     <span>يوتيوب</span>
   </button>
 );
 
 const ImageChip = ({ onClick }: { onClick: () => void }) => (
   <button type="button" onClick={onClick} aria-label="فتح الصورة"
-    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 46, height: 36, padding: 0, border: '1px solid rgba(255,255,255,.7)', borderRadius: 10, background: 'linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 52%,rgba(0,0,0,.12) 100%), linear-gradient(135deg,#7dd3fc,#34d399)', boxShadow: '0 1px 0 rgba(255,255,255,.7) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 3px 8px rgba(15,23,42,.28)', cursor: 'pointer', verticalAlign: 'middle' }}>
-    <svg width="26" height="22" viewBox="0 0 26 22" fill="none"><circle cx="19" cy="6.5" r="3" fill="#fff" opacity=".95" /><path d="M2 19l7-9 5 6 3-3.5L24 19z" fill="#fff" opacity=".92" /></svg>
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 28, padding: 0, border: '1px solid rgba(255,255,255,.7)', borderRadius: 8, background: 'linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 52%,rgba(0,0,0,.12) 100%), linear-gradient(135deg,#7dd3fc,#34d399)', boxShadow: '0 1px 0 rgba(255,255,255,.7) inset, 0 -2px 0 rgba(0,0,0,.14) inset, 0 3px 8px rgba(15,23,42,.28)', cursor: 'pointer', verticalAlign: 'middle' }}>
+    <svg width="20" height="17" viewBox="0 0 26 22" fill="none"><circle cx="19" cy="6.5" r="3" fill="#fff" opacity=".95" /><path d="M2 19l7-9 5 6 3-3.5L24 19z" fill="#fff" opacity=".92" /></svg>
   </button>
 );
 
@@ -547,10 +547,10 @@ const FloatingYouTube = ({ url, tick, onClose }: { url: string; tick: number; on
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => { if (drag.current) setPos(clampPos(e.clientX - drag.current.dx, e.clientY - drag.current.dy)); };
   const onUp = () => { drag.current = null; };
-  const btn: React.CSSProperties = { width: 34, height: 34, border: 0, background: 'transparent', color: '#fff', fontSize: 22, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10 };
+  const btn: React.CSSProperties = { width: 28, height: 28, border: 0, background: 'transparent', color: '#fff', fontSize: 17, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10 };
   return (
-    <div ref={boxRef} style={{ position: 'fixed', left: pos.x, top: pos.y, zIndex: 500, width: mini ? 132 : 'min(calc(100vw - 16px), 420px)', background: '#151517', borderRadius: 18, overflow: 'hidden', boxShadow: '0 14px 34px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.16) inset', border: '1px solid rgba(255,255,255,.12)', direction: 'ltr', transition: 'width .18s' }}>
-      <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ height: 46, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px', cursor: 'grab', touchAction: 'none', userSelect: 'none', background: 'linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0))' }}>
+    <div ref={boxRef} style={{ position: 'fixed', left: pos.x, top: pos.y, zIndex: 500, width: mini ? 110 : 'min(calc(100vw - 16px), 360px)', background: '#151517', borderRadius: 14, overflow: 'hidden', boxShadow: '0 14px 34px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.16) inset', border: '1px solid rgba(255,255,255,.12)', direction: 'ltr', transition: 'width .18s' }}>
+      <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px', cursor: 'grab', touchAction: 'none', userSelect: 'none', background: 'linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <button type="button" onClick={onClose} aria-label="إغلاق" style={btn}>✕</button>
           <button type="button" onClick={() => setMini(v => !v)} aria-label={mini ? 'تكبير' : 'تصغير'} style={btn}>{mini ? '+' : '—'}</button>
@@ -4379,6 +4379,39 @@ export default function App() {
         .video-theme .pm-list-head svg{width:20px!important;height:20px!important}
         .video-theme .video-composer input:focus,.video-theme input.no-focus-ring:focus{outline:none!important;box-shadow:none!important;border:0!important}
       `}</style>
+
+      <style>{`
+        /* ===== FINAL unified sizing (reference screenshot) — لا تضع قياسات أخرى بعد هذا الجزء ===== */
+        .video-theme{font-size:13px}
+        .video-theme .video-topbar.video-topbar{height:38px!important;min-height:38px!important;padding:0 8px!important}
+        .video-theme .video-topbar.video-topbar svg{width:18px!important;height:18px!important}
+        .video-theme .video-topbar.video-topbar div[style*="flex-direction: column"]{font-size:10.5px!important;line-height:1.1!important}
+        .video-theme .video-topbar .brand-logo{font-size:18px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav{height:42px!important;min-height:42px!important;padding:0 6px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav svg{width:20px!important;height:20px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav>div:not(.nav-radio) div:last-child{font-size:10px!important;line-height:1.1!important;margin-top:1px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button{width:28px!important;height:28px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button svg{width:15px!important;height:15px!important}
+        .video-theme .video-bottom-nav .nav-radio>span:last-child>span:first-child{font-size:10px!important}
+        .video-theme .video-bottom-nav .nav-radio>span:last-child>span:last-child{font-size:14px!important}
+        .video-theme .video-chat-scroll>div:not(:last-child){min-height:33px!important;padding:3px 8px!important;gap:7px!important}
+        .video-theme .video-chat-scroll>div>div:first-child{width:27px!important;height:27px!important;min-width:27px!important}
+        .video-theme .video-chat-scroll>div>div:nth-child(2){font-size:13px!important;line-height:1.35!important}
+        .video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name,.video-theme .video-chat-scroll>div>div:nth-child(2) .chat-name *{font-size:13px!important}
+        .video-theme .video-chat-scroll>div.chat-join>div:nth-child(2){font-size:12px!important}
+        .video-theme .video-chat-scroll>div.chat-join .chat-name,.video-theme .video-chat-scroll>div.chat-join .chat-name *{font-size:12px!important}
+        .video-theme .video-chat-scroll>div.chat-special{padding:5px 8px!important}
+        .video-theme .video-chat-scroll>div.chat-special *{font-size:12px!important;line-height:1.45!important}
+        .video-theme .video-chat-scroll>div button[style*="transparent"] svg{width:11px!important;height:11px!important}
+        .video-theme .video-composer.video-composer{height:46px!important;min-height:46px!important;padding:3px 8px!important;gap:6px!important}
+        .video-theme .video-composer>div{height:38px!important}
+        .video-theme .video-composer button[type="submit"]{width:38px!important;height:38px!important}
+        .video-theme .video-composer button[type="submit"] svg{width:18px!important;height:18px!important}
+        .video-theme .video-composer>div svg{width:20px!important;height:20px!important}
+        .video-theme .video-composer>button:not([type="submit"]) svg{width:21px!important;height:21px!important}
+        .video-theme .video-composer input{font-size:13px!important}
+        .video-theme .pm-list-head svg{width:19px!important;height:19px!important}
+      `}</style>
       
       <input 
         type="file" 
@@ -4404,7 +4437,7 @@ export default function App() {
       <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
       {(currentView === 'chat' || currentView === 'rooms') && (
-        <header className="video-topbar" style={{height:'46px',minHeight:'46px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+        <header className="video-topbar" style={{height:'38px',minHeight:'38px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
           {currentView === 'rooms' ? (
             <>
               <div className="brand-logo" style={{fontSize:'24px',fontWeight:700,color:'#2bb3b1'}}>Arabic<span style={{color:'#1da1d8'}}>chat</span></div>
@@ -4735,7 +4768,7 @@ export default function App() {
               <button type="submit" aria-label="إرسال" style={{ background: '#0b2a3a', color: '#fff', border: 'none', borderRadius: '50%', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, padding: 0 }}><VideoIcon type="send" size={20} /></button>
               <div style={{ flex: 1, minWidth: 0, backgroundColor: '#eeeeee', borderRadius: '24px', display: 'flex', alignItems: 'center', padding: '0 10px', border: 'none', height: '38px', gap: '6px' }}>
                 <button type="button" aria-label="الإيموجي" onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{background:'transparent',border:'none',cursor:'pointer',padding:0,flexShrink:0,display:'flex',alignItems:'center',color:'#7b8794'}}><VideoIcon type="smile" size={24} /></button>
-                <input ref={chatInputRef} type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا" className="no-focus-ring" style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '11px', minWidth: 0 }} />
+                <input ref={chatInputRef} type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="اكتب هنا" className="no-focus-ring" style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '13px', minWidth: 0 }} />
               </div>
               <button type="button" aria-label="تسجيل صوتي" onClick={isRecording ? stopVoiceRecording : startVoiceRecording} style={{background:'transparent',border:'none',cursor:'pointer',color:isRecording?'#dc2626':'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="mic" size={26} /></button>
               <button type="button" aria-label="إرفاق صورة" onClick={() => chatImageInputRef.current?.click()} style={{background:'transparent',border:'none',cursor:'pointer',color:'#7b8794',padding:'0 2px',display:'flex',alignItems:'center',flexShrink:0}}><VideoIcon type="add" size={26} /></button>
@@ -4750,11 +4783,11 @@ export default function App() {
         <div style={{ position: 'fixed', left: 0, right: 0, ...privateSheetPos, zIndex: 130, background: '#f4f5f7', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(0,0,0,0.35)', overflow: 'hidden', direction: 'rtl' }}>
 
           <div style={{ background: '#04252e', color: '#ffffff', padding: '0 10px', paddingTop: privateFullScreen ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 56 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 44 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                 <button type="button" aria-label="رجوع" onClick={() => { setActivePrivateChat(null); setShowPrivateChatMenu(false); setShowMessagesModal(true); }} style={privateIconBtn}>{icoBack}</button>
-                {renderPrivateAvatar(activePrivateChat.peerId, 40)}
-                <div style={{ minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(activePrivateChat.peerId, activePrivateChat.peerName, 18, '#ffffff')}</div>
+                {renderPrivateAvatar(activePrivateChat.peerId, 32)}
+                <div style={{ minWidth: 0, overflow: 'hidden', padding: '2px 3px', textAlign: 'right' }}>{renderPrivateName(activePrivateChat.peerId, activePrivateChat.peerName, 14.5, '#ffffff')}</div>
               </div>
               {privateHeaderActions(() => setShowPrivateChatMenu(v => !v))}
             </div>
@@ -4811,7 +4844,7 @@ export default function App() {
                           ? <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><img src={msg.mediaData} alt={msg.mediaName || 'صورة مرسلة'} onClick={() => setPreviewImage(msg.mediaData)} style={{ display: 'block', maxWidth: 220, maxHeight: 220, borderRadius: 14, objectFit: 'contain', cursor: 'pointer' }} /><a href={msg.mediaData} download={msg.mediaName || 'image.jpg'} style={{ fontSize: 11, color: isMe ? '#e3f6fc' : '#0284c7', padding: '0 6px' }}>تنزيل الصورة</a></div>
                           : msg.mediaType === 'voice' && msg.mediaData
                             ? <VoiceMessage src={msg.mediaData} variant={isMe ? 'me' : 'peer'} />
-                            : <div style={{ fontSize: 15, lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap', textAlign: 'right' }}>{msg.text}</div>}
+                            : <div style={{ fontSize: 13.5, lineHeight: 1.5, wordBreak: 'break-word', whiteSpace: 'pre-wrap', textAlign: 'right' }}>{msg.text}</div>}
                         <div style={isMedia ? { alignSelf: 'flex-start', padding: '0 8px 3px' } : undefined}>{meta}</div>
                       </div>
                     )}
@@ -4838,11 +4871,11 @@ export default function App() {
                 onChange={(e) => setPrivateInputText(e.target.value)}
                 placeholder="اكتب هنا..."
                 className="no-focus-ring"
-                style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '15px', minWidth: 0 }}
+                style={{ flex: 1, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent', textAlign: 'right', fontSize: '13.5px', minWidth: 0 }}
               />
             </div>
-            <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
-            <button type="button" onClick={() => privateImageInputRef.current?.click()} title="إرسال صورة من الاستوديو" style={{ background: 'transparent', border: 'none', fontSize: '22px', cursor: 'pointer', color: '#64748b' }}>📎</button>
+            <button type="button" onClick={privateRecording ? stopPrivateVoiceRecording : startPrivateVoiceRecording} title={privateRecording ? 'إيقاف وإرسال التسجيل' : 'تسجيل رسالة صوتية'} style={{ background: 'transparent', border: 'none', fontSize: '14.5px', cursor: 'pointer', color: privateRecording ? '#dc2626' : '#64748b' }}>🎙</button>
+            <button type="button" onClick={() => privateImageInputRef.current?.click()} title="إرسال صورة من الاستوديو" style={{ background: 'transparent', border: 'none', fontSize: '14.5px', cursor: 'pointer', color: '#64748b' }}>📎</button>
           </form></>}
 
         </div>
@@ -4852,10 +4885,10 @@ export default function App() {
         <div style={{ position: 'fixed', left: 0, right: 0, ...privateSheetPos, zIndex: 110, background: '#ffffff', display: 'flex', flexDirection: 'column', boxShadow: '0 -8px 24px rgba(0,0,0,0.35)', direction: 'rtl' }}>
 
           <div style={{ background: '#04252e', color: '#ffffff', padding: '0 10px', paddingTop: privateFullScreen ? 'env(safe-area-inset-top, 0px)' : 0, flexShrink: 0 }}>
-            <div className="pm-list-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 46 }}>
+            <div className="pm-list-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 40 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button type="button" aria-label="إغلاق" onClick={() => { setShowMessagesModal(false); setShowPrivateListMenu(false); setPrivateFullScreen(false); }} style={privateIconBtn}>{icoX}</button>
-                <span style={{ fontWeight: 700, fontSize: 16 }}>الرسائل الخاصة</span>
+                <span style={{ fontWeight: 700, fontSize: 13.5 }}>الرسائل الخاصة</span>
               </div>
               {privateHeaderActions(() => setShowPrivateListMenu(v => !v))}
             </div>
@@ -4901,7 +4934,7 @@ export default function App() {
       )}
 
       {currentView === 'chat' && (
-        <nav className="video-bottom-nav" style={{height:'36px',minHeight:'36px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
+        <nav className="video-bottom-nav" style={{height:'42px',minHeight:'42px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
           <div className="nav-radio" style={{display:'flex',alignItems:'center',gap:'8px',minWidth:0,padding:'0 4px'}}>
             <span style={{display:'flex',color:'#fff',flexShrink:0}}><VideoIcon type="tune" size={20}/></span>
             <button type="button" onClick={toggleRadio} aria-label={radioPlaying ? 'إيقاف الراديو' : 'تشغيل الراديو'} title={RADIO_STREAM_URL ? undefined : 'أضف رابط البث في RADIO_STREAM_URL'} style={{width:'26px',height:'26px',borderRadius:'50%',background:'#fff',color:'#0b2a3a',border:0,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,padding:0}}><VideoIcon type={radioPlaying ? 'pause' : 'play'} size={16}/></button>
@@ -4943,7 +4976,7 @@ export default function App() {
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#222" strokeWidth="2.4" strokeLinecap="round"><path d="M5 5l14 14M19 5L5 19" /></svg>
               </button>
               {menuItems.map(([icon, label, fn], i) => (
-                <button key={i} type="button" onClick={() => { fn(); setShowMainMenu(false); }} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 14, padding: '0 12px', fontSize: 15, color: '#555', cursor: 'pointer', textAlign: 'right' }}>
+                <button key={i} type="button" onClick={() => { fn(); setShowMainMenu(false); }} style={{ width: '100%', height: 42, background: '#fff', border: 0, borderBottom: '1px solid #e5e5e5', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 14, padding: '0 12px', fontSize: 13.5, color: '#555', cursor: 'pointer', textAlign: 'right' }}>
                   <span style={{ width: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
                   <span>{label}</span>
                   {renderNavBadge(label === 'الأخبار' ? unreadNewsCount : 0, true)}
@@ -4980,9 +5013,9 @@ export default function App() {
           <div className="gat-rooms-panel" onClick={(e) => e.stopPropagation()}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: '290px', maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-            <div style={{ height: 50, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
+            <div style={{ height: 40, padding: '0 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <span style={{ fontSize: 19, fontWeight: 700, color: '#222' }}>الغرف</span>
+                <span style={{ fontSize: 14.5, fontWeight: 700, color: '#222' }}>الغرف</span>
                 <span style={{ fontSize: 14.5, color: '#8d949b', fontWeight: 600 }}>{totalOnline.toLocaleString('en-US')} متصل</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -5003,7 +5036,7 @@ export default function App() {
                   <div style={{ fontSize: '12px', fontWeight: '800', color: '#0f172a', marginBottom: '8px', textAlign: 'center' }}>إدارة الغرف — صاحب الموقع فقط ⚙️</div>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input type="text" placeholder="اسم الغرفة..." value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} required style={{ flex: 1, minWidth: 0, padding: '9px 10px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '12px', outline: 'none', textAlign: 'right' }} />
-                    <input type="text" value={newRoomFlag} onChange={(e) => setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{ width: '46px', padding: '8px 4px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '16px', textAlign: 'center', outline: 'none' }} />
+                    <input type="text" value={newRoomFlag} onChange={(e) => setNewRoomFlag(e.target.value)} aria-label="رمز الغرفة" style={{ width: '46px', padding: '8px 4px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontSize: '13.5px', textAlign: 'center', outline: 'none' }} />
                     <button type="submit" style={{ background: '#16a34a', color: '#fff', border: 'none', padding: '9px 12px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', fontSize: '12px', whiteSpace: 'nowrap' }}>+ إضافة</button>
                   </div>
                 </form>
@@ -5018,7 +5051,7 @@ export default function App() {
                     style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px 0 8px', background: isCurrentRoom ? '#e2f4fa' : '#ffffff', cursor: 'pointer' }}>
                     <div style={{ margin: '8px 0' }}><RoomFlag room={room} shape="circle" size={40} /></div>
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '14px 0', borderBottom: isCurrentRoom ? '1px solid transparent' : '1px solid #e6e6e6' }}>
-                      <span style={{ fontSize: 15.5, fontWeight: 600, color: '#222', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{roomMeta(room).title}</span>
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: '#222', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{roomMeta(room).title}</span>
                       <span style={{ marginRight: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eceff1', color: '#444', borderRadius: 14, padding: '3px 10px', fontSize: 13.5, fontWeight: 600, flexShrink: 0, direction: 'ltr' }}>
                         {count}<span style={{ width: 8, height: 8, borderRadius: '50%', background: '#6bbf1a', display: 'inline-block' }} />
                       </span>
@@ -5175,7 +5208,7 @@ export default function App() {
             
             <div style={{ backgroundColor: '#0b141a', color: '#ffffff', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: 'bold', fontSize: '14px' }}>طلبات الصداقة 👤⁺</span>
-              <button onClick={() => setShowRequestsModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+              <button onClick={() => setShowRequestsModal(false)} style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '14.5px', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
             </div>
 
             <div style={{ padding: '12px', maxHeight: '350px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -5229,15 +5262,15 @@ export default function App() {
             <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 380, background: '#ffffff', borderRadius: 20, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 44px rgba(0,0,0,.45)' }}>
 
               <div style={{ background: '#0b2a3a', padding: '13px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 800, fontSize: 16, color: '#fff' }}>🔔 التنبيهات والإشعارات</span>
-                <button type="button" aria-label="إغلاق" onClick={() => setShowNotificationsModal(false)} style={{ background: 'transparent', border: 0, color: '#fff', fontSize: 20, cursor: 'pointer', fontWeight: 800, lineHeight: 1 }}>✕</button>
+                <span style={{ fontWeight: 800, fontSize: 13.5, color: '#fff' }}>🔔 التنبيهات والإشعارات</span>
+                <button type="button" aria-label="إغلاق" onClick={() => setShowNotificationsModal(false)} style={{ background: 'transparent', border: 0, color: '#fff', fontSize: 14.5, cursor: 'pointer', fontWeight: 800, lineHeight: 1 }}>✕</button>
               </div>
 
               <div style={{ padding: 12, maxHeight: '62dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 11, background: '#f2f2f2' }}>
                 {hasMoreNotifications && <button type="button" onClick={loadMoreNotifications} disabled={loadingMoreNotifications} style={{ margin: '4px auto', border: 0, borderRadius: 10, padding: '6px 14px', fontSize: 12, background: '#e2e8f0', color: '#0b2a3a', cursor: 'pointer' }}>{loadingMoreNotifications ? 'جاري التحميل...' : 'تحميل المزيد'}</button>}
                 {notificationsList.length === 0 ? (
                   <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 14, padding: '30px 0' }}>
-                    <div style={{ fontSize: 32, marginBottom: 6 }}>🔕</div>
+                    <div style={{ fontSize: 14.5, marginBottom: 6 }}>🔕</div>
                     لا توجد إشعارات أو تنبيهات جديدة.
                   </div>
                 ) : (
@@ -5245,7 +5278,7 @@ export default function App() {
                     const meta = noteMeta(note);
                     return (
                       <div key={note.id} onClick={note.type === 'wall_post' ? () => { setShowNotificationsModal(false); setShowWallModal(true); } : undefined} style={{ cursor: note.type === 'wall_post' ? 'pointer' : 'default', display: 'flex', gap: 11, alignItems: 'flex-start', padding: '11px 12px', borderRadius: 16, background: 'linear-gradient(180deg,#ffffff,#f1f5f9)', border: '1px solid #e2e8f0', borderRight: `4px solid ${meta.accent}`, boxShadow: '0 6px 14px rgba(15,42,58,.14), 0 1px 0 #fff inset, 0 -2px 0 rgba(15,42,58,.06) inset' }}>
-                        <span style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, #0b2a3a)`, boxShadow: '0 4px 8px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.5)' }}>{meta.icon}</span>
+                        <span style={{ flexShrink: 0, width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14.5, background: `radial-gradient(circle at 30% 25%, ${meta.accent}, #0b2a3a)`, boxShadow: '0 4px 8px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.5)' }}>{meta.icon}</span>
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                             <span style={{ fontWeight: 800, fontSize: 14, color: '#0b2a3a' }}>{note.title}</span>
@@ -5272,8 +5305,8 @@ export default function App() {
         <div className="gat-friends-overlay" onClick={() => setShowFriendsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: currentView === 'chat' ? '42px' : 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
           <div className="gat-friends-panel" onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: 290, maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-            <div style={{ height: 50, padding: '0 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
-              <span style={{ fontSize: 19, fontWeight: 700, color: '#222' }}>الأصدقاء</span>
+            <div style={{ height: 40, padding: '0 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
+              <span style={{ fontSize: 14.5, fontWeight: 700, color: '#222' }}>الأصدقاء</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 <button type="button" aria-label="بحث" onClick={() => document.getElementById('gat-friends-search')?.focus()} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoSearchC}</button>
                 <button type="button" aria-label="إغلاق" onClick={() => setShowFriendsModal(false)} style={{ background: 'transparent', border: 0, padding: 4, cursor: 'pointer', display: 'flex' }}>{icoCloseD}</button>
@@ -5303,7 +5336,7 @@ export default function App() {
                 if (enriched.length === 0) {
                   return (
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
-                      <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, marginBottom: 12 }}>👤</div>
+                      <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#cbd5e1', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14.5, marginBottom: 12 }}>👤</div>
                       <div style={{ color: '#94a3b8', fontSize: 13, fontWeight: 'bold' }}>قائمة أصدقائك فارغة</div>
                     </div>
                   );
@@ -5359,7 +5392,7 @@ export default function App() {
           <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
             
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
-              <button onClick={() => setShowOnlineModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', color: '#1e293b' }}>✕</button>
+              <button onClick={() => setShowOnlineModal(false)} style={{ background: 'transparent', border: 'none', fontSize: '14.5px', fontWeight: 'bold', cursor: 'pointer', color: '#1e293b' }}>✕</button>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '20px', padding: '4px 10px' }}>
                 <span style={{ color: '#0284c7', marginLeft: '6px', fontSize: '13px' }}>🔍</span>
                 <input 
