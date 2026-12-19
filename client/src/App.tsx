@@ -21,6 +21,7 @@ import {
   getFirestore, 
   collection, 
   collectionGroup,
+  documentId,
   onSnapshot, 
   addDoc, 
   deleteDoc, 
@@ -2343,30 +2344,30 @@ export default function App() {
     return () => unsubs.forEach(u => u());
   }, [showFriendsModal, friendsList]);
 
-  useEffect(() => {
-    const rawUsers: Record<string, any> = {};
-    let flushTimer: any = null;
-    let firstUsersSnap = true;
-    const flush = () => {
-      flushTimer = null;
-      const list = Object.keys(rawUsers).map(id => ({ id, ...rawUsers[id] }));
-      const profileMap: Record<string, any> = {};
-      list.forEach((u:any) => {
-        profileMap[u.id] = {
-          ...u,
-          userId: u.userId || u.id,
-          name: u.displayName || u.userName || u.name || 'مستخدم',
-          role: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(u.role),
-          nameColor: u.nameColor || '#2563eb',
-          nameStyle: u.nameStyle || undefined,
-          profileBgColor: u.profileBgColor || '#ffffff',
-          avatarUrl: u.avatarUrl || '',
-          coverUrl: u.coverUrl || '',
-          profileSongUrl: u.profileSongUrl || ''
-        };
-      });
-      liveProfilesRef.current = profileMap;
-      setLiveUserProfiles(profileMap);
+  const [friendWallPosts, setFriendWallPosts] = useState<Record<string, any[]>>({});
+  // ===== الملفات الشخصية عند الحاجة فقط (بدل تحميل كل الأعضاء) =====
+  const PROFILE_TTL_MS = 15 * 60 * 1000;
+  const profileFetchedAtRef = useRef<Record<string, number>>({});
+  const profileFlushTimerRef = useRef<any>(null);
+
+  const buildLiveProfile = (id: string, data: any) => {
+    const u: any = { id, ...(data || {}) };
+    return {
+      ...u,
+      userId: u.userId || u.id,
+      name: u.displayName || u.userName || u.name || 'مستخدم',
+      role: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(u.role),
+      nameColor: u.nameColor || '#2563eb',
+      nameStyle: u.nameStyle || undefined,
+      profileBgColor: u.profileBgColor || '#ffffff',
+      avatarUrl: u.avatarUrl || '',
+      coverUrl: u.coverUrl || '',
+      profileSongUrl: u.profileSongUrl || ''
+    };
+  };
+
+  const applyLiveProfiles = (profileMap: Record<string, any>) => {
+    setLiveUserProfiles(profileMap);
       setOnlineUsersList(prev => keepSameList(prev, prev.map((u:any) => {
         const live = profileMap[u.id] || profileMap[u.userId];
         return live ? { ...u, ...live, id: u.id, userId: u.userId || u.id, roomId: u.roomId, lastActive: u.lastActive } : u;
@@ -2375,33 +2376,106 @@ export default function App() {
         const live = profileMap[m.userId] || profileMap[m.uid] || profileMap[m.senderId] || profileMap[m.authorId] || profileMap[m.senderUid];
         return live ? { ...m, user: live.displayName || live.userName || live.name || m.user, role: normalizeRole(live.role || m.role), color: live.nameColor || m.color, nameColor: live.nameColor || m.nameColor, nameStyle: live.nameStyle || 'normal', profileBgColor: live.profileBgColor || '#ffffff', avatarUrl: live.avatarUrl || m.avatarUrl } : m;
       })));
-      const owner = list.find(u => String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase());
-      const roleRank = (u:any) => {
-        const r = normalizeRole(u.role);
-        if (String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) return 1;
-        if (r === 'Super Admin') return 2;
-        if (r === 'Admin') return 3;
-        if (r === 'Owner') return 4;
-        if (r === 'Member' || r === 'Premium') return 5;
-        return 6;
-      };
-      const sorted = [...list].sort((a,b) => roleRank(a)-roleRank(b) || String(a.displayName || '').localeCompare(String(b.displayName || '')));
-      if (owner && !sorted.some(u => u.id === owner.id)) sorted.unshift(owner);
-      setRankedUsers(sorted.map((u:any) => {
-        const live = profileMap[u.id];
-        return live ? { ...u, ...live } : u;
-      }));
+  };
+
+  const scheduleProfilesFlush = () => {
+    if (profileFlushTimerRef.current) return;
+    profileFlushTimerRef.current = setTimeout(() => {
+      profileFlushTimerRef.current = null;
+      applyLiveProfiles(liveProfilesRef.current);
+    }, 150);
+  };
+
+  // يحمّل ملفات من لا نملك ملفه (أو انتهت صلاحية الكاش) على دفعات من 10، ويعيد وعدًا ينتهي عند اكتمال التحميل.
+  const ensureProfiles = async (uids: any[]): Promise<void> => {
+    const now = Date.now();
+    const need: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of uids || []) {
+      const id = String(raw || '');
+      if (!id || id === 'system' || id === 'guest_id' || seen.has(id)) continue;
+      seen.add(id);
+      const t = profileFetchedAtRef.current[id];
+      if (t && now - t < PROFILE_TTL_MS) continue;
+      profileFetchedAtRef.current[id] = now;
+      need.push(id);
+    }
+    if (!need.length) return;
+    const chunks: string[][] = [];
+    for (let i = 0; i < need.length; i += 10) chunks.push(need.slice(i, i + 10));
+    const fresh: Record<string, any> = {};
+    await Promise.all(chunks.map(async (chunk) => {
+      try {
+        const snap = await getDocs(query(collection(db, 'users'), where(documentId(), 'in', chunk)));
+        snap.docs.forEach(d => { fresh[d.id] = buildLiveProfile(d.id, d.data()); });
+      } catch (e) {
+        chunk.forEach(id => { delete profileFetchedAtRef.current[id]; });
+        console.warn('تعذر تحميل ملفات المستخدمين', e);
+      }
+    }));
+    if (Object.keys(fresh).length) {
+      liveProfilesRef.current = { ...liveProfilesRef.current, ...fresh };
+      scheduleProfilesFlush();
+    }
+  };
+
+  // اجمع كل المعرّفات الظاهرة على الشاشة (غرفة، رسائل، خاص، إشعارات، أصدقاء، حائط، أخبار) وحمّل ملفاتها فقط.
+  useEffect(() => {
+    const ids = new Set<string>();
+    const KEYS = ['userId', 'uid', 'senderId', 'authorId', 'senderUid', 'authorUid', 'peerId', 'friendUid', 'joinedUserId', 'fromUid', 'targetUid'];
+    const scan = (arr: any) => {
+      if (!Array.isArray(arr)) return;
+      for (const it of arr) {
+        if (!it || typeof it !== 'object') continue;
+        for (const k of KEYS) { const v = (it as any)[k]; if (typeof v === 'string' && v) ids.add(v); }
+        if (Array.isArray((it as any).comments)) scan((it as any).comments);
+      }
     };
-    const unsub = onSnapshot(collection(db, 'users'), (snapshot) => {
-      snapshot.docChanges().forEach(ch => {
-        if (ch.type === 'removed') delete rawUsers[ch.doc.id];
-        else rawUsers[ch.doc.id] = ch.doc.data();
-      });
-      if (firstUsersSnap) { firstUsersSnap = false; flush(); }
-      else if (!flushTimer) flushTimer = setTimeout(flush, 400);
-    });
-    return () => { unsub(); if (flushTimer) clearTimeout(flushTimer); };
-  }, []);
+    scan(onlineUsersList); scan(messages); scan(privateConversations); scan(notificationsList);
+    scan(pendingRequests); scan(friendsList); scan(wallPosts); scan(newsItems);
+    Object.values(friendWallPosts || {}).forEach(scan);
+    if (user) ids.add(user.uid);
+    const sp: any = selectedProfileUser;
+    if (sp) { const sid = sp.userId || sp.id; if (sid) ids.add(String(sid)); }
+    void ensureProfiles(Array.from(ids));
+  }, [onlineUsersList, messages, privateConversations, notificationsList, pendingRequests, friendsList, wallPosts, newsItems, friendWallPosts, user, selectedProfileUser?.userId]);
+
+  useEffect(() => () => { if (profileFlushTimerRef.current) clearTimeout(profileFlushTimerRef.current); }, []);
+
+  // قائمة كبار الشخصيات: استعلام صغير عند فتح النافذة فقط (بدل تحميل كل الأعضاء).
+  useEffect(() => {
+    if (!showVipModal) return;
+    let alive = true;
+    (async () => {
+      try {
+        const roleVariants = ['Owner', 'owner', 'Super Admin', 'super admin', 'Super_Admin', 'super_admin', 'superadmin', 'SuperAdmin', 'Site Owner', 'site owner'];
+        const [byRole, byEmail] = await Promise.all([
+          getDocs(query(collection(db, 'users'), where('role', 'in', roleVariants), limit(100))),
+          getDocs(query(collection(db, 'users'), where('email', '==', ADMIN_EMAIL), limit(2))).catch(() => null as any)
+        ]);
+        if (!alive) return;
+        const byId: Record<string, any> = {};
+        byRole.docs.forEach(d => { byId[d.id] = buildLiveProfile(d.id, d.data()); });
+        if (byEmail) byEmail.docs.forEach((d: any) => { byId[d.id] = buildLiveProfile(d.id, d.data()); });
+        liveProfilesRef.current = { ...liveProfilesRef.current, ...byId };
+        Object.keys(byId).forEach(id => { profileFetchedAtRef.current[id] = Date.now(); });
+        scheduleProfilesFlush();
+        const roleRank = (u: any) => {
+          const r = normalizeRole(u.role);
+          if (String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) return 1;
+          if (r === 'Super Admin') return 2;
+          if (r === 'Admin') return 3;
+          if (r === 'Owner') return 4;
+          if (r === 'Member' || r === 'Premium') return 5;
+          return 6;
+        };
+        const sorted = Object.values(byId).sort((x: any, y: any) => roleRank(x) - roleRank(y) || String(x.displayName || '').localeCompare(String(y.displayName || '')));
+        setRankedUsers(sorted as any[]);
+      } catch (e) { console.warn('تعذر تحميل قائمة كبار الشخصيات', e); }
+    })();
+    return () => { alive = false; };
+  }, [showVipModal]);
+
 
   useEffect(() => {
     if (!showWallModal || !user) return;
@@ -2443,7 +2517,6 @@ export default function App() {
   }).length;
 
   // ===== عدّاد منشورات الأصدقاء (إشعارات من نوع wall_post) =====
-  const [friendWallPosts, setFriendWallPosts] = useState<Record<string, any[]>>({});
   useEffect(() => {
     if (!showWallModal || !user) { setFriendWallPosts({}); return; }
     let cancelled = false;
@@ -2538,6 +2611,7 @@ export default function App() {
       // تعرض دائماً آخر لون محفوظ للمستخدم حتى بعد Refresh.
       const senderIds = Array.from(new Set(msgs.map((m:any) => m.userId).filter((id:any) => id && id !== 'system')));
       const currentProfiles: Record<string, any> = {};
+      await ensureProfiles(senderIds);
       await Promise.all(senderIds.map(async (uid:any) => {
         try {
           let d:any = liveProfilesRef.current[uid];
@@ -3604,19 +3678,30 @@ export default function App() {
     return () => unsub();
   }, [selectedProfileUser?.userId, selectedProfileUser?.id]);
 
-  // فتح الملف مباشرة من رابطه: ...#id100315488
+  // فتح الملف مباشرة من رابطه: ...#id100315488 (بحث مباشر بدل تحميل كل الأعضاء)
   useEffect(() => {
-    if (!user || Object.keys(liveUserProfiles || {}).length === 0) return;
+    if (!user) return;
     const m = String(window.location.hash || '').match(/^#id(\d{1,12})$/);
     if (!m || profileHashOpenedRef.current === m[1]) return;
-    const uid = m[1] === '1'
-      ? Object.keys(liveUserProfiles).find(k => String((liveUserProfiles as any)[k]?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase())
-      : Object.keys(liveUserProfiles).find(k => profileNumFor(k, (liveUserProfiles as any)[k]?.profileNumber) === m[1]);
-    if (uid) {
-      profileHashOpenedRef.current = m[1];
-      void openUserProfile({ ...(liveUserProfiles as any)[uid], userId: uid, id: uid });
-    }
-  }, [user, liveUserProfiles]);
+    profileHashOpenedRef.current = m[1];
+    (async () => {
+      try {
+        const cache: any = liveProfilesRef.current || {};
+        let uid: string | undefined = m[1] === '1'
+          ? Object.keys(cache).find(k => String(cache[k]?.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase())
+          : Object.keys(cache).find(k => profileNumFor(k, cache[k]?.profileNumber) === m[1]);
+        let prof: any = uid ? cache[uid] : null;
+        if (!uid) {
+          const snap = m[1] === '1'
+            ? await getDocs(query(collection(db, 'users'), where('email', '==', ADMIN_EMAIL), limit(1)))
+            : await getDocs(query(collection(db, 'users'), where('profileNumber', '==', m[1]), limit(1)));
+          const d = snap.docs[0];
+          if (d) { uid = d.id; prof = buildLiveProfile(d.id, d.data()); liveProfilesRef.current = { ...liveProfilesRef.current, [d.id]: prof }; scheduleProfilesFlush(); }
+        }
+        if (uid) void openUserProfile({ ...(prof || {}), userId: uid, id: uid });
+      } catch (e) { console.warn('تعذر فتح الملف من الرابط', e); }
+    })();
+  }, [user]);
 
   // قائمة صغيرة عند الضغط على أي مستخدم: محادثة خاصة / عرض الملف الشخصي
   const showUserTapMenu = (e: React.MouseEvent, uData: any, before?: () => void) => {
