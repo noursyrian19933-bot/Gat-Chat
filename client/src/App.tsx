@@ -1372,7 +1372,7 @@ export default function App() {
 
         setCurrentUserRole(activeRole);
 
-        if (!userSnap.exists()) {
+        if (!userSnap.exists() || (!userSnap.data()?.role && !userSnap.data()?.displayName)) {
           await setDoc(userRef, {
             email: currentUser.email || '',
             displayName: actualName,
@@ -2329,14 +2329,17 @@ export default function App() {
   const PROFILE_TTL_MS = 15 * 60 * 1000;
   const profileFetchedAtRef = useRef<Record<string, number>>({});
   const profileFlushTimerRef = useRef<any>(null);
+  const profileShortTtlRef = useRef<Record<string, boolean>>({});
 
   const buildLiveProfile = (id: string, data: any) => {
     const u: any = { id, ...(data || {}) };
     return {
       ...u,
       userId: u.userId || u.id,
-      name: u.displayName || u.userName || u.name || 'مستخدم',
-      role: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase() ? 'Site Owner' : normalizeRole(u.role),
+      ...((u.displayName || u.userName || u.name) ? { name: u.displayName || u.userName || u.name } : {}),
+      role: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()
+        ? 'Site Owner'
+        : (u.role ? normalizeRole(u.role) : (u.email ? 'Member' : 'Guest')),
       nameColor: u.nameColor || '#2563eb',
       nameStyle: u.nameStyle || undefined,
       profileBgColor: u.profileBgColor || '#ffffff',
@@ -2376,7 +2379,7 @@ export default function App() {
       if (!id || id === 'system' || id === 'guest_id' || seen.has(id)) continue;
       seen.add(id);
       const t = profileFetchedAtRef.current[id];
-      if (t && now - t < PROFILE_TTL_MS) continue;
+      if (t && now - t < (profileShortTtlRef.current[id] ? 20000 : PROFILE_TTL_MS)) continue;
       profileFetchedAtRef.current[id] = now;
       need.push(id);
     }
@@ -2387,7 +2390,14 @@ export default function App() {
     await Promise.all(chunks.map(async (chunk) => {
       try {
         const snap = await getDocs(query(collection(db, 'users'), where(documentId(), 'in', chunk)));
-        snap.docs.forEach(d => { fresh[d.id] = buildLiveProfile(d.id, d.data()); });
+        const found = new Set<string>();
+        snap.docs.forEach(d => {
+          const dd: any = d.data();
+          found.add(d.id);
+          fresh[d.id] = buildLiveProfile(d.id, dd);
+          profileShortTtlRef.current[d.id] = !(dd && (dd.role || dd.displayName));
+        });
+        chunk.forEach(id => { if (!found.has(id)) profileShortTtlRef.current[id] = true; });
       } catch (e) {
         chunk.forEach(id => { delete profileFetchedAtRef.current[id]; });
         console.warn('تعذر تحميل ملفات المستخدمين', e);
@@ -2979,7 +2989,7 @@ export default function App() {
     e.preventDefault();
     if (!inputText.trim() || !selectedRoom || !user) return;
     if (user.isAnonymous) {
-      alert('سجّل دخولك لتستطيع المشاركة في الغرفة');
+      alert('لا يمكنك المشاركة عام .. الرجاء تسجيل عضوية لتستطيع المشاركة عام');
       return;
     }
     const storedGuest = localStorage.getItem('gat_guest_name') || guestName;
@@ -4075,6 +4085,7 @@ export default function App() {
     const live: any = liveUserProfiles[u?.userId] || {};
     const email = String(live.email || u?.email || '').trim().toLowerCase();
     if (email === ADMIN_EMAIL.trim().toLowerCase()) return 'Site Owner';
+    if (u?.userId && u.userId === user?.uid && user?.isAnonymous) return 'Guest';
     return normalizeRole(live.role || u?.role);
   };
 
@@ -4153,6 +4164,7 @@ export default function App() {
         </span>
       );
     }
+    if (rank === 'Guest') return 'زائر';
     if (!['Premium', 'Super Admin', 'Admin', 'Site Owner', 'Owner'].includes(rank)) return getRoleLabel(u);
     const compact = profileAvatarRight(u);
     const isOwnerRank = rank === 'Site Owner' || rank === 'Owner';
@@ -5612,7 +5624,7 @@ export default function App() {
 
       {showSettingsModal && (() => {
         const BLUE = '#0aa9d4';
-        const tabsList: [string, string][] = [['info', 'معلوماتي'], ['options', 'خيارات'], ['look', 'المظهر'], ['friends', 'الأصدقاء'], ['ignore', 'تجاهل'], ['more', 'المزيد'], ['edit', 'تعديل']];
+        const tabsList: [string, string][] = [['info', 'معلوماتي'], ['options', 'خيارات'], ['look', 'المظهر'], ['friends', 'الأصدقاء'], ['ignore', 'تجاهل'], ['more', 'المزيد'], ...(hasRankForCustomization ? [['edit', 'تعديل'] as [string, string]] : [])];
         const myName = user?.displayName || user?.email?.split('@')[0] || guestName || 'زائر';
         const selfRankKey = isOwner ? 'Site Owner' : normalizeRole(currentUserRole);
         const rankNames: Record<string, string> = { 'Site Owner': 'صاحب الموقع', 'Owner': 'Owner', 'Super Admin': 'سوبر أدمن', 'Admin': 'أدمن', 'Premium': 'عضو مميز', 'Member': 'عضو', 'Guest': 'زائر' };
@@ -6131,7 +6143,7 @@ export default function App() {
               const roomText = (!roomRaw || roomRaw === 'القائمة الرئيسية') ? roomRaw : roomMeta({ name: roomRaw }).title;
               const valid = (v: any) => !!v && !['عدم إظهار', 'غير محدد'].includes(String(v));
               const isFriendOfMe = friendsList.some((f: any) => (f.friendUid || f.userId || f.uid || f.id) === targetUid);
-              const pointsHidden = !isSelfProfile && (sp.pointsVisibilitySetting === 'أنا فقط' || (sp.pointsVisibilitySetting === 'الأصدقاء فقط' && !isFriendOfMe));
+              const pointsHidden = getProfileRank(sp) === 'Guest' || !isSelfProfile && (sp.pointsVisibilitySetting === 'أنا فقط' || (sp.pointsVisibilitySetting === 'الأصدقاء فقط' && !isFriendOfMe));
               const num = getProfileRank(selectedProfileUser) === 'Site Owner' ? '1' : profileNumFor(targetUid, sp.profileNumber);
               const profileLink = `${window.location.origin}${window.location.pathname}#id${num}`;
               const ic = (children: React.ReactNode) => (
