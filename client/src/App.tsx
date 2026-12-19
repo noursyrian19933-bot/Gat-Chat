@@ -1067,7 +1067,7 @@ export default function App() {
   useEffect(() => {
     const updateClock = () => setCurrentClockTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     updateClock();
-    const clockTimer = window.setInterval(updateClock, 1000);
+    const clockTimer = window.setInterval(updateClock, 20000);
     return () => window.clearInterval(clockTimer);
   }, []);
   
@@ -2202,7 +2202,7 @@ export default function App() {
       lastSeenAt: Date.now(),
       lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }).catch(() => {});
-    const interval = window.setInterval(heartbeat, 30000);
+    const interval = window.setInterval(heartbeat, 60000);
 
     const handleBeforeUnload = () => {
       update(presenceRef, {
@@ -2224,11 +2224,11 @@ export default function App() {
   // حتى لا تختفي قائمة المتصلين بسبب استعلام RTDB أو فهرس مفقود.
   useEffect(() => {
     const roomId = selectedRoom?.id || 'lobby';
-    const presenceQuery = ref(rdb, 'presence');
+    const presenceQuery = rtdbQuery(ref(rdb, 'presence'), rtdbOrderByChild('roomId'), rtdbEqualTo(roomId));
 
-    const unsubscribePresence = onValue(presenceQuery, (snapshot) => {
+    const processPresence = (snapshot: any) => {
       const raw = snapshot.val() || {};
-      setPresenceMap(raw);
+      setPresenceMap(prev => ({ ...prev, ...raw }));
       const now = Date.now();
       const users: any[] = [];
 
@@ -2236,7 +2236,7 @@ export default function App() {
         if (!data) return;
         const dataRoomId = data.roomId || 'lobby';
         if (dataRoomId !== roomId) return;
-        const isOnlineNow = data.online === true && (!data.lastActive || now - Number(data.lastActive) <= 2 * 60 * 1000);
+        const isOnlineNow = data.online === true && (!data.lastActive || now - Number(data.lastActive) <= 3 * 60 * 1000);
         const exitedAt = Number(data.lastSeenAt || 0);
         const isRecentlyDeparted = data.online !== true && exitedAt > 0 && now - exitedAt >= 0 && now - exitedAt < 15 * 60 * 1000;
         if (!isOnlineNow && !isRecentlyDeparted) return;
@@ -2289,6 +2289,16 @@ export default function App() {
       users.sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
       setOnlineUsersList(users);
       setRoomCounts(prev => ({ ...prev, ...(roomId !== 'lobby' ? { [roomId]: users.length } : {}) }));
+    };
+    // تجميع التحديثات: أول لقطة فورية، وبعدها معالجة واحدة كل 800ms كحد أقصى.
+    let presenceTimer: any = null;
+    let lastPresenceSnap: any = null;
+    let presenceFirst = true;
+    const unsubscribePresence = onValue(presenceQuery, (snapshot) => {
+      lastPresenceSnap = snapshot;
+      if (presenceFirst) { presenceFirst = false; processPresence(snapshot); return; }
+      if (presenceTimer) return;
+      presenceTimer = window.setTimeout(() => { presenceTimer = null; processPresence(lastPresenceSnap); }, 800);
     });
 
     // Remove departed users from the room list after exactly 15 minutes, even if RTDB has no new events.
@@ -2307,6 +2317,7 @@ export default function App() {
 
     return () => {
       unsubscribePresence();
+      if (presenceTimer) window.clearTimeout(presenceTimer);
       window.clearInterval(expiryTimer);
     };
   }, [selectedRoom?.id]);
@@ -2318,9 +2329,27 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [showFriendsModal]);
 
+  // حضور الأصدقاء في أي غرفة: اشتراك لكل صديق فقط أثناء فتح نافذة الأصدقاء.
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, 'users'), (snapshot) => {
-      const list = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+    if (!showFriendsModal) return;
+    const uids = Array.from(new Set(friendsList.map((f: any) => f.friendUid).filter(Boolean))).slice(0, 200) as string[];
+    const unsubs = uids.map(uid => onValue(ref(rdb, `presence/${uid}`), (snap) => {
+      const v = snap.val();
+      setPresenceMap(prev => {
+        if (!v) { if (!(uid in prev)) return prev; const n = { ...prev }; delete n[uid]; return n; }
+        return { ...prev, [uid]: v };
+      });
+    }, () => {}));
+    return () => unsubs.forEach(u => u());
+  }, [showFriendsModal, friendsList]);
+
+  useEffect(() => {
+    const rawUsers: Record<string, any> = {};
+    let flushTimer: any = null;
+    let firstUsersSnap = true;
+    const flush = () => {
+      flushTimer = null;
+      const list = Object.keys(rawUsers).map(id => ({ id, ...rawUsers[id] }));
       const profileMap: Record<string, any> = {};
       list.forEach((u:any) => {
         profileMap[u.id] = {
@@ -2362,8 +2391,16 @@ export default function App() {
         const live = profileMap[u.id];
         return live ? { ...u, ...live } : u;
       }));
+    };
+    const unsub = onSnapshot(collection(db, 'users'), (snapshot) => {
+      snapshot.docChanges().forEach(ch => {
+        if (ch.type === 'removed') delete rawUsers[ch.doc.id];
+        else rawUsers[ch.doc.id] = ch.doc.data();
+      });
+      if (firstUsersSnap) { firstUsersSnap = false; flush(); }
+      else if (!flushTimer) flushTimer = setTimeout(flush, 400);
     });
-    return () => unsub();
+    return () => { unsub(); if (flushTimer) clearTimeout(flushTimer); };
   }, []);
 
   useEffect(() => {
@@ -2503,9 +2540,12 @@ export default function App() {
       const currentProfiles: Record<string, any> = {};
       await Promise.all(senderIds.map(async (uid:any) => {
         try {
-          const senderSnap = await getDoc(doc(db, 'users', uid));
-          if (senderSnap.exists()) {
-            const d:any = senderSnap.data();
+          let d:any = liveProfilesRef.current[uid];
+          if (!d) {
+            const senderSnap = await getDoc(doc(db, 'users', uid));
+            d = senderSnap.exists() ? senderSnap.data() : null;
+          }
+          if (d) {
             currentProfiles[uid] = {
               userId: uid,
               displayName: d.displayName || d.userName || d.name || '',
@@ -2539,7 +2579,7 @@ export default function App() {
       });
 
       // اجعل هذه القيم هي المصدر الفعلي للعرض بعد Refresh أيضاً.
-      setLiveUserProfiles(prev => ({ ...prev, ...currentProfiles }));
+      if (Object.keys(currentProfiles).some(k => !liveProfilesRef.current[k])) setLiveUserProfiles(prev => ({ ...prev, ...currentProfiles }));
       setMessages(refreshedMsgs);
       setTimeout(() => {
         chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -5369,7 +5409,7 @@ export default function App() {
                   const d: any = (presenceMap as any)[uid];
                   const storedSeen = Number((liveUserProfiles as any)[uid]?.lastSeenAt || 0);
                   if (!d) return { connected: false, onlineNow: false, lastSeenAt: storedSeen };
-                  const onlineNow = d.online === true && (!d.lastActive || nowMs - Number(d.lastActive) <= 2 * 60 * 1000);
+                  const onlineNow = d.online === true && (!d.lastActive || nowMs - Number(d.lastActive) <= 3 * 60 * 1000);
                   const exitedAt = Number(d.lastSeenAt || 0);
                   const recentlyLeft = d.online !== true && exitedAt > 0 && nowMs - exitedAt >= 0 && nowMs - exitedAt < 15 * 60 * 1000;
                   return { connected: onlineNow || recentlyLeft, onlineNow, lastSeenAt: Math.max(exitedAt, storedSeen) };
@@ -6019,7 +6059,7 @@ export default function App() {
               const lineColor = hasCustom ? 'rgba(128,128,128,.35)' : '#e5e7eb';
               const targetUid = sp.userId || sp.id;
               const pres: any = profilePresence;
-              const onlineNow = (!!pres && pres.online === true && (!pres.lastActive || Date.now() - Number(pres.lastActive) <= 120000)) || onlineUsersList.some((u: any) => (u.id === targetUid || u.userId === targetUid) && u.online === true);
+              const onlineNow = (!!pres && pres.online === true && (!pres.lastActive || Date.now() - Number(pres.lastActive) <= 180000)) || onlineUsersList.some((u: any) => (u.id === targetUid || u.userId === targetUid) && u.online === true);
               const lastSeenMs = Math.max(Number(pres?.lastSeenAt || 0), Number(sp.lastSeenAt || 0));
               const lastSeenText = onlineNow ? currentClockTime : (lastSeenMs ? fmtLastSeenFull(lastSeenMs) : String(sp.lastSeen || ''));
               const roomRaw = String((onlineNow && pres?.roomName) ? pres.roomName : (sp.roomName || pres?.roomName || ''));
