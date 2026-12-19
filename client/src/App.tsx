@@ -775,10 +775,33 @@ const AnimatedEmoji = ({ char }: { char: string }) => {
 };
 
 // Turns ":😂:" tokens into animated emoji and shows @mentions as the person's name only, highlighted in yellow.
+// أداء: ترتيب الأسماء كان يتم لكل رسالة في كل إعادة رسم. الآن يُحسب مرة واحدة لكل مصفوفة أسماء.
+let __namesCacheSrc: string[] | null = null;
+let __namesCacheOut: string[] = [];
+const getSortedNames = (known: string[]): string[] => {
+  if (known === __namesCacheSrc) return __namesCacheOut;
+  __namesCacheSrc = known;
+  __namesCacheOut = [...known].filter(Boolean).sort((x, y) => y.length - x.length);
+  return __namesCacheOut;
+};
+// أداء: إن لم يتغير شيء في القائمة نُرجع نفس المصفوفة القديمة فلا تُعاد رسم الرسائل.
+const keepSameList = (prev: any[], next: any[]): any[] => {
+  if (prev === next) return prev;
+  if (prev.length !== next.length) return next;
+  for (let i = 0; i < prev.length; i++) {
+    const a = prev[i], b = next[i];
+    if (a === b) continue;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return next;
+    const ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return next;
+    for (const k of ka) { if (a[k] !== b[k]) return next; }
+  }
+  return prev;
+};
 const renderRichText = (nodes: (string | React.ReactNode)[], knownNames: string[] = []): React.ReactNode[] => {
   const out: React.ReactNode[] = [];
   const re = /:((?:[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50]\uFE0F?)):|@/gu;
-  const names = [...knownNames].filter(Boolean).sort((x, y) => y.length - x.length);
+  const names = getSortedNames(knownNames);
   const isBoundary = (ch: string | undefined) => !ch || /[\s.,!؟?:،;]/.test(ch);
   nodes.forEach((part, pi) => {
     if (typeof part !== 'string') { out.push(part); return; }
@@ -1030,6 +1053,14 @@ export default function App() {
   const [inputText, setInputText] = useState('');
   const [onlineUsersList, setOnlineUsersList] = useState<Array<any>>([]);
   const [liveUserProfiles, setLiveUserProfiles] = useState<Record<string, any>>({});
+  const liveProfilesRef = useRef<Record<string, any>>({});
+  const mentionNamesCacheRef = useRef<{ src: any; names: string[] }>({ src: null, names: [] });
+  const getMentionNames = (): string[] => {
+    if (mentionNamesCacheRef.current.src !== liveUserProfiles) {
+      mentionNamesCacheRef.current = { src: liveUserProfiles, names: Object.values(liveUserProfiles || {}).map((pr: any) => String((pr && (pr.displayName || pr.userName || pr.name)) || '').trim()).filter(Boolean) };
+    }
+    return mentionNamesCacheRef.current.names;
+  };
   const [currentClockTime, setCurrentClockTime] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
   // Keep the displayed time current while a user is online; offline users retain their exit time.
@@ -2121,6 +2152,8 @@ export default function App() {
       online: true
     }, { merge: true }).catch(() => {});
 
+    // أداء: الصور والأغاني المخزنة base64 ثقيلة جداً، لا نرسلها كل مرة عبر presence (تؤخذ من ملف المستخدم).
+    const lightMedia = (v: any) => (v && !String(v).startsWith('data:') ? String(v) : '');
     const presenceData = () => ({
       userId: user.uid,
       userName,
@@ -2129,9 +2162,9 @@ export default function App() {
       flag: currentFlag || '🇯🇴',
       gender: profileGender || '',
       country: profileCountry || '',
-      avatarUrl: profileAvatar || '',
-      coverUrl: profileCover || '',
-      profileSongUrl: profileSong || '',
+      avatarUrl: lightMedia(profileAvatar),
+      coverUrl: lightMedia(profileCover),
+      profileSongUrl: lightMedia(profileSong),
       nameColor: nameColor || '#2563eb',
       nameStyle: nameStyle || 'normal',
       profileBgColor: profileBgColor || '#ffffff',
@@ -2160,11 +2193,16 @@ export default function App() {
       lastSeenAt: rtdbServerTimestamp()
     }).catch(() => {});
 
-    const publishPresence = () => set(presenceRef, presenceData()).catch(() => {});
-    publishPresence();
+    set(presenceRef, presenceData()).catch(() => {});
 
-    // تحديث خفيف فقط للتأكد من بقاء الحالة حية. الظهور نفسه لحظي عبر onValue.
-    const interval = window.setInterval(publishPresence, 30000);
+    // تحديث خفيف فقط (حقول قليلة) للتأكد من بقاء الحالة حية. الظهور نفسه لحظي عبر onValue.
+    const heartbeat = () => update(presenceRef, {
+      online: true,
+      lastActive: Date.now(),
+      lastSeenAt: Date.now(),
+      lastSeen: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    }).catch(() => {});
+    const interval = window.setInterval(heartbeat, 30000);
 
     const handleBeforeUnload = () => {
       update(presenceRef, {
@@ -2180,7 +2218,7 @@ export default function App() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       // عند تغيير الغرفة، effect التالي يكتب roomId الجديد فورًا.
     };
-  }, [selectedRoom, user, currentFlag, profileGender, profileCountry, guestName, isAdmin, profileAvatar, profileCover, profileSong, currentUserRole, nameColor, nameStyle, profileBgColor, userJoinedDate]);
+  }, [selectedRoom?.id, selectedRoom?.name, user, currentFlag, profileGender, profileCountry, guestName, isAdmin, profileAvatar, profileCover, profileSong, currentUserRole, nameColor, nameStyle, profileBgColor, userJoinedDate]);
 
   // الحضور اللحظي للغرفة الحالية. نقرأ presence كاملة ثم نرشّح بالغرفة داخل التطبيق،
   // حتى لا تختفي قائمة المتصلين بسبب استعلام RTDB أو فهرس مفقود.
@@ -2220,9 +2258,9 @@ export default function App() {
           talkRequestsSetting: data.talkRequestsSetting || 'تشغيل',
           friendsVisibilitySetting: data.friendsVisibilitySetting || 'الجميع',
           pointsVisibilitySetting: data.pointsVisibilitySetting || 'الجميع',
-          avatarUrl: data.avatarUrl || '',
-          coverUrl: data.coverUrl || '',
-          profileSongUrl: data.profileSongUrl || '',
+          avatarUrl: data.avatarUrl || liveProfilesRef.current[uid]?.avatarUrl || '',
+          coverUrl: data.coverUrl || liveProfilesRef.current[uid]?.coverUrl || '',
+          profileSongUrl: data.profileSongUrl || liveProfilesRef.current[uid]?.profileSongUrl || '',
           nameColor: data.nameColor || '#2563eb',
           nameColorChosen: data.nameColorChosen === true,
           nameStyle: data.nameStyle || undefined,
@@ -2256,12 +2294,15 @@ export default function App() {
     // Remove departed users from the room list after exactly 15 minutes, even if RTDB has no new events.
     const expiryTimer = window.setInterval(() => {
       const now = Date.now();
-      setOnlineUsersList(prev => prev.filter((u: any) => {
-        if (u.roomId !== roomId) return true;
-        if (u.online === true) return true;
-        const exitedAt = Number(u.lastSeenAt || 0);
-        return exitedAt > 0 && now - exitedAt < 15 * 60 * 1000;
-      }));
+      setOnlineUsersList(prev => {
+        const kept = prev.filter((u: any) => {
+          if (u.roomId !== roomId) return true;
+          if (u.online === true) return true;
+          const exitedAt = Number(u.lastSeenAt || 0);
+          return exitedAt > 0 && now - exitedAt < 15 * 60 * 1000;
+        });
+        return kept.length === prev.length ? prev : kept;
+      });
     }, 15000);
 
     return () => {
@@ -2295,15 +2336,16 @@ export default function App() {
           profileSongUrl: u.profileSongUrl || ''
         };
       });
+      liveProfilesRef.current = profileMap;
       setLiveUserProfiles(profileMap);
-      setOnlineUsersList(prev => prev.map((u:any) => {
+      setOnlineUsersList(prev => keepSameList(prev, prev.map((u:any) => {
         const live = profileMap[u.id] || profileMap[u.userId];
         return live ? { ...u, ...live, id: u.id, userId: u.userId || u.id, roomId: u.roomId, lastActive: u.lastActive } : u;
-      }));
-      setMessages(prev => prev.map((m:any) => {
+      })));
+      setMessages(prev => keepSameList(prev, prev.map((m:any) => {
         const live = profileMap[m.userId] || profileMap[m.uid] || profileMap[m.senderId] || profileMap[m.authorId] || profileMap[m.senderUid];
         return live ? { ...m, user: live.displayName || live.userName || live.name || m.user, role: normalizeRole(live.role || m.role), color: live.nameColor || m.color, nameColor: live.nameColor || m.nameColor, nameStyle: live.nameStyle || 'normal', profileBgColor: live.profileBgColor || '#ffffff', avatarUrl: live.avatarUrl || m.avatarUrl } : m;
-      }));
+      })));
       const owner = list.find(u => String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase());
       const roleRank = (u:any) => {
         const r = normalizeRole(u.role);
@@ -3749,7 +3791,7 @@ export default function App() {
     if (lastIndex < text.length) {
       parts.push(text.substring(lastIndex));
     }
-    const mentionNames = Object.values(liveUserProfiles || {}).map((pr: any) => String((pr && (pr.displayName || pr.userName || pr.name)) || '').trim()).filter(Boolean);
+    const mentionNames = getMentionNames();
     return renderRichText(parts.length > 0 ? parts : [text], mentionNames);
   };
 
