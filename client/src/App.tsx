@@ -41,6 +41,7 @@ import {
   rtdbServerTimestamp, rtdbQuery, rtdbOrderByChild, rtdbEqualTo
 } from './backend';
 import type { User } from './backend';
+import { FLAG_SVGS, EXTRA_COUNTRIES } from './flagsData';
 
 const ADMIN_EMAIL = "nour.syrian.19933@gmail.com";
 
@@ -64,6 +65,8 @@ const PROFILE_BG_COLORS = [
   { name: 'أحمر هادئ', value: '#fee2e2' }
 ];
 
+const EXTRA_NAME_TO_ISO: Record<string, string> = Object.fromEntries(EXTRA_COUNTRIES);
+const isoToEmojiFlag = (iso: string) => String.fromCodePoint(...iso.toUpperCase().split('').map(ch => 127397 + ch.charCodeAt(0)));
 const getCountryFlag = (country: string) => {
   switch (country) {
     case 'الأردن': return '🇯🇴';
@@ -85,14 +88,14 @@ const getCountryFlag = (country: string) => {
     case 'الجزائر': return '🇩🇿';
     case 'المغرب': return '🇲🇦';
     case 'موريتانيا': return '🇲🇷';
-    default: return '🌐';
+    default: { const iso = EXTRA_NAME_TO_ISO[country]; return iso ? isoToEmojiFlag(iso) : '🌐'; }
   }
 };
 
 const COUNTRIES_LIST = [
   "عدم إظهار", "الأردن", "سوريا", "مصر", "السعودية", "العراق", "الإمارات", "الكويت", 
   "قطر", "البحرين", "عمان", "فلسطين", "لبنان", "اليمن", "السودان", "ليبيا", 
-  "تونس", "الجزائر", "المغرب", "موريتانيا"
+  "تونس", "الجزائر", "المغرب", "موريتانيا", ...EXTRA_COUNTRIES.map(([n]) => n)
 ];
 
 
@@ -142,8 +145,26 @@ const FLAG_EMOJI_TO_COUNTRY: Record<string, string> = (() => {
   COUNTRIES_LIST.forEach(c => { if (FLAG_ART[c]) map[getCountryFlag(c)] = c; });
   return map;
 })();
+// أعلام الدول غير الموجودة في FLAG_ART: صور SVG دائرية مضمّنة (بدون أي طلب شبكة).
+const emojiToIso = (flag: string): string => {
+  const cps = Array.from(String(flag || '').trim()).map(ch => ch.codePointAt(0) || 0);
+  if (cps.length !== 2 || cps.some(c => c < 0x1F1E6 || c > 0x1F1FF)) return '';
+  return cps.map(c => String.fromCharCode(c - 127397)).join('').toLowerCase();
+};
+const flagUriCache: Record<string, string> = {};
+const flagDataUri = (iso: string) => (flagUriCache[iso] ||= 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(FLAG_SVGS[iso] || ''));
 const CircleFlag = ({ flag, country, size = 24 }: { flag?: string; country?: string; size?: number }) => {
   const key = country && FLAG_ART[country] ? country : (FLAG_EMOJI_TO_COUNTRY[String(flag || '').trim()] || '');
+  if (!key) {
+    const iso = (country && EXTRA_NAME_TO_ISO[country]) || emojiToIso(String(flag || ''));
+    if (iso && FLAG_SVGS[iso]) {
+      return (
+        <span style={{ display: 'inline-flex', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, boxSizing: 'border-box' }}>
+          <img src={flagDataUri(iso)} alt="" style={{ width: '100%', height: '100%', display: 'block' }} />
+        </span>
+      );
+    }
+  }
   const art = key
     ? FLAG_ART[key]()
     : (<><rect width="60" height="60" fill="#d7eaf3" /><g fill="none" stroke="#1f6f93" strokeWidth="3.2" strokeLinecap="round"><circle cx="30" cy="30" r="17" /><path d="M13 30h34M30 13c9 8 9 26 0 34M30 13c-9 8-9 26 0 34" /></g></>);
@@ -153,6 +174,39 @@ const CircleFlag = ({ flag, country, size = 24 }: { flag?: string; country?: str
     </span>
   );
 };
+
+const CountryPicker = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const term = q.trim();
+  const list = COUNTRIES_LIST.filter(c => c !== 'عدم إظهار' && (!term || c.includes(term)));
+  const boxStyle: React.CSSProperties = { width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 };
+  return (
+    <div style={{ position: 'relative' }}>
+      <button type="button" onClick={() => setOpen(o => !o)} style={boxStyle}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <CircleFlag country={value} flag={getCountryFlag(value)} size={20} />
+          <span>{value}</span>
+        </span>
+        <span style={{ opacity: 0.7, fontSize: 10 }}>▼</span>
+      </button>
+      {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />}
+      {open && (
+        <div style={{ position: 'absolute', zIndex: 50, top: '100%', right: 0, left: 0, marginTop: 4, background: '#111b21', border: '1px solid #334155', borderRadius: 8, maxHeight: 250, overflowY: 'auto' }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن دولة..." style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', border: 0, borderBottom: '1px solid #334155', background: '#0b141a', color: '#fff', fontSize: 12, outline: 'none', position: 'sticky', top: 0 }} />
+          {list.map(c => (
+            <div key={c} onClick={() => { onChange(c); setOpen(false); setQ(''); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', cursor: 'pointer', fontSize: 12, color: '#fff', background: c === value ? '#1e293b' : 'transparent' }}>
+              <CircleFlag country={c} flag={getCountryFlag(c)} size={20} />
+              <span>{c}</span>
+            </div>
+          ))}
+          {list.length === 0 && <div style={{ padding: 12, fontSize: 12, color: '#94a3b8', textAlign: 'center' }}>لا توجد نتائج</div>}
+        </div>
+      )}
+    </div>
+  );
+};
+const GUEST_AGE_OPTIONS = ['عدم إظهار', '18 سنة', '20 سنة', '25 سنة', '30 سنة', '34 سنة', '40 سنة', '50 سنة'];
 
 // ===== نظام المستويات (للأعضاء المسجلين فقط، ولا يشمل أصحاب الرتب) =====
 // المستويات 1-9: كل 100 نقطة مستوى، وتتوقف عند 9 حتى يرفعه صاحب الموقع أو Super Admin إلى 10.
@@ -959,6 +1013,15 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('الأردن');
+  const [selectedGender, setSelectedGender] = useState('ذكر');
+  const [selectedAge, setSelectedAge] = useState('عدم إظهار');
+  // مراجع تحمل آخر قيمة مختارة (مستمع تسجيل الدخول لا يُعاد تسجيله عند تغيير الاختيار).
+  const selectedCountryRef = useRef(selectedCountry);
+  const selectedGenderRef = useRef(selectedGender);
+  const selectedAgeRef = useRef(selectedAge);
+  selectedCountryRef.current = selectedCountry;
+  selectedGenderRef.current = selectedGender;
+  selectedAgeRef.current = selectedAge;
   const [guestName, setGuestName] = useState(() => localStorage.getItem('gat_guest_name') || '');
   
   const [errorMessage, setErrorMessage] = useState('');
@@ -1379,10 +1442,10 @@ export default function App() {
             role: activeRole,
             previousRole: 'Member',
             permissions: rolePermissions[normalizeRole(activeRole)] || [],
-            flag: getCountryFlag(selectedCountry),
-            country: selectedCountry,
-            gender: 'غير محدد',
-            age: 'عدم إظهار',
+            flag: getCountryFlag(selectedCountryRef.current),
+            country: selectedCountryRef.current,
+            gender: currentUser.isAnonymous ? selectedGenderRef.current : 'غير محدد',
+            age: currentUser.isAnonymous ? selectedAgeRef.current : 'عدم إظهار',
             relationship: 'عدم إظهار',
             bio: 'أهلاً بك في ملفي الشخصي.',
             privateChatSetting: 'تشغيل',
@@ -2843,6 +2906,7 @@ export default function App() {
 
   const sendChatMedia = async (mediaType: 'image'|'voice', mediaData: string, mediaName = 'media') => {
     if (!selectedRoom || !user || !mediaData) return;
+    if (user.isAnonymous) { alert('لا يمكنك المشاركة عام .. الرجاء تسجيل عضوية لتستطيع المشاركة عام'); return; }
     const { senderName, roleText } = getSenderInfo();
     try {
       // Firestore يسمح بحد أقصى يقارب 1 MiB للوثيقة. نترك هامشًا آمنًا للحقول الأخرى.
@@ -2909,7 +2973,7 @@ export default function App() {
   };
 
   const addWallPost = async () => {
-    if (!user || (!wallInput.trim() && !wallImage)) return;
+    if (!user || user.isAnonymous || (!wallInput.trim() && !wallImage)) return;
     const { senderName } = getSenderInfo();
     await addDoc(collection(db, 'users', user.uid, 'wall_posts'), { userId: user.uid, userName: senderName, text: wallInput.trim(), image: wallImage || '', likes: [], reactions: {}, comments: [], commentsClosed: composeCommentsClosed, createdAt: serverTimestamp() });
     setWallInput(''); setWallImage(''); setComposeCommentsClosed(false); setComposeOptionsOpen(false);
@@ -2928,7 +2992,7 @@ export default function App() {
     await updateDoc(wallPostRef(post), { likes: next });
   };
   const addWallComment = async (post:any) => {
-    if (!user) return;
+    if (!user || user.isAnonymous) return;
     if (post.commentsClosed) return;
     const text = (wallCommentInputs[post.id] || '').trim(); if (!text) return;
     const { senderName } = getSenderInfo();
@@ -2938,7 +3002,7 @@ export default function App() {
   };
   const deleteWallPost = async (postId:string, ownerUid?:string) => { const target = ownerUid || user?.uid; if (user && target && (isOwner || target === user.uid)) await deleteDoc(doc(db, 'users', target, 'wall_posts', postId)); };
   const reactWall = async (post:any, key:string) => {
-    if (!user) return;
+    if (!user || user.isAnonymous) return;
     await updateDoc(wallPostRef(post), { reactions: nextReactionsMap(post, user.uid, key), likes: [] });
   };
   const toggleWallComments = async (post:any) => {
@@ -2959,7 +3023,7 @@ export default function App() {
   const deleteNewsPost = async (item:any) => { if (user && (isOwner || item.authorId === user.uid)) await deleteDoc(doc(db,'news',item.id)); };
   const toggleNewsPin = async (item:any) => { if (isOwner) await updateDoc(doc(db,'news',item.id), { pinned: !item.pinned }); };
   const canInteractWithNews = (item:any) => {
-    if (!user) return false;
+    if (!user || user.isAnonymous) return false;
     if (item.authorId === user.uid) return true;
     return friendsList.some((f:any) => (f.id || f.userId || f.uid) === item.authorId);
   };
@@ -3273,10 +3337,11 @@ export default function App() {
   }, [user?.uid, selectedProfileUser?.userId]);
 
   const handleSendFriendRequest = async (targetUserId: string, targetUserName: string) => {
-    if (!user) return;
+    if (!user || user.isAnonymous) return;
     if (targetUserId === user.uid) return;
     try {
       const targetSnap = await getDoc(doc(db, 'users', targetUserId));
+      if (targetSnap.exists() && targetSnap.data().role === 'Guest') return;
       if (targetSnap.exists() && targetSnap.data().friendRequestsSetting === 'إيقاف') {
         setErrorMessage('🔒 هذا المستخدم أغلق طلبات الصداقة.');
         return;
@@ -3971,23 +4036,13 @@ export default function App() {
               
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اختر الدولة</label>
-                <select 
-                  value={selectedCountry} 
-                  onChange={(e) => setSelectedCountry(e.target.value)}
-                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff', cursor: 'pointer' }}
-                >
-                  {COUNTRIES_LIST.filter(c => c !== 'عدم إظهار').map((c, i) => (
-                    <option key={i} value={c} style={{ background: '#0b141a', color: '#fff' }}>
-                      {c} {getCountryFlag(c)}
-                    </option>
-                  ))}
-                </select>
+                <CountryPicker value={selectedCountry} onChange={setSelectedCountry} />
               </div>
 
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>البريد الإلكتروني</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="name@gmail.com" dir="ltr" style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
-                {email.trim() && !isValidGmail(email) ? <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '4px', fontWeight: 'bold' }}>يجب أن يكون البريد بصيغة name@gmail.com</div> : <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>يُقبل بريد Gmail فقط، وستصلك رسالة تفعيل على بريدك.</div>}
+                {email.trim() && !isValidGmail(email) ? <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '4px', fontWeight: 'bold' }}>يجب أن يكون البريد بصيغة name@gmail.com</div> : null}
               </div>
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>كلمة المرور</label>
@@ -4040,6 +4095,25 @@ export default function App() {
               <div>
                 <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اسم الزائر</label>
                 <input type="text" value={guestName} onChange={(e) => setGuestName(clampName(e.target.value))} required placeholder="اكتب اسمك المستعار..." style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff' }} />
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>الجنس</label>
+                  <select value={selectedGender} onChange={(e) => setSelectedGender(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff', cursor: 'pointer' }}>
+                    <option value="ذكر" style={{ background: '#0b141a', color: '#fff' }}>ذكر</option>
+                    <option value="أنثى" style={{ background: '#0b141a', color: '#fff' }}>أنثى</option>
+                  </select>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>العمر</label>
+                  <select value={selectedAge} onChange={(e) => setSelectedAge(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #334155', fontSize: '12px', boxSizing: 'border-box', background: '#111b21', color: '#fff', cursor: 'pointer' }}>
+                    {GUEST_AGE_OPTIONS.map(a => (<option key={a} value={a} style={{ background: '#0b141a', color: '#fff' }}>{a}</option>))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: '11px', color: '#cbd5e1', display: 'block', marginBottom: '4px', fontWeight: 'bold' }}>اختر الدولة</label>
+                <CountryPicker value={selectedCountry} onChange={setSelectedCountry} />
               </div>
               <button type="submit" style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', marginTop: '6px' }}>دخول زائر</button>
               <button type="button" onClick={() => setAuthMode('menu')} style={{ background: 'transparent', color: '#94a3b8', border: 'none', padding: '6px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>← رجوع للقائمة الرئيسية</button>
@@ -5238,16 +5312,16 @@ export default function App() {
 
       {showWallModal && user && renderSocialPage({
         title: 'حائط الأصدقاء', zIndex: 280, showRefresh: false, onClose: () => setShowWallModal(false),
-        items: wallFeed, emptyText: 'لا توجد منشورات بعد. اكتب أول منشور!',
+        items: wallFeed, emptyText: user.isAnonymous ? 'الحائط متاح للأعضاء المسجلين فقط.' : 'لا توجد منشورات بعد. اكتب أول منشور!',
         searchMatch: (p: any, q: string) => String(p.text || '').toLowerCase().includes(q) || String(p.userName || '').toLowerCase().includes(q),
-        composer: renderPostComposer({
+        composer: user.isAnonymous ? null : renderPostComposer({
           value: wallInput, setValue: setWallInput, placeholder: 'كتابة منشور جديد', image: wallImage, fileRef: wallImageInputRef,
           onFile: (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) compressAndUploadImage(f, 900, 900, (b64) => setWallImage(b64)); e.target.value = ''; },
           onClearImage: () => setWallImage(''), closedComments: composeCommentsClosed, setClosedComments: setComposeCommentsClosed, onPublish: addWallPost
         }),
         renderItem: (p: any) => renderPostCard({
           id: p.id, post: p, authorId: p.userId, authorName: p.userName, authorAvatar: '', createdAt: p.createdAt, text: p.text, image: p.image,
-          canInteract: true, canManage: p.userId === user.uid,
+          canInteract: !user.isAnonymous, canManage: p.userId === user.uid,
           onReact: (k: string) => reactWall(p, k), onToggleComments: () => toggleWallComments(p),
           onDelete: (isOwner || p.userId === user.uid) ? () => deleteWallPost(p.id, p.ownerUid) : undefined,
           comments: Array.isArray(p.comments) ? p.comments : [],
@@ -6039,7 +6113,7 @@ export default function App() {
 
               {showProfileMenu && <div onClick={(e)=>e.stopPropagation()} style={{position:'absolute',top:70,left:20,zIndex:20,width:230,background:'#fff',color:'#333',borderRadius:10,boxShadow:'0 8px 22px rgba(0,0,0,.35)',overflow:'hidden'}}>
                 <button onClick={()=>{openPrivateChatWithUser(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,borderBottom:'1px solid #eee',background:'#fff',textAlign:'right',cursor:'pointer'}}>✉️ محادثة خاصة</button>
-                {!isSelfProfile && (profileIsFriend
+                {!isSelfProfile && !user?.isAnonymous && getProfileRank(selectedProfileUser) !== 'Guest' && (profileIsFriend
                   ? <button onClick={()=>{setConfirmRemoveFriend({uid:selectedProfileUser.userId,name:selectedProfileUser.name});setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer',color:'#b91c1c'}}>🚫 حذف الصداقة</button>
                   : (selectedProfileUser.friendRequestsSetting === 'إيقاف' ? null : <button onClick={()=>{handleSendFriendRequest(selectedProfileUser.userId,selectedProfileUser.name);setShowProfileMenu(false)}} style={{width:'100%',padding:13,border:0,background:'#fff',textAlign:'right',cursor:'pointer'}}>👤⁺ إضافة صديق</button>))}
               </div>}
