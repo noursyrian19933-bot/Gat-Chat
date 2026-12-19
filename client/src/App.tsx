@@ -4317,7 +4317,7 @@ export default function App() {
     const list = q ? cfg.items.filter((it: any) => cfg.searchMatch(it, q)) : cfg.items;
     const closeAll = () => { setPostSearchOpen(false); setPostSearchText(''); setPostMenuFor(null); setReactPickerFor(null); setReactorsFor(null); setComposeOptionsOpen(false); cfg.onClose(); };
     return (
-      <div style={{ position: 'fixed', left: 0, right: 0, top: 0, bottom: currentView === 'chat' ? '42px' : 0, zIndex: cfg.zIndex, background: '#ffffff', display: 'flex', flexDirection: 'column', direction: 'rtl' }}>
+      <div style={{ position: 'fixed', left: 0, right: 0, top: 0, bottom: currentView === 'chat' ? '48px' : 0, zIndex: cfg.zIndex, background: '#ffffff', display: 'flex', flexDirection: 'column', direction: 'rtl' }}>
         {(postMenuFor || reactPickerFor) && <div onClick={() => { setPostMenuFor(null); setReactPickerFor(null); }} style={{ position: 'absolute', inset: 0, zIndex: 5 }} />}
         <div style={{ flexShrink: 0, background: '#ffffff', borderBottom: '1px solid #e5e7eb', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 50, padding: '0 14px' }}>
@@ -4425,16 +4425,16 @@ export default function App() {
       <style>{`
         /* ===== FINAL unified sizing (reference screenshot) — لا تضع قياسات أخرى بعد هذا الجزء ===== */
         .video-theme{font-size:13px}
-        .video-theme .video-topbar.video-topbar{height:38px!important;min-height:38px!important;padding:0 8px!important}
-        .video-theme .video-topbar.video-topbar svg{width:18px!important;height:18px!important}
-        .video-theme .video-topbar.video-topbar div[style*="flex-direction: column"]{font-size:10.5px!important;line-height:1.1!important}
+        .video-theme .video-topbar.video-topbar{height:44px!important;min-height:44px!important;padding:0 8px!important}
+        .video-theme .video-topbar.video-topbar svg{width:23px!important;height:23px!important}
+        .video-theme .video-topbar.video-topbar div[style*="flex-direction: column"]{font-size:11px!important;line-height:1.1!important}
         .video-theme .video-topbar .brand-logo{font-size:18px!important}
-        .video-theme .video-bottom-nav.video-bottom-nav{height:42px!important;min-height:42px!important;padding:0 6px!important}
-        .video-theme .video-bottom-nav.video-bottom-nav svg{width:20px!important;height:20px!important}
-        .video-theme .video-bottom-nav.video-bottom-nav>div:not(.nav-radio) div:last-child{font-size:10px!important;line-height:1.1!important;margin-top:1px!important}
-        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button{width:28px!important;height:28px!important}
-        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button svg{width:15px!important;height:15px!important}
-        .video-theme .video-bottom-nav .nav-radio>span:last-child>span:first-child{font-size:10px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav{height:48px!important;min-height:48px!important;padding:0 6px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav svg{width:25px!important;height:25px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav>div:not(.nav-radio) div:last-child{font-size:10.5px!important;line-height:1.1!important;margin-top:1px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button{width:32px!important;height:32px!important}
+        .video-theme .video-bottom-nav.video-bottom-nav .nav-radio button svg{width:17px!important;height:17px!important}
+        .video-theme .video-bottom-nav .nav-radio>span:last-child>span:first-child{font-size:10.5px!important}
         .video-theme .video-bottom-nav .nav-radio>span:last-child>span:last-child{font-size:14px!important}
         .video-theme .video-chat-scroll>div:not(:last-child){min-height:33px!important;padding:3px 8px!important;gap:7px!important}
         .video-theme .video-chat-scroll>div>div:first-child{width:27px!important;height:27px!important;min-width:27px!important}
@@ -4479,7 +4479,7 @@ export default function App() {
       <input type="file" ref={chatImageInputRef} accept="image/*" style={{display:'none'}} onChange={handleChatImageSelect} />
 
       {(currentView === 'chat' || currentView === 'rooms') && (
-        <header className="video-topbar" style={{height:'38px',minHeight:'38px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
+        <header className="video-topbar" style={{height:'44px',minHeight:'44px',flexShrink:0,background:currentView==='rooms'?'#04252e':'#003f45',color:'#fff',padding:'0 10px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',boxSizing:'border-box',zIndex:50}}>
           {currentView === 'rooms' ? (
             <>
               <div className="brand-logo" style={{fontSize:'24px',fontWeight:700,color:'#2bb3b1'}}>Arabic<span style={{color:'#1da1d8'}}>chat</span></div>
@@ -4976,7 +4976,7 @@ export default function App() {
       )}
 
       {currentView === 'chat' && (
-        <nav className="video-bottom-nav" style={{height:'42px',minHeight:'42px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
+        <nav className="video-bottom-nav" style={{height:'48px',minHeight:'48px',flexShrink:0,background:'#003f45',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'ltr',padding:'0 5px',zIndex:10}}>
           <div className="nav-radio" style={{display:'flex',alignItems:'center',gap:'8px',minWidth:0,padding:'0 4px'}}>
             <span style={{display:'flex',color:'#fff',flexShrink:0}}><VideoIcon type="tune" size={20}/></span>
             <button type="button" onClick={toggleRadio} aria-label={radioPlaying ? 'إيقاف الراديو' : 'تشغيل الراديو'} title={RADIO_STREAM_URL ? undefined : 'أضف رابط البث في RADIO_STREAM_URL'} style={{width:'26px',height:'26px',borderRadius:'50%',background:'#fff',color:'#0b2a3a',border:0,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',flexShrink:0,padding:0}}><VideoIcon type={radioPlaying ? 'pause' : 'play'} size={16}/></button>
@@ -5051,7 +5051,7 @@ export default function App() {
         const shownRooms = rq ? rooms.filter((r: any) => String(r.name || '').toLowerCase().includes(rq)) : rooms;
         return (
         <div className="gat-rooms-overlay" onClick={closeRooms}
-          style={{ position: 'fixed', top: 0, right: 0, bottom: currentView === 'chat' ? '42px' : '0', left: 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
+          style={{ position: 'fixed', top: 0, right: 0, bottom: currentView === 'chat' ? '48px' : '0', left: 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
           <div className="gat-rooms-panel" onClick={(e) => e.stopPropagation()}
             style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: '290px', maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
@@ -5344,7 +5344,7 @@ export default function App() {
       })()}
 
       {showFriendsModal && (
-        <div className="gat-friends-overlay" onClick={() => setShowFriendsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: currentView === 'chat' ? '42px' : 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
+        <div className="gat-friends-overlay" onClick={() => setShowFriendsModal(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: currentView === 'chat' ? '48px' : 0, backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 200, direction: 'rtl', overflow: 'hidden' }}>
           <div className="gat-friends-panel" onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '78%', minWidth: 290, maxWidth: '100%', background: '#ffffff', boxShadow: '-6px 0 22px rgba(0,0,0,0.22)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
             <div style={{ height: 40, padding: '0 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e5e5e5', flexShrink: 0, direction: 'ltr', background: '#fff' }}>
@@ -5430,7 +5430,7 @@ export default function App() {
       )}
 
       {showOnlineModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: '42px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: '48px', backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 60, display: 'flex', justifyContent: 'flex-start', direction: 'rtl' }}>
           <div style={{ width: '78%', maxWidth: '360px', minWidth: '280px', backgroundColor: '#ffffff', height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.2)', boxSizing: 'border-box', overflow: 'hidden' }}>
             
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #cbd5e1', display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff' }}>
